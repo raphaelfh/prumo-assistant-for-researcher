@@ -59,7 +59,8 @@ Os princípios não-negociáveis (lógica em um lugar só, determinístico antes
 prumo-assistant-for-researcher/
 ├── pyproject.toml             ← entry point: prumo = par.cli:app;
 │                                 force-include: templates/ e skills/ no wheel (ADR-0002)
-├── CLAUDE.md / AGENTS.md      ← guia do repo pra agentes (AGENTS.md é symlink)
+├── AGENTS.md / CLAUDE.md      ← guia do repo pra agentes (CLAUDE.md só importa o AGENTS.md)
+├── Makefile                   ← `make check`: lint, formato e tipos
 ├── .claude/rules/             ← regras modulares (code, release)
 ├── ARCHITECTURE.md            ← este arquivo (what/where)
 ├── ROADMAP.md · CHANGELOG.md · RELEASING.md · README.md · CITATION.cff · LICENSE

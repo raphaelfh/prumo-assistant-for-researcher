@@ -7,6 +7,12 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+### Alterado
+
+- **O `AGENTS.md` do projeto diz como verificar antes de encerrar.** O `pj_base` ganha a linha
+  "Antes de dizer que terminou" (`prumo doctor`; com código, `ruff check` e `pytest`), que vale
+  para todo agente. Projeto existente não é alterado: copie a linha do template se quiser.
+
 ### Corrigido
 
 - **Filtro do `.bib` cobre mais formas do campo `file`.** Além da linha que o Better BibTeX
