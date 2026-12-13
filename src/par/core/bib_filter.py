@@ -23,15 +23,34 @@ FILTER_NAME = "prumo-bib"
 ATTRIBUTES_LINE = f"*.bib filter={FILTER_NAME}"
 _CONFIG_KEY = f"filter.{FILTER_NAME}.clean"
 
-#: Regex POSIX estendida da linha do campo ``file`` (o BBT escreve um campo por linha).
-_FILE_LINE = r"^[[:space:]]*file[[:space:]]*=[[:space:]]*\{.*\},?[[:space:]]*$"
+#: Início do campo ``file`` (ERE POSIX): nome em qualquer caixa, valor entre chaves
+#: ou aspas. O BBT escreve ``file = {...}`` numa linha só, mas outro exportador
+#: (ou um formatador de ``.bib``) pode usar aspas, ``File`` ou quebrar o valor.
+_FILE_START = r'^[[:space:]]*[Ff][Ii][Ll][Ee][[:space:]]*=[[:space:]]*[{"]'
+#: Fim do valor: chave ou aspas no fim da linha, com vírgula opcional.
+_FILE_END = r'[}"][[:space:]]*,?[[:space:]]*$'
 
 #: Comando do filtro. ``sed`` e não ``prumo``: o git roda o filtro pelo ``sh`` em
 #: qualquer cliente (terminal, IDE, GUI), onde o ``prumo`` pode não estar no PATH,
-#: e filtro que falha deixa o conteúdo passar sem limpeza.
-CLEAN_COMMAND = f"sed -E '/{_FILE_LINE}/d'"
+#: e filtro que falha deixa o conteúdo passar sem limpeza. O laço junta as linhas
+#: de um valor quebrado até achar o fim e apaga o bloco; sem fim até o EOF, nada
+#: é apagado. Um ``-e`` por comando: o ``sed`` do macOS só fecha rótulo em quebra.
+CLEAN_COMMAND = " ".join(
+    [
+        "sed -E",
+        f"-e '/{_FILE_START}/{{'",
+        "-e ':a'",
+        f"-e '/{_FILE_END}/d'",
+        "-e '$!{'",
+        "-e 'N'",
+        "-e 'ba'",
+        "-e '}'",
+        "-e '}'",
+    ]
+)
 
-_FILE_LINE_PY = re.compile(r"^\s*file\s*=\s*\{.*\},?\s*$")
+_FILE_START_PY = re.compile(r"^\s*file\s*=\s*[{\"]", re.IGNORECASE)
+_FILE_END_PY = re.compile(r"[}\"]\s*,?\s*\Z")
 
 
 def _git(root: Path, *args: str, ok_codes: tuple[int, ...] = (0,)) -> str | None:
@@ -47,12 +66,21 @@ def _git(root: Path, *args: str, ok_codes: tuple[int, ...] = (0,)) -> str | None
 
 
 def strip_file_fields(text: str) -> str:
-    """O que o filtro faz, em Python: remove as linhas do campo ``file``."""
-    return "".join(line for line in text.splitlines(keepends=True) if not _FILE_LINE_PY.match(line))
+    """O que o filtro faz, em Python: remove o campo ``file``, mesmo quebrado em linhas."""
+    saida: list[str] = []
+    bloco: list[str] = []
+    for line in text.splitlines(keepends=True):
+        if not bloco and not _FILE_START_PY.match(line):
+            saida.append(line)
+            continue
+        bloco.append(line)
+        if _FILE_END_PY.search(line):
+            bloco = []
+    return "".join(saida + bloco)
 
 
 def _has_file_field(text: str) -> bool:
-    return any(_FILE_LINE_PY.match(line) for line in text.splitlines())
+    return any(_FILE_START_PY.match(line) for line in text.splitlines())
 
 
 def _attributes_declared(root: Path) -> bool:
@@ -96,16 +124,30 @@ def install_bib_filter(root: Path, *, write: bool = True) -> list[str]:
     return feito
 
 
+def _filter_active(root: Path) -> bool:
+    """O filtro vale de fato para o ``.bib`` do projeto neste clone?
+
+    Pergunta ao git (``check-attr``) em vez de ler o ``.gitattributes``: uma
+    regra posterior (``*.bib -filter``, outro ``filter=``) ou um
+    ``.gitattributes`` de subpasta pode anular a linha do prumo.
+    """
+    if _git(root, "config", "--local", "--get", _CONFIG_KEY, ok_codes=(0, 1)) != CLEAN_COMMAND:
+        return False
+    rel = pj_layout.bib_path(root).relative_to(root).as_posix()
+    atributo = _git(root, "check-attr", "filter", "--", rel)
+    return atributo is not None and atributo.endswith(f": filter: {FILTER_NAME}")
+
+
 def bib_filter_issues(root: Path) -> list[str]:
     """Issues ``[caminho_no_bib]`` e ``[filtro_bib_inativo]``. Fora de git, silêncio."""
     if _git(root, "rev-parse", "--git-dir") is None:
         return []
     issues: list[str] = []
-    ativo = not install_bib_filter(root, write=False)
+    ativo = _filter_active(root)
 
     # Conteúdo do índice, não do disco: é o índice que vira commit.
     rastreados = _git(
-        root, "grep", "--cached", "-l", "-E", _FILE_LINE, "--", "*.bib", ok_codes=(0, 1)
+        root, "grep", "--cached", "-l", "-E", _FILE_START, "--", "*.bib", ok_codes=(0, 1)
     )
     sujos = [p for p in (rastreados or "").splitlines() if p]
     if sujos:
@@ -118,10 +160,15 @@ def bib_filter_issues(root: Path) -> list[str]:
         )
 
     bib = pj_layout.bib_path(root)
-    if not ativo and bib.is_file() and _has_file_field(bib.read_text(encoding="utf-8")):
+    if (
+        not ativo
+        and bib.is_file()
+        and _has_file_field(bib.read_text(encoding="utf-8", errors="replace"))
+    ):
         issues.append(
             "[filtro_bib_inativo] o filtro que tira o caminho de anexo do `.bib` no commit não "
-            "está ativo neste clone (a config do git é local e não vem no clone). "
-            "Rode: prumo update"
+            "está ativo neste clone (a config do git é local e não vem no clone, ou está "
+            "desatualizada). Rode `prumo update`; se o aviso continuar, alguma regra do "
+            f"`.gitattributes` anula `{ATTRIBUTES_LINE}` para este `.bib`."
         )
     return issues
