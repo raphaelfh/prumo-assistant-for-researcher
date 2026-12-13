@@ -124,12 +124,26 @@ def install_bib_filter(root: Path, *, write: bool = True) -> list[str]:
     return feito
 
 
+def _filter_active(root: Path) -> bool:
+    """O filtro vale de fato para o ``.bib`` do projeto neste clone?
+
+    Pergunta ao git (``check-attr``) em vez de ler o ``.gitattributes``: uma
+    regra posterior (``*.bib -filter``, outro ``filter=``) ou um
+    ``.gitattributes`` de subpasta pode anular a linha do prumo.
+    """
+    if _git(root, "config", "--local", "--get", _CONFIG_KEY, ok_codes=(0, 1)) != CLEAN_COMMAND:
+        return False
+    rel = pj_layout.bib_path(root).relative_to(root).as_posix()
+    atributo = _git(root, "check-attr", "filter", "--", rel)
+    return atributo is not None and atributo.endswith(f": filter: {FILTER_NAME}")
+
+
 def bib_filter_issues(root: Path) -> list[str]:
     """Issues ``[caminho_no_bib]`` e ``[filtro_bib_inativo]``. Fora de git, silêncio."""
     if _git(root, "rev-parse", "--git-dir") is None:
         return []
     issues: list[str] = []
-    ativo = not install_bib_filter(root, write=False)
+    ativo = _filter_active(root)
 
     # Conteúdo do índice, não do disco: é o índice que vira commit.
     rastreados = _git(
@@ -146,10 +160,15 @@ def bib_filter_issues(root: Path) -> list[str]:
         )
 
     bib = pj_layout.bib_path(root)
-    if not ativo and bib.is_file() and _has_file_field(bib.read_text(encoding="utf-8")):
+    if (
+        not ativo
+        and bib.is_file()
+        and _has_file_field(bib.read_text(encoding="utf-8", errors="replace"))
+    ):
         issues.append(
             "[filtro_bib_inativo] o filtro que tira o caminho de anexo do `.bib` no commit não "
-            "está ativo neste clone (a config do git é local e não vem no clone). "
-            "Rode: prumo update"
+            "está ativo neste clone (a config do git é local e não vem no clone, ou está "
+            "desatualizada). Rode `prumo update`; se o aviso continuar, alguma regra do "
+            f"`.gitattributes` anula `{ATTRIBUTES_LINE}` para este `.bib`."
         )
     return issues
