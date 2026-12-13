@@ -42,6 +42,7 @@ from par import (
 )
 from par.contracts import validate_contract
 from par.core import notebooks, pj_layout
+from par.core.bib_filter import bib_filter_issues, install_bib_filter
 from par.core.cli_io import read_stdin_json
 from par.core.cli_op import cli_run
 from par.core.config import (
@@ -596,6 +597,9 @@ def init_command(
         git_initialized = False
         if mode == MODE_NEW and init_git_flag:
             git_initialized = _init_git_repo(target)
+        # Filtro do .bib (ADR-0049): a linha do .gitattributes entra sempre; a
+        # config do clone, só onde há repositório.
+        install_bib_filter(target)
 
         # Módulos a ativar (wizard no modo interativo; --with no modo direto).
         if interactive:
@@ -736,6 +740,8 @@ def doctor_command(
 
     # Confidencialidade: dado bruto e trace de LLM fora do git (safe_outputs).
     issues.extend(safe_outputs_issues(target))
+    # Caminho de anexo do Better BibTeX fora do .bib versionado (ADR-0049).
+    issues.extend(bib_filter_issues(target))
 
     # Notebooks no lugar, numerados, com cabeçalho e índice em dia (ADR-0047).
     # Cabeçalho incompleto é aviso: o notebook roda igual, só o índice fica pobre.
@@ -874,6 +880,7 @@ def update_command(
         legacy_rule = retire_legacy_rule(pj_root, write=not dry_run)
         project_rules = sync_project_rules(pj_root, write=not dry_run)
         notebook_indexes = notebooks.sync_all_indexes(pj_root, write=not dry_run)
+        bib_filter = install_bib_filter(pj_root, write=not dry_run)
 
         console.result(
             _update_summary(
@@ -888,6 +895,7 @@ def update_command(
                 project_rules=project_rules,
                 legacy_rule=legacy_rule,
                 notebook_indexes=notebook_indexes,
+                bib_filter=bib_filter,
             ),
             {
                 "project": str(pj_root),
@@ -903,6 +911,7 @@ def update_command(
                 "project_rules": project_rules,
                 "legacy_rule": legacy_rule,
                 "notebook_indexes": notebook_indexes,
+                "bib_filter": bib_filter,
             },
         )
 
@@ -945,6 +954,7 @@ def _update_summary(
     project_rules: str | None = None,
     legacy_rule: str | None = None,
     notebook_indexes: Sequence[str] = (),
+    bib_filter: Sequence[str] = (),
 ) -> str:
     regras = ""
     if project_rules:
@@ -967,7 +977,18 @@ def _update_summary(
             f"Índice de notebooks {'a regravar' if dry_run else 'regravado'} em "
             f"{', '.join(notebook_indexes)}. "
         )
-    mudou_regras = bool(project_rules) or legacy_rule == "removed" or bool(notebook_indexes)
+    if bib_filter:
+        regras += (
+            "Filtro que tira o caminho de anexo do .bib no commit "
+            + ("a ativar" if dry_run else "ativado")
+            + ". "
+        )
+    mudou_regras = (
+        bool(project_rules)
+        or legacy_rule == "removed"
+        or bool(notebook_indexes)
+        or bool(bib_filter)
+    )
     if not copies:
         copias = ""
     elif dry_run:

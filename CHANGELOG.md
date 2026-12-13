@@ -7,6 +7,16 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+### Corrigido
+
+- **O `.bib` versionado não leva mais o caminho de anexo da máquina.** O Better BibTeX grava
+  no campo `file` o caminho absoluto de cada PDF, e ele ia para o histórico. `prumo init` e
+  `prumo update` passam a instalar um filtro do git que tira essa linha só do que entra no
+  commit; o arquivo em disco não muda, e `prumo paper pdfs` continua funcionando com o Zotero
+  fechado. O `prumo doctor` avisa com `[caminho_no_bib]` e `[filtro_bib_inativo]`. Projeto
+  existente: rode `prumo update`, depois `git add --renormalize .` e faça commit (ADR-0049,
+  Princípio II).
+
 ## [0.72.4] - 2026-11-20
 
 ### Adicionado

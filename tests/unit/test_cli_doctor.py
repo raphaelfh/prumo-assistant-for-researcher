@@ -3,14 +3,29 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from typer.testing import CliRunner
 
 from par.cli import _resolve_template_dir, app
 from par.core import scaffold
 from par.core.deps import DepStatus
+
+
+@pytest.fixture(autouse=True)
+def _checklists_em_dia() -> Iterator[None]:
+    """Tira o relógio destes testes: nenhum deles é sobre a validade das checklists.
+
+    O `doctor` lê `guidelines_reviewed` das skills reais do plugin e compara com a
+    data de hoje. Sem isto, a suíte inteira reprova no dia em que uma checklist
+    passa de 180 dias. A regra em si é coberta em `tests/unit/core/test_skills.py`.
+    """
+    with patch("par.core.skills.stale_guideline_warnings", return_value=[]):
+        yield
+
 
 runner = CliRunner()
 
