@@ -63,10 +63,16 @@ function nameOf(path: string): string {
   return path.split('/').filter(Boolean).at(-1) ?? path
 }
 
+/** Fora de um `pj_*`: o painel diz isso, sem chamar `project_status` (que daria erro). */
+export const NOT_A_PROJECT =
+  'Esta pasta não é um projeto do PAR (falta .claude/pj_config.toml). Abra a sessão dentro de um pj_* ou rode `prumo init`.'
+
 /**
  * Lê o projeto pelas tools do `prumo` (ADR-0043); toda a lógica mora no Python.
- * Uma chamada por atualização dentro de um `pj_*`. Numa pasta com vários, a
- * pesquisadora escolhe na lista (`project_list`) e o painel lembra a escolha.
+ * Sem escolha feita, pergunta antes ao `project_list` quais `pj_*` a pasta alcança:
+ * ele não falha fora de um projeto, e assim o `project_status` só é chamado com um
+ * projeto de verdade (a chamada com erro aparecia ao usuário como falha de tool).
+ * Numa pasta com vários, a pesquisadora escolhe na lista e o painel lembra a escolha.
  */
 async function collect($: EngineInterface, previous: ProjectSnapshot): Promise<ProjectSnapshot> {
   const base = { ...previous, status: null, loading: false, updatedAt: Date.now() }
@@ -75,21 +81,30 @@ async function collect($: EngineInterface, previous: ProjectSnapshot): Promise<P
   if (!connected.isConnected) {
     return { ...base, error: `servidor prumo indisponível (${connected.reason}); rode /par:start` }
   }
-  const cwd = await $.session.cwd()
-  const result: CallResult = await $.mcp.call(connected.server, 'project_status', {
-    pj_path: previous.selected ?? cwd,
-  })
-  if (result.isError !== true) return { ...base, status: JSON.parse(textOf(result)) as ProjectStatusJson }
-  if (previous.selected !== null) return { ...base, error: textOf(result) }
+  if (previous.selected === null) {
+    const cwd = await $.session.cwd()
+    const listed: CallResult = await $.mcp.call(connected.server, 'project_list', { path: cwd })
+    if (listed.isError === true) return { ...base, projects: [], error: textOf(listed) }
+    const projects = (JSON.parse(textOf(listed)) as { projects: ProjectRef[] }).projects
+    const only = projects.length === 1 ? projects[0] : undefined
+    if (only === undefined) {
+      return projects.length > 1 ? { ...base, projects } : { ...base, projects, error: NOT_A_PROJECT }
+    }
+    // Um projeto só (a sessão está nele ou a pasta tem um): lê direto, sem virar "escolha".
+    return readStatus($, connected.server, { ...base, projects }, only.path)
+  }
+  return readStatus($, connected.server, base, previous.selected)
+}
 
-  // A pasta da sessão não é um projeto: oferece os pj_* que ela contém.
-  const listed: CallResult = await $.mcp.call(connected.server, 'project_list', { path: cwd })
-  const projects =
-    listed.isError === true ? [] : (JSON.parse(textOf(listed)) as { projects: ProjectRef[] }).projects
-  const only = projects.length === 1 ? projects[0] : undefined
-  if (only !== undefined) return collect($, { ...base, projects, selected: only.path })
-  if (projects.length > 1) return { ...base, projects }
-  return { ...base, projects, error: textOf(result) }
+async function readStatus(
+  $: EngineInterface,
+  server: string,
+  base: ProjectSnapshot,
+  path: string,
+): Promise<ProjectSnapshot> {
+  const result: CallResult = await $.mcp.call(server, 'project_status', { pj_path: path })
+  if (result.isError === true) return { ...base, error: textOf(result) }
+  return { ...base, status: JSON.parse(textOf(result)) as ProjectStatusJson }
 }
 
 /** Relê o projeto, grava o retrato do painel e a linha de status; devolve o retrato. */

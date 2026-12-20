@@ -9,6 +9,12 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ### Corrigido
 
+- **O painel "Projeto" não chama mais `project_status` fora de um `pj_*`.** Numa sessão aberta
+  numa pasta que não é projeto (um repositório de índice, por exemplo), a chamada falhava a
+  cada abertura e a cada turno, e o app mostrava "Error executing tool project_status". O
+  painel agora pergunta antes ao `project_list`, que não falha, e só lê as etapas quando há um
+  projeto. Aberto por `/projeto` fora de um `pj_*`, o painel diz que a pasta não é um projeto
+  e como resolver (ADR-0043).
 - **O `.bib` versionado não leva mais o caminho de anexo da máquina.** O Better BibTeX grava
   no campo `file` o caminho absoluto de cada PDF, e ele ia para o histórico. `prumo init` e
   `prumo update` passam a instalar um filtro do git que tira essa linha só do que entra no
