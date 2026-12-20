@@ -75,6 +75,15 @@ def _outside_claude_sandbox(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _outside_wsl(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """A suíte roda igual dentro e fora do WSL (ADR-0051): sem distro no ambiente e com
+    um kernel inexistente. Os testes de WSL definem os dois."""
+    monkeypatch.delenv("WSL_DISTRO_NAME", raising=False)
+    monkeypatch.delenv("PRUMO_ZOTERO_BASE", raising=False)
+    monkeypatch.setattr("par.core.wsl._osrelease_path", tmp_path / "_sem_osrelease")
+
+
+@pytest.fixture(autouse=True)
 def _wide_rich_console(monkeypatch: pytest.MonkeyPatch) -> None:
     """A saída do ``CliRunner`` não depende da largura do terminal de quem roda a suíte.
 

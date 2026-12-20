@@ -75,3 +75,28 @@ def user_dir() -> Path | None:
     """
     base = user_dir_location()
     return base if base.is_dir() else None
+
+
+#: Raiz deste checkout do plugin (``<raiz>/src/par/core/paths.py``). Seam de teste.
+_PLUGIN_ROOT = Path(__file__).resolve().parents[3]
+
+
+def antigravity_note() -> str | None:
+    """Linha do doctor quando o plugin roda do Antigravity (ADR-0050); ``None`` fora dele.
+
+    O Antigravity carrega plugins de ``~/.gemini/config/plugins/<pasta>`` e nomeia o
+    servidor MCP pela PASTA, não pelo ``name`` do manifesto (ADR-0040): ``<pasta>_prumo``.
+    Clonado com git, atualizar é um ``git pull`` na pasta; senão, reinstalar pelo ``agy``.
+    """
+    root = _PLUGIN_ROOT
+    if root.parent.name != "plugins" or ".gemini" not in root.parts:
+        return None
+    update = (
+        f'git -C "{root}" pull'
+        if (root / ".git").exists()
+        else "agy plugin install raphaelfh/prumo-assistant-for-researcher"
+    )
+    return (
+        f"Antigravity: plugin em {root}; as tools MCP do PAR aparecem como "
+        f"{root.name}_prumo. Para atualizar: {update} e abra uma conversa nova."
+    )

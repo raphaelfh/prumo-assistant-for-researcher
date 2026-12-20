@@ -2,7 +2,8 @@
 
 O uv é falso (`PRUMO_UV`), o cache é temporário (`PRUMO_CACHE_DIR`) e o ambiente do
 lançador é montado do zero, para que `SANDBOX_RUNTIME`, `WSL_DISTRO_NAME` e
-`WSL_INTEROP` da máquina nunca vazem para o teste.
+`WSL_INTEROP` da máquina nunca vazem para o teste. O kernel lido vem de
+`PRUMO_OSRELEASE`, para que o teste dê o mesmo resultado dentro de um WSL.
 """
 
 from __future__ import annotations
@@ -79,6 +80,7 @@ def _env(tmp_path: Path, fake_uv: Path, **extra: str) -> dict[str, str]:
         "PRUMO_UV": str(fake_uv),
         "FAKE_UV_LOG": str(tmp_path / "uv.log"),
         "FAKE_PY": sys.executable,
+        "PRUMO_OSRELEASE": str(tmp_path / "sem-osrelease"),
     }
     env.update(extra)
     return env
@@ -200,21 +202,48 @@ def test_sem_uv(shell: str, root: Path, fake_uv: Path, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("shell", SHELLS)
+def test_windows_nativo(shell: str, root: Path, fake_uv: Path, tmp_path: Path) -> None:
+    proc = _run(shell, root, _env(tmp_path, fake_uv, OS="Windows_NT"), "--version")
+    assert proc.returncode == 71
+    assert proc.stderr.startswith("PAR: ")
+    assert "Windows nativo" in proc.stderr
+    assert "wsl --install" in proc.stderr
+
+
+def _osrelease(tmp_path: Path, text: str) -> str:
+    f = tmp_path / "osrelease"
+    f.write_text(text + "\n", encoding="utf-8")
+    return str(f)
+
+
+@pytest.mark.parametrize("shell", SHELLS)
 @pytest.mark.parametrize(
     "extra",
     [
-        {"OS": "Windows_NT"},
         {"WSL_DISTRO_NAME": "Ubuntu"},
         {"WSL_INTEROP": "/run/WSL/1_interop"},
+        # WSLENV pode repassar o OS do Windows; dentro do WSL ele não decide.
+        {"WSL_DISTRO_NAME": "Ubuntu", "OS": "Windows_NT"},
     ],
 )
-def test_windows_e_wsl(
+def test_wsl2_roda(
     shell: str, extra: dict[str, str], root: Path, fake_uv: Path, tmp_path: Path
 ) -> None:
-    proc = _run(shell, root, _env(tmp_path, fake_uv, **extra), "--version")
+    """O WSL2 é Linux de verdade: o lançador prepara o venv e roda o CLI (ADR-0051)."""
+    rel = _osrelease(tmp_path, "5.15.153.1-microsoft-standard-WSL2")
+    proc = _run(shell, root, _env(tmp_path, fake_uv, PRUMO_OSRELEASE=rel, **extra), "--version")
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout)["argv"] == ["--version"]
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+def test_wsl1_recusado(shell: str, root: Path, fake_uv: Path, tmp_path: Path) -> None:
+    rel = _osrelease(tmp_path, "4.4.0-19041-Microsoft")
+    env = _env(tmp_path, fake_uv, PRUMO_OSRELEASE=rel, WSL_DISTRO_NAME="Ubuntu")
+    proc = _run(shell, root, env, "--version")
     assert proc.returncode == 71
-    assert proc.stderr.startswith("PAR: ")
-    assert "nem no WSL" in proc.stderr
+    assert proc.stderr.startswith("PAR: o WSL1")
+    assert "wsl --set-version" in proc.stderr
 
 
 @pytest.mark.parametrize("shell", SHELLS)

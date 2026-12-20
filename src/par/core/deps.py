@@ -26,6 +26,10 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+from par import ConfigError
+from par.core.config import load_user_config
+from par.core.wsl import wsl_version
+
 _DEFAULT_ZOTERO_BASE = "http://127.0.0.1:23119"
 _ZETTLR_PANDOC = Path("/Applications/Zettlr.app/Contents/Resources/pandoc")
 _PANDOC_FLOOR = (3, 8, 2)
@@ -59,8 +63,20 @@ def _binary_on_path(name: str) -> str | None:
 
 
 def zotero_base() -> str:
-    """Base HTTP do Zotero local (connector + Better BibTeX). Override: ``PRUMO_ZOTERO_BASE`` (ADR-0007)."""
-    return os.environ.get("PRUMO_ZOTERO_BASE") or _DEFAULT_ZOTERO_BASE  # "" = padrão
+    """Base HTTP do Zotero local (connector + Better BibTeX).
+
+    Ordem: ``PRUMO_ZOTERO_BASE`` (ADR-0007) > ``[zotero].base`` do
+    ``~/.config/prumo/config.toml`` (ADR-0051: o MCP aberto pelo app não herda o
+    shell) > ``http://127.0.0.1:23119``. String vazia conta como ausente.
+
+    Raises:
+        ConfigError: ``config.toml`` mal-formado (a mensagem diz o arquivo).
+    """
+    if env := os.environ.get("PRUMO_ZOTERO_BASE"):
+        return env
+    zotero = load_user_config().get("zotero", {})
+    base = zotero.get("base") if isinstance(zotero, dict) else None
+    return str(base).rstrip("/") if base else _DEFAULT_ZOTERO_BASE
 
 
 def bbt_rpc_url() -> str:
@@ -185,6 +201,17 @@ _ZOTERO_CLOSED_HINT = (
     "Só o `prumo paper connect` e o vínculo das citações do docx precisam dele; "
     "o resto do PAR funciona sem ele."
 )
+#: Zotero fechado OU fora de alcance no WSL2 (ADR-0051): no modo de rede NAT, o
+#: padrão, o ``127.0.0.1`` do WSL não é o do Windows. Fonte única para o doctor e o
+#: ``paper connect``.
+ZOTERO_WSL_HINT = (
+    "No WSL2, abra o Zotero no Windows e ligue a rede espelhada: no arquivo "
+    "%USERPROFILE%\\.wslconfig, seção [wsl2], ponha networkingMode=mirrored (Windows 11 "
+    "22H2 ou mais novo), rode `wsl --shutdown` no PowerShell e abra o terminal de novo. "
+    "Sem rede espelhada, aponte o PAR para o endereço que alcança o Zotero em "
+    '~/.config/prumo/config.toml: [zotero] base = "http://<endereço>:23119". '
+    "Depois rode: prumo doctor"
+)
 #: Receita para o ``prumo`` sair do sandbox do Bash do Claude Code de vez — fonte
 #: única (Princípio I) para o doctor, o ``paper connect`` e o ``write export``.
 SANDBOX_EXCLUDE_HINT = (
@@ -216,7 +243,16 @@ def _zotero_status() -> DepStatus:
     Estados, o primeiro que casa decide: E10/E11 (nada escutando), E14 (major
     abaixo de 9, inclusive no 404), E12 (404), E13 (outro HTTP), ✓ (200).
     """
-    base = zotero_base()
+    try:
+        base = zotero_base()
+    except ConfigError as exc:
+        return DepStatus(
+            name="zotero",
+            present=False,
+            required_by=list(_ZOTERO_REQUIRED_BY),
+            detail="config.toml do PAR inválido",
+            hint=str(exc),
+        )
     probe = _bbt_probe()
     v = probe.zotero_version
     major = _zotero_major(v)
@@ -229,7 +265,7 @@ def _zotero_status() -> DepStatus:
             hint = _ZOTERO_SANDBOX_HINT
         else:
             detail = f"nada escutando em {base}"
-            hint = _ZOTERO_CLOSED_HINT
+            hint = ZOTERO_WSL_HINT if wsl_version() == 2 else _ZOTERO_CLOSED_HINT
     elif major is not None and major < _SUPPORTED_ZOTERO_MAJOR:
         detail = (
             f"Zotero {v} rodando em {base} — abaixo do par suportado "

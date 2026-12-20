@@ -216,3 +216,33 @@ def test_picks_the_pdf_among_multiple_attachments(tmp_path: Path) -> None:
     link = pj / "docs" / "references" / "pdfs" / "silva2024.pdf"
     assert report["created"] == 1
     assert os.readlink(link) == str(pdf)
+
+
+# ---------------------------------------------------------------------------
+# WSL2 — Better BibTeX no Windows, PAR no WSL (ADR-0051)
+# ---------------------------------------------------------------------------
+
+
+def test_caminho_do_windows_vira_caminho_do_wsl() -> None:
+    from par.core.bib import parse_bib
+    from par.domains.paper.pdfs import _pdf_candidates
+
+    win = r"C:\Users\exemplo\Zotero\storage\AAA\artigo.pdf"
+    field = _bbt_escape("Full Text PDF") + ":" + _bbt_escape(win) + ":application/pdf"
+    (entry,) = parse_bib(_bib_entry("silva2024", field))
+    assert _pdf_candidates(entry.body) == ["/mnt/c/Users/exemplo/Zotero/storage/AAA/artigo.pdf"]
+
+
+def test_link_aponta_para_o_pdf_traduzido(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fim a fim, com a tradução trocada por um diretório temporário no lugar de /mnt/c."""
+    pdf = _make_pdf(tmp_path, "artigo.pdf", subdir="mnt_c/Zotero/storage/AAA")
+    win = r"C:\Zotero\storage\AAA\artigo.pdf"
+
+    def fake(path: str) -> str | None:
+        return str(pdf) if path == win else None
+
+    monkeypatch.setattr("par.domains.paper.pdfs.win_to_posix", fake)
+    pj = _setup_project(tmp_path, _bib_entry("silva2024", _bbt_escape(win)))
+    report = sync_pdfs(pj)
+    assert report["created"] == 1
+    assert os.readlink(pj / "docs" / "references" / "pdfs" / "silva2024.pdf") == str(pdf)

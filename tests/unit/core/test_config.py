@@ -127,3 +127,49 @@ def test_set_config_values_troca_insere_e_cria_secao(tmp_path: Path) -> None:
     assert loaded["interaction"]["language"] == "en-US"
     assert loaded["writing"] == {"language": "en-US", "extra": 3}
     assert loaded["safe_outputs"]["patient_data"] is False
+
+
+# --- config.toml da máquina (ADR-0051) ----------------------------------------
+
+
+def _user_toml(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str) -> Path:
+    from par.core.config import user_config_path
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    path = user_config_path()
+    path.parent.mkdir(parents=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_user_config_ausente_e_vazio() -> None:
+    from par.core.config import load_user_config
+
+    assert load_user_config() == {}
+
+
+def test_user_config_le_zotero_base(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from par.core.config import load_user_config
+
+    _user_toml(tmp_path, monkeypatch, '[zotero]\nbase = "http://127.0.0.1:23119"\n')
+    assert load_user_config()["zotero"]["base"] == "http://127.0.0.1:23119"
+
+
+def test_user_config_toml_quebrado(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from par.core.config import load_user_config
+
+    path = _user_toml(tmp_path, monkeypatch, "[zotero\n")
+    with pytest.raises(ConfigError, match="TOML inválido") as exc:
+        load_user_config()
+    assert str(path) in str(exc.value)
+
+
+@pytest.mark.parametrize("value", ['"127.0.0.1:23119"', "23119"])
+def test_user_config_base_sem_http(
+    value: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from par.core.config import load_user_config
+
+    _user_toml(tmp_path, monkeypatch, f"[zotero]\nbase = {value}\n")
+    with pytest.raises(ConfigError, match="zotero.base"):
+        load_user_config()

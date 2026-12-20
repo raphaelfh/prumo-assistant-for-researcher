@@ -41,7 +41,7 @@ from par import (
     __version__,
 )
 from par.contracts import validate_contract
-from par.core import notebooks, pj_layout
+from par.core import notebooks, pj_layout, wsl
 from par.core.bib_filter import bib_filter_issues, install_bib_filter
 from par.core.cli_io import read_stdin_json
 from par.core.cli_op import cli_run
@@ -54,7 +54,7 @@ from par.core.config import (
 from par.core.deps import check_external_deps
 from par.core.output import Console
 from par.core.packaging import packaging_issues
-from par.core.paths import find_resource, resolve_resource
+from par.core.paths import antigravity_note, find_resource, resolve_resource
 from par.core.project_rules import (
     LEGACY_RULE_RELPATH,
     low_min_cell_warning,
@@ -768,6 +768,7 @@ def doctor_command(
     # leitura de prosa é heurística, e um falso positivo não pode prender o exit em 1.
     warnings: list[str] = obsolete_ref_warnings(target, legacy)
     warnings.extend(nb_warnings)
+    warnings.extend(wsl.project_warnings(target))
     if not issues and bib_is_placeholder(target):
         warnings.append(
             "docs/references/_references.bib ainda é o placeholder do scaffold — "
@@ -791,6 +792,7 @@ def doctor_command(
         "warnings": warnings,
         "external_deps": [d.as_dict() for d in deps],
         "zotero_link": asdict(link_check) if link_check is not None else None,
+        "antigravity": antigravity_note(),
         "version": __version__,
     }
     if issues:
@@ -809,6 +811,9 @@ def doctor_command(
         console.info(f"  {mark} {d.name} — {d.detail}")
         if not d.present:
             console.info(f"      ↳ {d.hint}")
+    if payload["antigravity"]:
+        console.info("")
+        console.info(str(payload["antigravity"]))
 
     console.emit(payload)
     if issues:

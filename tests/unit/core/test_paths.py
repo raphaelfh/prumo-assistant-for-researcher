@@ -60,3 +60,42 @@ def test_user_dir_location_respeita_xdg_mesmo_sem_a_pasta(
 
     assert user_dir_location() == tmp_path / "xdg" / "prumo"
     assert user_dir() is None
+
+
+# --- Antigravity (ADR-0050) ----------------------------------------------------
+
+
+def test_antigravity_note_fora_do_antigravity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from par.core.paths import antigravity_note
+
+    monkeypatch.setattr("par.core.paths._PLUGIN_ROOT", tmp_path / "par")
+    assert antigravity_note() is None
+
+
+def test_antigravity_note_clone_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from par.core.paths import antigravity_note
+
+    root = tmp_path / ".gemini" / "config" / "plugins" / "par"
+    (root / ".git").mkdir(parents=True)
+    monkeypatch.setattr("par.core.paths._PLUGIN_ROOT", root)
+    note = antigravity_note()
+    assert note is not None
+    assert "par_prumo" in note
+    assert f'git -C "{root}" pull' in note
+
+
+def test_antigravity_note_pasta_com_outro_nome(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """O prefixo das tools é a PASTA, não o `name` do manifesto (ADR-0040)."""
+    from par.core.paths import antigravity_note
+
+    root = tmp_path / ".gemini" / "config" / "plugins" / "prumo-assistant-for-researcher"
+    root.mkdir(parents=True)
+    monkeypatch.setattr("par.core.paths._PLUGIN_ROOT", root)
+    note = antigravity_note()
+    assert note is not None
+    assert "prumo-assistant-for-researcher_prumo" in note
+    assert "agy plugin install" in note

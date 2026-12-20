@@ -546,3 +546,30 @@ def test_doctor_acusa_notebook_fora_do_lugar_e_avisa_cabecalho(tmp_path: Path) -
     assert any("`git mv solto.ipynb notebooks/principal/`" in i for i in payload["issues"])
     assert any("[notebook_indice_desatualizado]" in i for i in payload["issues"])
     assert any("[notebook_sem_cabecalho]" in w for w in payload["warnings"])
+
+
+def test_doctor_avisa_projeto_em_disco_do_windows_no_wsl2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Aviso, não issue: o projeto funciona, só fica lento (ADR-0051)."""
+    pj = _project(tmp_path)
+    monkeypatch.setenv("WSL_DISTRO_NAME", "Ubuntu")
+    monkeypatch.setattr("par.core.wsl.on_drvfs", lambda _p: True)
+    with patch("par.cli.check_external_deps", return_value=[]):
+        result = runner.invoke(app, ["doctor", str(pj), "--json"])
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.stdout)
+    assert any(w.startswith("[wsl_disco_windows]") for w in payload["warnings"])
+
+
+def test_doctor_diz_o_prefixo_do_antigravity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pj = _project(tmp_path)
+    root = tmp_path / ".gemini" / "config" / "plugins" / "par"
+    root.mkdir(parents=True)
+    monkeypatch.setattr("par.core.paths._PLUGIN_ROOT", root)
+    with patch("par.cli.check_external_deps", return_value=[]):
+        result = runner.invoke(app, ["doctor", str(pj)])
+    assert result.exit_code == 0, result.output
+    assert "par_prumo" in result.output
