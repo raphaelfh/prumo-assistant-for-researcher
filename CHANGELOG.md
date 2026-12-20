@@ -7,6 +7,31 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+### Adicionado
+
+- **WSL2 no Windows.** O PAR passa a rodar dentro do WSL2, com o Zotero e o Better BibTeX no
+  Windows. O lançador só recusa o Windows nativo e o WSL1, cada um com o remédio. O `prumo paper
+  pdfs` traduz os caminhos `C:\...` do Better BibTeX para `/mnt/c/...`, e o `prumo paper connect`
+  registra o destino do auto-export como `\\wsl.localhost\<distro>\...`, que o Windows alcança.
+  Com o Zotero fora de alcance, o `prumo doctor` ensina a rede espelhada
+  (`networkingMode=mirrored`) e avisa com `[wsl_disco_windows]` quando o projeto está em
+  `/mnt/<letra>/` (ADR-0051, Princípios I e II). O roteiro do piloto está na spec
+  `2026-12-20-antigravity-e-wsl2-design`.
+- **Base do Zotero em arquivo.** `[zotero] base = "http://…:23119"` em
+  `~/.config/prumo/config.toml` vale também para o servidor MCP aberto pelo app, que não herda a
+  variável `PRUMO_ZOTERO_BASE` do shell. A variável continua vencendo (ADR-0051, Princípio VIII).
+- **Antigravity em primeira classe.** `rules/AGENTS.md`, gerado, diz ao Antigravity como chamar o
+  CLI e qual o prefixo das tools; o bloco `prumo:runtime` trata a forma `sh` como o caminho
+  normal fora do Claude; o `prumo doctor` diz o prefixo `<pasta>_prumo` e o comando de atualizar;
+  os modos `paper support`, `paper extract` e `review critique` usam o subagent do Antigravity
+  (`define_subagent`/`invoke_subagent`) quando ele existe. O CI confere o contrato do Antigravity
+  em `validate_manifests.py` (ADR-0050, Princípios I e VII).
+
+### Alterado
+
+- O lançador `shims/prumo` mudou: cada pesquisadora baixa o ambiente de novo na primeira vez
+  (cerca de 60 MB, uma vez), inclusive no Mac e no Linux.
+
 ### Corrigido
 
 - **O painel "Projeto" não chama mais `project_status` fora de um `pj_*`.** Numa sessão aberta

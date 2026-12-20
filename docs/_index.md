@@ -80,6 +80,7 @@ Vault Markdown de orientação de uso do plugin/CLI. Material complementar ao [R
 - [[superpowers/specs/2026-11-16-idioma-e-safe-outputs-por-projeto-design]] · approved
 - [[superpowers/specs/2026-11-16-vinculo-zotero-design]] · approved
 - [[superpowers/specs/2026-11-18-notebooks-e-rodadas-de-modelo-design]] · approved
+- [[superpowers/specs/2026-12-20-antigravity-e-wsl2-design]] · approved
 
 **Plans ativos:**
 
