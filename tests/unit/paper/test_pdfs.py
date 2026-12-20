@@ -246,3 +246,16 @@ def test_link_aponta_para_o_pdf_traduzido(tmp_path: Path, monkeypatch: pytest.Mo
     report = sync_pdfs(pj)
     assert report["created"] == 1
     assert os.readlink(pj / "docs" / "references" / "pdfs" / "silva2024.pdf") == str(pdf)
+
+
+def test_relativo_do_windows_vira_separador_posix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """BBT do Windows em "paths: relative": `storage\\AAA\\x.pdf` sob o data dir (ADR-0051)."""
+    from par.core.bib import parse_bib
+    from par.domains.paper.pdfs import _pdf_candidates
+
+    monkeypatch.setenv("PRUMO_ZOTERO_DATA_DIR", str(tmp_path / "Zotero"))
+    field = "PDF:" + _bbt_escape(r"storage\AAA\a.pdf") + ":application/pdf"
+    (entry,) = parse_bib(_bib_entry("silva2024", field))
+    assert _pdf_candidates(entry.body) == [str(tmp_path / "Zotero" / "storage" / "AAA" / "a.pdf")]

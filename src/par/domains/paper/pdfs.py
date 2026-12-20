@@ -80,7 +80,8 @@ def _pdf_candidates(body: str) -> list[str]:
         candidate = piece.strip()
         if not candidate.lower().endswith(".pdf"):
             continue
-        candidate = win_to_posix(candidate) or candidate
+        # Relativo do Better BibTeX do Windows (`storage\AAA\x.pdf`): separador POSIX.
+        candidate = win_to_posix(candidate) or candidate.replace("\\", "/")
         out.append(candidate if os.path.isabs(candidate) else str(_zotero_data_dir() / candidate))
     return out
 

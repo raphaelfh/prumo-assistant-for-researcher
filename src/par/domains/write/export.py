@@ -43,6 +43,7 @@ from typing import Any, Literal, cast
 
 import yaml
 
+from par import ConfigError
 from par.core import pj_layout
 from par.core.citations import iter_marked_citation_spans, scan_citekeys
 from par.core.config import load_project_config
@@ -224,6 +225,8 @@ def fetch_bbt_zotero_metadata(
         return BbtLookup({}, failure=failure, detail=f"HTTP {exc.code}", library=lib)
     except (OSError, ValueError, http.client.HTTPException) as exc:
         return BbtLookup({}, failure="unreachable", detail=repr(exc), library=lib)
+    except ConfigError as exc:  # config.toml inválido (ADR-0051): a mensagem traz o remédio
+        return BbtLookup({}, failure="rpc_error", detail=str(exc), library=lib)
     try:
         body = json.loads(raw)
     except ValueError:  # algo respondeu, mas não JSON (vazio, HTML, truncado)

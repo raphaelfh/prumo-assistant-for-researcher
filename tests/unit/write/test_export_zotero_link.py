@@ -749,3 +749,17 @@ def test_export_final_so_vale_para_docx(tmp_path: Path) -> None:
 
 def test_redo_command_final() -> None:
     assert _redo_command("export", Path("p.md"), final=True).endswith("--final")
+
+
+def test_fetch_config_toml_invalido_nao_levanta(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Melhor-esforço (ADR-0037): config.toml inválido (ADR-0051) volta como falha com o remédio."""
+    xdg = tmp_path / "xdg"
+    (xdg / "prumo").mkdir(parents=True)
+    (xdg / "prumo" / "config.toml").write_text('[zotero]\nbase = "localhost:23119"\n', "utf-8")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(xdg))
+    lookup = fetch_bbt_zotero_metadata(["k"], None)
+    assert lookup.failure == "rpc_error"
+    assert "config.toml" in lookup.detail
+    assert lookup.items == {}
