@@ -63,6 +63,10 @@ const ok = (payload: unknown) => ({
   value: { content: [{ type: 'text', text: JSON.stringify(payload) }], isError: false },
 })
 
+// Sessão aberta dentro de /pj: o project_list devolve só ele.
+const LIST_PJ = ok({ projects: [{ name: 'pj', path: '/pj' }] })
+const inPj = (_: unknown, e: { tool: string }) => (e.tool === 'project_list' ? LIST_PJ : ok(STATUS))
+
 const QUESTION = `[question]
 type = "review"
 question = "O que se sabe sobre telessaúde na APS rural?"
@@ -118,8 +122,10 @@ test('o painel desenha uma linha por etapa e um botão no próximo passo, em tod
   on('session.cwd', () => ({ value: '/pj' }))
   on('mcp.connect', () => ({ value: { isConnected: true, server: 'plugin:par:prumo' } }))
   on('mcp.call', (_, e) => {
+    if (e.tool === 'project_list') return LIST_PJ
     calls += 1
     expect(e.tool).toBe('project_status')
+    expect(e.args.pj_path).toBe('/pj')
     return ok(STATUS)
   })
   on('ui.status', (_, e) => {
@@ -154,12 +160,13 @@ test('o painel desenha uma linha por etapa e um botão no próximo passo, em tod
 
   expect(filled).toEqual([NEXT.say, NEXT.say])
   expect(lines.at(-1)).toBe('Etapa 3/4 · Leitura')
-  // session.start + /projeto: uma chamada MCP por atualização.
+  // session.start + /projeto: um project_status por atualização.
   expect(calls).toBe(2)
 })
 
-test('fora de um pj_* o painel não abre sozinho e /projeto mostra o erro', async ($, on) => {
+test('fora de um pj_* o painel não abre sozinho, não chama project_status e /projeto explica', async ($, on) => {
   let opened = 0
+  const tools: string[] = []
   on('command.register', () => ({ value: { command: 'projeto' } }))
   on('ui.open', () => {
     opened += 1
@@ -167,19 +174,22 @@ test('fora de um pj_* o painel não abre sozinho e /projeto mostra o erro', asyn
   })
   on('ui.status', () => ({ value: undefined }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('session.cwd', () => ({ value: '/tmp' }))
+  on('session.cwd', () => ({ value: '/home/hub' }))
   on('mcp.connect', () => ({ value: { isConnected: true, server: 'plugin:par:prumo' } }))
-  on('mcp.call', () => ({
-    value: { content: [{ type: 'text', text: 'Raiz de projeto não encontrada. Rode `prumo init`.' }], isError: true },
-  }))
+  on('mcp.call', (_, e) => {
+    tools.push(e.tool)
+    return ok({ projects: [] })
+  })
 
-  await $.session.start({ cwd: '/tmp', surface: 'desktop', isInteractive: true })
+  await $.session.start({ cwd: '/home/hub', surface: 'desktop', isInteractive: true })
   expect(opened).toBe(0)
   await $.command.run(PROJETO)
   expect(opened).toBe(1)
+  // a chamada com erro aparecia ao usuário como falha de tool
+  expect(tools).not.toContain('project_status')
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect((await ui.find({ type: 'Text', text: /prumo init/ }))?.text).toContain('Raiz de projeto')
+  expect((await ui.find({ type: 'Text', text: /não é um projeto do PAR/ }))?.text).toContain('prumo init')
   await ui.unmount()
 })
 
@@ -285,7 +295,7 @@ test('Atualizar mostra a hora da última leitura e avisa que rodou', async ($, o
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.cwd', () => ({ value: '/pj' }))
   on('mcp.connect', () => ({ value: { isConnected: true, server: 'plugin:par:prumo' } }))
-  on('mcp.call', () => ok(STATUS))
+  on('mcp.call', inPj)
 
   await $.session.start({ cwd: '/pj', surface: 'desktop', isInteractive: true })
 
@@ -303,8 +313,10 @@ test('sem nada pendente o cartão diz isso e não oferece frase', async ($, on) 
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.cwd', () => ({ value: '/pj' }))
   on('mcp.connect', () => ({ value: { isConnected: true, server: 'plugin:par:prumo' } }))
-  on('mcp.call', () =>
-    ok({
+  on('mcp.call', (_, e) =>
+    e.tool === 'project_list'
+      ? LIST_PJ
+      : ok({
       ...STATUS,
       next: null,
       stages: STATUS.stages.map(stage => ({ ...stage, state: 'done', next: null })),
