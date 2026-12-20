@@ -171,5 +171,5 @@ def test_user_config_base_sem_http(
     from par.core.config import load_user_config
 
     _user_toml(tmp_path, monkeypatch, f"[zotero]\nbase = {value}\n")
-    with pytest.raises(ConfigError, match="zotero.base"):
+    with pytest.raises(ConfigError, match=r"zotero\.base"):
         load_user_config()
