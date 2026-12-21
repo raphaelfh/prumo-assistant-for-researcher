@@ -7,6 +7,8 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+## [0.72.7] - 2026-12-21
+
 ### Alterado
 
 - **O `AGENTS.md` do projeto diz como verificar antes de encerrar.** O `pj_base` ganha a linha
@@ -1895,7 +1897,8 @@ filtro dentro desse CLI.
 - 2 agents: `ml-theory-expert`, `stack-docs-researcher`.
 - MCP `qmd` (busca BM25 + vector + rerank local no wiki).
 
-[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.6...HEAD
+[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.7...HEAD
+[0.72.7]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.6...v0.72.7
 [0.72.6]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.5...v0.72.6
 [0.72.5]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.4...v0.72.5
 [0.72.4]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.3...v0.72.4
