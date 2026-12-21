@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, cast
 
 import typer
 
 from par import PrumoError
-from par.core import pj_layout
+from par.core import feedback, pj_layout
 from par.core.cli_io import parse_json_list, read_stdin_text
 from par.core.cli_op import cli_run
 from par.domains.write import comments, compose, export, review
@@ -214,20 +215,72 @@ def zettlr_profile_command(
 @write_app.command("extract-comments")
 def extract_comments_command(
     docx: Annotated[Path, typer.Argument(help="Caminho do .docx revisado.")],
+    source: Annotated[
+        str, typer.Option("--source", help="Quem revisou: coauthor|advisor|peer.")
+    ] = "coauthor",
+    origin: Annotated[
+        str | None,
+        typer.Option("--from", help="Origem no nome do arquivo (default: o autor no docx)."),
+    ] = None,
+    targets: Annotated[
+        list[Path] | None,
+        typer.Option("--target", help="Texto comentado; repita se houver mais de um."),
+    ] = None,
     out_dir: Annotated[
         Path | None,
-        typer.Option(
-            "--out-dir",
-            help="Diretório do checklist (default: docs/comments do projeto do docx ou do atual).",
-        ),
+        typer.Option("--out-dir", help="Pasta de saída (default: feedback/ do escopo)."),
     ] = None,
     json_mode: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
-    """Extrai comentários + track changes do ``.docx`` em checklist Markdown."""
+    """Extrai comentários + track changes do ``.docx`` para ``feedback/``, ponto a ponto."""
     with cli_run(json_mode=json_mode, catches=(FileNotFoundError,)) as console:
-        target = out_dir or comments.default_out_dir(docx, Path.cwd())
-        out = comments.extract_to_file(docx.resolve(), target.resolve())
-        console.result(f"checklist: {out}", {"docx": str(docx.resolve()), "output": str(out)})
+        human = [s for s in feedback.FEEDBACK_SOURCES if s != "ai"]
+        if source not in human:
+            raise PrumoError(f"--source deve ser {'|'.join(human)}.")
+        paths = [t.resolve() for t in targets or []]
+        for t in paths:
+            if not t.exists():
+                raise FileNotFoundError(f"--target {t} não existe.")
+        if out_dir is None:
+            base = comments.default_base(docx, Path.cwd(), paths)
+            target_dir = pj_layout.feedback_dir(base)
+        else:
+            target_dir = out_dir
+        try:
+            root = comments.find_root(target_dir if out_dir else docx, Path.cwd())
+        except pj_layout.PjRootNotFoundError:
+            root = Path.cwd().resolve()
+        rels = [t.relative_to(root).as_posix() if t.is_relative_to(root) else t.name for t in paths]
+        out = comments.extract_to_file(
+            docx.resolve(), target_dir.resolve(), source=source, origin=origin, targets=rels
+        )
+        if not rels:
+            console.warn("Preencha `targets` no arquivo com o texto comentado, ou use --target.")
+        console.result(f"feedback: {out}", {"docx": str(docx.resolve()), "output": str(out)})
+
+
+@write_app.command("open-points")
+def open_points_command(
+    path: Annotated[Path, typer.Argument(help="Raiz do pj_* ou caminho dentro dela.")] = Path("."),
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Lista os pontos em aberto de ``submissions/`` e ``feedback/`` do projeto."""
+    with cli_run(json_mode=json_mode) as console:
+        items = feedback.open_items(pj_layout.find_pj_root(path.resolve()))
+        total = sum(len(i.points) for i in items)
+        if json_mode:
+            console.emit({"open": total, "items": [asdict(i) for i in items]})
+            return
+        if not items:
+            console.success("Nenhum ponto em aberto.")
+            return
+        console.info(f"{total} ponto(s) em aberto em {len(items)} arquivo(s).")
+        for item in items:
+            console.info(f"\n{item.path} ({item.origin})")
+            for p in item.points:
+                console.info(f"  {p.id or '?'}  {p.comment}")
+            if not item.points:
+                console.info("  sem ponto em aberto na tabela: responda ou marque status: closed")
 
 
 @write_app.command("disclosure")

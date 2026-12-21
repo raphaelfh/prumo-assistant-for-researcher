@@ -52,6 +52,7 @@ from par.core.config import (
     set_config_values,
 )
 from par.core.deps import check_external_deps
+from par.core.feedback import legacy_feedback_warnings
 from par.core.output import Console
 from par.core.packaging import packaging_issues
 from par.core.paths import antigravity_note, find_resource, resolve_resource
@@ -769,6 +770,7 @@ def doctor_command(
     # leitura de prosa é heurística, e um falso positivo não pode prender o exit em 1.
     warnings: list[str] = obsolete_ref_warnings(target, legacy)
     warnings.extend(nb_warnings)
+    warnings.extend(legacy_feedback_warnings(target))
     warnings.extend(wsl.project_warnings(target))
     if not issues and bib_is_placeholder(target):
         warnings.append(

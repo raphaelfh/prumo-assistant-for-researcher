@@ -5,13 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from par.core import pj_layout
+from par.core import feedback, pj_layout
 
 EXPECTED_DIRS = pj_layout.SCOPE_DIRS
 
 
 def stats(pj_path: Path) -> dict[str, Any]:
-    """Contagem de páginas por escopo (``notes``/``writing``/``decisions``),
+    """Contagem de páginas por escopo (``notes``/``writing``/``decisions`` e, se houver,
+    ``feedback``/``submissions``),
     mais ``by_type["references"]`` (bibliografia do projeto) e o total.
 
     ``by_type["references"]`` continua existindo mesmo com a mudança pro
@@ -31,6 +32,15 @@ def stats(pj_path: Path) -> dict[str, Any]:
         for d in EXPECTED_DIRS:
             target = scope / d
             pages = list(target.rglob("*.md")) if target.is_dir() else []
+            size = sum(p.stat().st_size for p in pages)
+            per_scope[d] = {"pages": len(pages), "bytes": size}
+            grand_total += len(pages)
+            grand_bytes += size
+        # Só quando existem: nascem sob demanda (ADR-0052). ``sent/`` é cópia, não página.
+        for d in pj_layout.RESPONSE_DIRS:
+            if not (scope / d).is_dir():
+                continue
+            pages = [p for p in (scope / d).rglob("*.md") if not feedback.is_sent_copy(scope, p)]
             size = sum(p.stat().st_size for p in pages)
             per_scope[d] = {"pages": len(pages), "bytes": size}
             grand_total += len(pages)
