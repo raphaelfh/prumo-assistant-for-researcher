@@ -7,6 +7,17 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+## [0.72.8] - 2026-12-21
+
+### Corrigido
+
+- **`prumo update` não deixa mais o Claude sem a regra de dado de paciente.** Em projeto cujo
+  `CLAUDE.md` não importava o `AGENTS.md`, o comando apagava `.claude/rules/safe_outputs.md` e
+  punha a regra num arquivo que o Claude Code não lia. Agora o `CLAUDE.md` passa a importar o
+  `AGENTS.md` antes: cópia intacta do template vira só o import, e a editada mantém o texto. O
+  `prumo doctor` avisa em `[fora_do_padrao]`. Se você rodou o `update` desde a 0.72.1, rode de novo
+  (ADR-0046, Princípio VIII).
+
 ## [0.72.7] - 2026-12-21
 
 ### Alterado
@@ -1897,7 +1908,8 @@ filtro dentro desse CLI.
 - 2 agents: `ml-theory-expert`, `stack-docs-researcher`.
 - MCP `qmd` (busca BM25 + vector + rerank local no wiki).
 
-[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.7...HEAD
+[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.8...HEAD
+[0.72.8]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.7...v0.72.8
 [0.72.7]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.6...v0.72.7
 [0.72.6]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.5...v0.72.6
 [0.72.5]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.4...v0.72.5

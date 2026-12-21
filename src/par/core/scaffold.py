@@ -18,7 +18,7 @@ from par import ConfigError, PrumoError
 from par.core import pj_layout
 from par.core.config import load_project_config
 from par.core.paths import resolve_resource
-from par.core.project_rules import retire_legacy_rule, sync_project_rules
+from par.core.project_rules import retire_legacy_rule, sync_claude_import, sync_project_rules
 
 #: Formas do placeholder de nome usadas em ``templates/pj_base/``
 #: (``pj-NOME`` no pyproject.toml, ``pj_<NOME>`` nos títulos markdown).
@@ -226,7 +226,8 @@ def standard_issues(pj_root: Path, template: Path) -> list[str]:
         )
     except ConfigError as e:
         return [f"[config_invalida] {e}"]
-    if not legado and not faltando and not drift.diverged and not regras:
+    sem_import = sync_claude_import(pj_root, write=False) is not None
+    if not (legado or faltando or drift.diverged or regras or sem_import):
         return []
 
     partes: list[str] = []
@@ -240,6 +241,8 @@ def standard_issues(pj_root: Path, template: Path) -> list[str]:
         partes.append(
             "regras do projeto no `AGENTS.md` desatualizadas em relação ao `.claude/pj_config.toml`"
         )
+    if sem_import:
+        partes.append("o `CLAUDE.md` não importa o `AGENTS.md`, e o Claude não lê as regras dele")
     return [
         "[fora_do_padrao] este projeto ficou para trás do `pj_base`: "
         + "; ".join(partes)

@@ -441,7 +441,8 @@ def test_doctor_referencia_obsoleta_eh_aviso_e_nao_muda_o_exit(tmp_path: Path) -
     positivo não pode deixar o doctor em 1 a cada /par:start."""
     pj = _project(tmp_path)
     (pj / "CLAUDE.md").write_text(
-        "# pj_x\nMCP: `qmd` (busca BM25 + vector + rerank local no wiki).\n", encoding="utf-8"
+        "@AGENTS.md\n\n# pj_x\nMCP: `qmd` (busca BM25 + vector + rerank local no wiki).\n",
+        encoding="utf-8",
     )
 
     with patch("par.cli.check_external_deps", return_value=[]):
@@ -453,7 +454,7 @@ def test_doctor_referencia_obsoleta_eh_aviso_e_nao_muda_o_exit(tmp_path: Path) -
     assert payload["ok"] is True
     assert payload["issues"] == []
     (aviso,) = [w for w in payload["warnings"] if w.startswith("[referencia_obsoleta]")]
-    assert "CLAUDE.md:2" in aviso
+    assert "CLAUDE.md:4" in aviso
     assert texto.exit_code == 0, texto.output
     assert "[referencia_obsoleta]" in texto.output
 
