@@ -28,3 +28,5 @@ Referência: Five Safes / controle estatístico de divulgação (UK Data Service
 - **Não sabe por onde começar:** a skill `start` do PAR (`/par:start` no Claude,
   `$par:start` no Codex e no app ChatGPT, `/start` no Antigravity).
 - **Evoluir o projeto:** `prumo add` (sem argumento) lista e ativa módulos.
+- **Antes de dizer que terminou:** `prumo doctor` sem issue nova; em projeto com código,
+  também `uv run ruff check .` e `uv run pytest`. Mostre a saída.
