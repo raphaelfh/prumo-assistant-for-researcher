@@ -7,6 +7,14 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+### Corrigido
+
+- **Filtro do `.bib` cobre mais formas do campo `file`.** Além da linha que o Better BibTeX
+  escreve, o filtro tira do commit `File`/`FILE`, valor entre aspas e valor quebrado em várias
+  linhas. O `[filtro_bib_inativo]` do `prumo doctor` passa a perguntar ao git se o filtro vale
+  para o `.bib`, e um `.bib` fora de UTF-8 não derruba mais o comando. O comando do filtro mudou:
+  rode `prumo update` em cada projeto para regravá-lo (ADR-0049).
+
 ## [0.72.6] - 2026-12-21
 
 ### Corrigido
