@@ -7,6 +7,15 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+### Corrigido
+
+- **`prumo update` não deixa mais o Claude sem a regra de dado de paciente.** Em projeto cujo
+  `CLAUDE.md` não importava o `AGENTS.md`, o comando apagava `.claude/rules/safe_outputs.md` e
+  punha a regra num arquivo que o Claude Code não lia. Agora o `CLAUDE.md` passa a importar o
+  `AGENTS.md` antes: cópia intacta do template vira só o import, e a editada mantém o texto. O
+  `prumo doctor` avisa em `[fora_do_padrao]`. Se você rodou o `update` desde a 0.72.1, rode de novo
+  (ADR-0046, Princípio VIII).
+
 ## [0.72.7] - 2026-12-21
 
 ### Alterado

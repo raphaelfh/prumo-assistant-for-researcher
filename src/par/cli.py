@@ -59,6 +59,7 @@ from par.core.project_rules import (
     LEGACY_RULE_RELPATH,
     low_min_cell_warning,
     retire_legacy_rule,
+    sync_claude_import,
     sync_project_rules,
 )
 from par.core.safe_outputs import safe_outputs_issues
@@ -881,9 +882,12 @@ def update_command(
             confirmados = _confirm_diverged(console, drift.diverged, yes=yes)
             updated = apply_template_update(pj_root, template, confirmados)
         # Regras do projeto (ADR-0046): a rule antiga dá lugar ao bloco do AGENTS.md,
-        # depois de o AGENTS.md ausente ter voltado do template.
-        legacy_rule = retire_legacy_rule(pj_root, write=not dry_run)
+        # depois de o AGENTS.md ausente ter voltado do template. A rule só sai com o
+        # bloco escrito e o CLAUDE.md importando o AGENTS.md: sem isso o Claude Code
+        # ficaria sem a regra de dado de paciente.
         project_rules = sync_project_rules(pj_root, write=not dry_run)
+        claude_import = sync_claude_import(pj_root, write=not dry_run)
+        legacy_rule = retire_legacy_rule(pj_root, write=not dry_run)
         notebook_indexes = notebooks.sync_all_indexes(pj_root, write=not dry_run)
         bib_filter = install_bib_filter(pj_root, write=not dry_run)
 
@@ -899,6 +903,7 @@ def update_command(
                 backup=backup,
                 project_rules=project_rules,
                 legacy_rule=legacy_rule,
+                claude_import=claude_import,
                 notebook_indexes=notebook_indexes,
                 bib_filter=bib_filter,
             ),
@@ -915,6 +920,7 @@ def update_command(
                 "legacy_backup": backup,
                 "project_rules": project_rules,
                 "legacy_rule": legacy_rule,
+                "claude_import": claude_import,
                 "notebook_indexes": notebook_indexes,
                 "bib_filter": bib_filter,
             },
@@ -958,6 +964,7 @@ def _update_summary(
     backup: str | None = None,
     project_rules: str | None = None,
     legacy_rule: str | None = None,
+    claude_import: str | None = None,
     notebook_indexes: Sequence[str] = (),
     bib_filter: Sequence[str] = (),
 ) -> str:
@@ -967,6 +974,13 @@ def _update_summary(
             "Regras do projeto (idioma, saídas seguras) "
             + ("a regravar" if dry_run else "regravadas")
             + " no AGENTS.md a partir do pj_config.toml. "
+        )
+    if claude_import:
+        regras += (
+            "CLAUDE.md "
+            + ("passa" if dry_run else "passou")
+            + " a importar o AGENTS.md"
+            + (" (o seu texto fica). " if claude_import == "inserted" else ". ")
         )
     if legacy_rule == "removed":
         regras += (
@@ -990,6 +1004,7 @@ def _update_summary(
         )
     mudou_regras = (
         bool(project_rules)
+        or bool(claude_import)
         or legacy_rule == "removed"
         or bool(notebook_indexes)
         or bool(bib_filter)

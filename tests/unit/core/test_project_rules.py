@@ -153,3 +153,42 @@ def test_aviso_de_celula_minima_baixa() -> None:
     assert "[celula_minima_baixa]" in (
         pr.low_min_cell_warning(_cfg(safe_outputs__min_cell=0)) or ""
     )
+
+
+def test_claude_stub_e_o_do_template() -> None:
+    template = resolve_resource("templates/pj_base") / "CLAUDE.md"
+    assert template.read_text(encoding="utf-8") == pr._CLAUDE_STUB
+
+
+def test_claude_intacto_do_template_antigo_vira_so_o_import(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pj = _pj(tmp_path, "# Guia\n")
+    antigo = "# Persona sintética\n"
+    (pj / "CLAUDE.md").write_text(antigo, encoding="utf-8")
+    monkeypatch.setattr(
+        pr, "_LEGACY_CLAUDE_SHA256", frozenset({hashlib.sha256(antigo.encode()).hexdigest()})
+    )
+    assert pr.sync_claude_import(pj, write=False) == "replaced"
+    assert (pj / "CLAUDE.md").read_text(encoding="utf-8") == antigo
+    assert pr.sync_claude_import(pj) == "replaced"
+    assert (pj / "CLAUDE.md").read_text(encoding="utf-8") == pr._CLAUDE_STUB
+    assert pr.sync_claude_import(pj) is None  # idempotente
+
+
+def test_claude_editado_ganha_o_import_e_mantem_o_texto(tmp_path: Path) -> None:
+    pj = _pj(tmp_path, "# Guia\n")
+    # Citar o arquivo em prosa não é importar.
+    editado = "# Meu guia\r\n\r\nVeja também o `@AGENTS.md`.\r\n"
+    (pj / "CLAUDE.md").write_bytes(editado.encode())
+    assert pr.sync_claude_import(pj) == "inserted"
+    assert (pj / "CLAUDE.md").read_bytes() == b"@AGENTS.md\n\n" + editado.encode()
+    assert pr.sync_claude_import(pj) is None
+
+
+def test_claude_ausente_ou_symlink_do_agents_nao_muda(tmp_path: Path) -> None:
+    pj = _pj(tmp_path, "# Guia\n")
+    assert pr.sync_claude_import(pj) is None
+    (pj / "CLAUDE.md").symlink_to("AGENTS.md")
+    assert pr.sync_claude_import(pj) is None
+    assert (pj / "AGENTS.md").read_text(encoding="utf-8") == "# Guia\n"

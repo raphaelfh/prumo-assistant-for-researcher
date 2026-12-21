@@ -188,6 +188,35 @@ def test_update_troca_rule_antiga_pelo_bloco_do_agents(
     assert (de_novo["project_rules"], de_novo["legacy_rule"]) == (None, None)
 
 
+def test_update_so_tira_a_rule_com_o_claude_importando_o_agents(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import hashlib
+
+    from par.core import project_rules
+
+    pj = tmp_path / "pj_antigo"
+    rule = "rule sintética igual à do template antigo\n"
+    _projeto_pre_adr46(pj, rule)
+    # Projeto de antes do AGENTS.md: as instruções moravam no CLAUDE.md.
+    (pj / "AGENTS.md").unlink()
+    (pj / "CLAUDE.md").write_text("# Guia do projeto\n", encoding="utf-8")
+    monkeypatch.setattr(
+        project_rules,
+        "_LEGACY_RULE_SHA256",
+        frozenset({hashlib.sha256(rule.encode()).hexdigest()}),
+    )
+    doctor = runner.invoke(app, ["doctor", str(pj)]).output
+    assert "não importa o" in " ".join(doctor.split())
+
+    out = json.loads(runner.invoke(app, ["update", str(pj), "--json"]).output)
+
+    assert (out["claude_import"], out["legacy_rule"]) == ("inserted", "removed")
+    claude = (pj / "CLAUDE.md").read_text(encoding="utf-8")
+    assert claude == "@AGENTS.md\n\n# Guia do projeto\n"
+    assert "Célula mínima = 5" in (pj / "AGENTS.md").read_text(encoding="utf-8")
+
+
 def test_update_preserva_rule_editada_e_avisa(tmp_path: Path) -> None:
     pj = tmp_path / "pj_antigo"
     _projeto_pre_adr46(pj, "rule que o projeto editou\n")
