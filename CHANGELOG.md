@@ -7,6 +7,8 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+## [0.72.10] - 2026-12-21
+
 ### Corrigido
 
 - **`prumo doctor` volta a passar.** As diretrizes de relato de `review critique` e `protocol sap`
@@ -1941,7 +1943,8 @@ filtro dentro desse CLI.
 - 2 agents: `ml-theory-expert`, `stack-docs-researcher`.
 - MCP `qmd` (busca BM25 + vector + rerank local no wiki).
 
-[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.9...HEAD
+[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.10...HEAD
+[0.72.10]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.9...v0.72.10
 [0.72.9]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.8...v0.72.9
 [0.72.8]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.7...v0.72.8
 [0.72.7]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.6...v0.72.7
