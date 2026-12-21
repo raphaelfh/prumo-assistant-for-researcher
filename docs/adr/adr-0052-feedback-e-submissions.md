@@ -35,10 +35,13 @@ São duas coisas diferentes: uma **submissão** é um pacote formal que um órg�
 
 Nada é movido à força. Pastas que o projeto já criou continuam onde estão. Quando os produtores passarem a gravar no lugar novo, `notes/_peer_review_*` e `docs/comments/` seguem legíveis, e o `doctor` sugere o destino sem mudar o exit code.
 
-## Etapas
+## Implementação
 
-- **Feito com esta ADR:** a crítica sai como `type: feedback` com `_meta`, ainda em `notes/`; a composição a ignora; o `extract-comments` resolve a raiz do projeto.
-- **A fazer:** lint, `_index.md` e documento de estrutura; `review critique` e `extract-comments` gravando em `feedback/`; um comando que lista os pontos em aberto dos dois lugares.
+- **Formato** em `core/feedback.py`, a única fonte de quem grava e de quem confere. O guia para o agente é `skills/review/references/feedback.md`.
+- **Lint:** `feedback_format` cobra os campos do item 4, a tabela do item 5 e, em submissão, `README.md` com `type: submission` e `status` (`draft`, `submitted`, `revision`, `accepted`, `rejected`, `withdrawn`). A cópia em `sent/` não é lida nem conta na declaração de uso de IA.
+- **Produtores:** `review critique` grava em `feedback/<data>_ia.md`; `extract-comments` grava em `feedback/`, com um `R<n>` por autor do docx, e as alterações sugeridas ficam como checklist, fora da tabela.
+- **`prumo write open-points`** lista os pontos em aberto dos dois lugares.
+- **`doctor`:** aviso `[feedback_antigo]` para o que ficou em `notes/_peer_review_*` e `docs/comments/`.
 
 ## Alternativas rejeitadas
 

@@ -7,6 +7,23 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+### Adicionado
+
+- **`feedback/` e `submissions/` no escopo.** Retorno de coautor, orientador, colega ou IA fica em
+  `docs/studies/<slug>/feedback/<data>_<origem>.md`; pacote enviado a periódico, CEP ou banca, em
+  `submissions/<destino>/`, por rodada. Os dois usam a mesma tabela ponto a ponto (`R2.3`; `open`,
+  `done`, `declined`). O `prumo wiki lint` confere o formato (`feedback_format`) (ADR-0052).
+- **`prumo write open-points`** lista os pontos ainda sem resposta do projeto.
+
+### Alterado
+
+- **`prumo write extract-comments` grava em `feedback/`**, não mais em `docs/comments/`: uma linha
+  da tabela por comentário. `--source` diz quem revisou, `--from` dá o nome da origem e `--target`,
+  o texto comentado. Rodar de novo no mesmo dia cria `-2` em vez de sobrescrever as respostas.
+- **`review critique` arquiva em `feedback/`**, com a tabela ponto a ponto, não mais em `notes/`.
+- Arquivos nos lugares antigos continuam legíveis; o `prumo doctor` avisa com `[feedback_antigo]`,
+  sem mudar o exit code.
+
 ## [0.72.8] - 2026-12-21
 
 ### Corrigido
