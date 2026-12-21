@@ -230,3 +230,64 @@ def test_meta_carimbado_pelo_extract_vira_paper_extract_sem_sombrear_revisao(
     assert len(disc.tools) == 1
     assert disc.tools[0].tool == "par:paper extract"
     assert disc.tools[0].human_reviewed is True
+
+
+_DRAFT_FM = "---\n_meta:\n  skill: write/manuscript\n  model: m1\n---\n\ncorpo\n"
+
+
+def test_review_md_de_trabalho_nao_conta_o_draft_duas_vezes(tmp_path: Path) -> None:
+    """O ingest copia o frontmatter da página para ``reviews/<slug>/review.md``."""
+    from par.domains.write.disclosure import collect_records
+
+    draft = tmp_path / "docs/studies/a/writing/d.md"
+    copia = tmp_path / "reviews/studies__a__writing__d/review.md"
+    for p in (draft, copia):
+        p.parent.mkdir(parents=True)
+        p.write_text(_DRAFT_FM, encoding="utf-8")
+
+    assert len(collect_records(tmp_path)) == 1
+
+
+def test_so_o_reviews_da_raiz_e_ignorado(tmp_path: Path) -> None:
+    from par.domains.write.disclosure import collect_records
+
+    humano = tmp_path / "docs/studies/a/reviews/r.md"
+    humano.parent.mkdir(parents=True)
+    humano.write_text(_DRAFT_FM, encoding="utf-8")
+
+    assert len(collect_records(tmp_path)) == 1
+
+
+def test_projeto_dentro_de_pasta_ignorada_ainda_e_varrido(tmp_path: Path) -> None:
+    """A exclusão vale para o que está dentro do projeto, não para onde ele mora."""
+    from par.domains.write.disclosure import collect_records
+
+    pj = tmp_path / "build" / "pj_exemplo"
+    draft = pj / "docs/studies/a/writing/d.md"
+    draft.parent.mkdir(parents=True)
+    draft.write_text(_DRAFT_FM, encoding="utf-8")
+
+    assert len(collect_records(pj)) == 1
+
+
+def test_critica_arquivada_entra_na_declaracao() -> None:
+    """O frontmatter que o modo ``review critique`` manda gravar é lido como proveniência."""
+    import re
+
+    import yaml
+
+    from par.domains.write.disclosure import _canonical, _load_registry, _record_from_fm
+
+    skill = Path(__file__).parents[3] / "skills/review/modes/critique.md"
+    bloco = re.search(r"```yaml\n(.*?)```", skill.read_text(encoding="utf-8"), re.DOTALL)
+    assert bloco is not None
+    fm = yaml.safe_load(bloco.group(1))
+
+    assert (fm["type"], fm["source"]) == ("feedback", "ai")
+    rec = _record_from_fm(fm)
+    assert rec is not None
+    assert rec.human_reviewed is False
+    assert _canonical(rec.skill, _load_registry()) == (
+        "par:review critique",
+        "critical review of draft sections",
+    )

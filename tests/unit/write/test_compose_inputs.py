@@ -189,3 +189,19 @@ def test_compose_acha_finding_por_type(tmp_path: Path) -> None:
 
     achados = compose._read_findings(scope)
     assert len(achados) == 1
+
+
+def test_critica_arquivada_nao_entra_no_manuscrito(tmp_path: Path) -> None:
+    """Crítica do draft não é achado do estudo, nem quando foi gravada como finding."""
+    scope = _scope(_project(tmp_path), "a")
+    (scope / "notes" / "_peer_review_draft_2026-01-01.md").write_text(
+        "---\ntype: finding\ntitle: Critica antiga\n---\ncorpo", encoding="utf-8"
+    )
+    (scope / "notes" / "_peer_review_draft_2026-01-02.md").write_text(
+        "---\ntype: feedback\nsource: ai\ntitle: Critica nova\n---\ncorpo", encoding="utf-8"
+    )
+    (scope / "notes" / "f.md").write_text(
+        "---\ntype: finding\ntitle: F\n---\ncorpo", encoding="utf-8"
+    )
+
+    assert [f.title for f in compose._read_findings(scope)] == ["F"]

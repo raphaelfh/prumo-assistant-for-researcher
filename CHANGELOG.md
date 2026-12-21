@@ -7,6 +7,24 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+## [0.72.6] - 2026-12-21
+
+### Corrigido
+
+- **A crítica do draft não entra mais no manuscrito composto.** O modo `review critique`
+  arquivava o relatório como `type: finding`, e a composição junta todo finding de `notes/`. O
+  relatório agora sai com `type: feedback` e `source: ai`, e a composição ignora também os
+  `_peer_review_*` já gravados como finding (ADR-0052).
+- **Declaração de uso de IA.** O `reviews/<slug>/review.md`, cópia de trabalho do ciclo de
+  revisão, não conta mais o mesmo draft duas vezes, e a crítica arquivada passa a gravar o
+  `_meta` que a declaração lê (Princípio V). Crítica arquivada antes desta versão continua sem
+  `_meta`: arquive de novo ou acrescente o bloco. Projeto guardado dentro de uma pasta chamada
+  `build` (ou outra da lista de exclusão) deixa de ser ignorado por inteiro.
+- **`prumo write extract-comments` grava no projeto.** O padrão `docs/comments/` era relativo à
+  pasta onde o comando rodava. Agora é o do projeto que contém o docx ou, se ele estiver fora
+  (Downloads, por exemplo), o do projeto atual. Fora de qualquer projeto o comando para e pede
+  `--out-dir`.
+
 ## [0.72.5] - 2026-12-21
 
 ### Adicionado
@@ -1863,7 +1881,8 @@ filtro dentro desse CLI.
 - 2 agents: `ml-theory-expert`, `stack-docs-researcher`.
 - MCP `qmd` (busca BM25 + vector + rerank local no wiki).
 
-[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.5...HEAD
+[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.6...HEAD
+[0.72.6]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.5...v0.72.6
 [0.72.5]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.4...v0.72.5
 [0.72.4]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.3...v0.72.4
 [0.72.3]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.2...v0.72.3

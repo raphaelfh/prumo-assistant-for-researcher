@@ -5,6 +5,11 @@ from __future__ import annotations
 import zipfile
 from pathlib import Path
 
+import pytest
+from click.testing import Result
+from typer.testing import CliRunner
+
+from par.cli import app
 from par.domains.write.comments import (
     Comment,
     Revision,
@@ -52,3 +57,71 @@ def test_extract_from_docx_handles_minimal_file(tmp_path: Path) -> None:
     result = extract_from_docx(docx)
     assert result.comments == []
     assert result.revisions == []
+
+
+def _minimal_docx(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr(
+            "word/document.xml",
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>',
+        )
+    return path
+
+
+def _pj(root: Path) -> Path:
+    (root / ".claude").mkdir(parents=True)
+    (root / ".claude" / "pj_config.toml").write_text("", encoding="utf-8")
+    return root
+
+
+def _run_extract(*args: str) -> Result:
+    return CliRunner().invoke(app, ["write", "extract-comments", *args])
+
+
+def test_checklist_vai_para_o_projeto_do_docx(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pj = _pj(tmp_path / "pj_exemplo")
+    docx = _minimal_docx(pj / "docs" / "r.docx")
+    fora = tmp_path / "fora"
+    fora.mkdir()
+    monkeypatch.chdir(fora)
+
+    res = _run_extract(str(docx))
+
+    assert res.exit_code == 0, res.output
+    assert len(list((pj / "docs" / "comments").glob("*_r.md"))) == 1
+    assert list(fora.iterdir()) == []
+
+
+def test_docx_fora_de_projeto_usa_a_raiz_do_projeto_atual(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pj = _pj(tmp_path / "pj_exemplo")
+    docx = _minimal_docx(tmp_path / "downloads" / "r.docx")
+    sub = pj / "docs" / "studies" / "a"
+    sub.mkdir(parents=True)
+    monkeypatch.chdir(sub)
+
+    res = _run_extract(str(docx))
+
+    assert res.exit_code == 0, res.output
+    assert len(list((pj / "docs" / "comments").glob("*_r.md"))) == 1
+    assert list(sub.iterdir()) == []
+
+
+def test_sem_projeto_pede_out_dir_e_nao_grava(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    docx = _minimal_docx(tmp_path / "downloads" / "r.docx")
+    monkeypatch.chdir(tmp_path)
+
+    res = _run_extract(str(docx))
+    assert res.exit_code == 1
+    assert "--out-dir" in res.output
+    assert not (tmp_path / "docs").exists()
+
+    res = _run_extract(str(docx), "--out-dir", "saida")
+    assert res.exit_code == 0, res.output
+    assert len(list((tmp_path / "saida").glob("*_r.md"))) == 1
