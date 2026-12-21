@@ -7,6 +7,8 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+## [0.72.6] - 2026-12-21
+
 ### Corrigido
 
 - **A crítica do draft não entra mais no manuscrito composto.** O modo `review critique`
@@ -1879,7 +1881,8 @@ filtro dentro desse CLI.
 - 2 agents: `ml-theory-expert`, `stack-docs-researcher`.
 - MCP `qmd` (busca BM25 + vector + rerank local no wiki).
 
-[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.5...HEAD
+[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.6...HEAD
+[0.72.6]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.5...v0.72.6
 [0.72.5]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.4...v0.72.5
 [0.72.4]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.3...v0.72.4
 [0.72.3]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.2...v0.72.3
