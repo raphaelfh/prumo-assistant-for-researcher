@@ -31,6 +31,10 @@ _IDENTIFIER_RE = re.compile(r"^[a-z_][a-z0-9_]*$")
 
 SCOPE_DIRS = ("notes", "writing", "decisions")
 
+#: Retorno sobre o texto (ADR-0052). Fora de ``SCOPE_DIRS`` de propósito: nascem sob
+#: demanda, no escopo ou em ``docs/``, e não são página de conhecimento.
+RESPONSE_DIRS = ("feedback", "submissions")
+
 #: Assinaturas de layout LEGADO de prosa, relativas à raiz do ``pj_*``.
 #: Lista FECHADA de propósito: a alternativa — "markdown de prosa fora de
 #: `docs/studies/`" — marcaria o `README.md`, o `CLAUDE.md` e o `ROADMAP.md`
@@ -204,6 +208,16 @@ def writing_dir(scope: Path) -> Path:
 def decisions_dir(scope: Path) -> Path:
     """``<escopo>/decisions/`` — append-only."""
     return scope / "decisions"
+
+
+def feedback_dir(base: Path) -> Path:
+    """``<base>/feedback/``; ``base`` é um escopo ou ``docs/`` (ADR-0052)."""
+    return base / "feedback"
+
+
+def submissions_dir(base: Path) -> Path:
+    """``<base>/submissions/``; ``base`` é um escopo ou ``docs/`` (ADR-0052)."""
+    return base / "submissions"
 
 
 def is_legacy_layout(pj_root: Path) -> bool:

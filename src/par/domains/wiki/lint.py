@@ -19,6 +19,9 @@ Detecta problemas estruturais que LLM não precisa ver:
   se existir no MESMO escopo (homônimo de outro escopo não resolve).
 - Conceitos citados ≥3× sem página correspondente dentro do escopo
   (``concept_candidate``, severity ``info``).
+- ``feedback/`` e ``submissions/`` fora do formato da ADR-0052 (``feedback_format``).
+  As duas não são página de conhecimento: ficam isentas de ``orphan_page``,
+  ``concept_candidate`` e ``stat_mismatch``, e a cópia em ``sent/`` não é lida.
 
 Contradições e stale claims permanecem semânticas — trabalho da skill
 ``wiki lint`` (modo agêntico via host), não deste módulo determinístico.
@@ -34,7 +37,7 @@ from typing import Any
 
 import yaml
 
-from par.core import pj_layout
+from par.core import feedback, pj_layout
 from par.core.bib import parse_bib
 from par.core.citations import body_lines, scan_marked_citekeys
 from par.core.markdown import split_frontmatter
@@ -43,6 +46,7 @@ from par.domains.wiki.stats_check import stat_mismatches
 # Subdiretórios do ESCOPO onde frontmatter é esperado — não é mais taxonomia
 # de docs/, é a estrutura fixa de todo `docs/studies/<slug>/` (ADR-0022/0024).
 EXPECTED_DIRS = pj_layout.SCOPE_DIRS
+_ROUND_STEMS = {"README", "response", "decision"}
 PAGE_LINK_RE = re.compile(r"\[\[([^\]@\|]+)(?:\|[^\]]+)?\]\]")
 # Links markdown padrão [texto](alvo) — projetos Pandoc-puros não usam
 # wikilink de página; sem isto, toda página nova viraria "órfã".
@@ -94,18 +98,27 @@ def lint(pj_path: Path) -> dict[str, Any]:
     for scope in scopes:
         issues.extend(_lint_scope(pj_path, scope, bib_keys, bib.is_file()))
 
+    issues.extend(_feedback_issues(pj_path, docs, None))
     issues.extend(_check_log_prefixes(docs))
 
     return _report(issues)
+
+
+def _feedback_issues(pj_path: Path, base: Path, scope: str | None) -> list[WikiIssue]:
+    return [
+        WikiIssue("warning", code, message, page.relative_to(pj_path).as_posix(), scope)
+        for page, code, message in feedback.format_problems(base)
+    ]
 
 
 def _lint_scope(
     pj_path: Path, scope: Path, bib_keys: set[str], bib_exists: bool
 ) -> list[WikiIssue]:
     """Checks de um escopo. Identidade de página é o caminho relativo ao escopo."""
-    issues: list[WikiIssue] = []
     slug = scope.name
-    pages = sorted(scope.rglob("*.md"))
+    issues = _feedback_issues(pj_path, scope, slug)
+    pages = sorted(p for p in scope.rglob("*.md") if not feedback.is_sent_copy(scope, p))
+    response = {p for p in pages if feedback.is_response_page(scope, p)}
     texts = {p: p.read_text(encoding="utf-8") for p in pages}
     # Identidade por CAMINHO — `stem` funde homônimas de escopos diferentes.
     keys = {p: p.relative_to(scope).as_posix() for p in pages}
@@ -113,6 +126,9 @@ def _lint_scope(
     # Índice stem -> caminhos, para resolver wikilink dentro do escopo.
     by_stem: dict[str, list[str]] = {}
     for p in pages:
+        # README, response e decision se repetem por rodada: não disputam wikilink.
+        if p in response and p.stem in _ROUND_STEMS:
+            continue
         by_stem.setdefault(p.stem, []).append(keys[p])
 
     cited = False
@@ -121,13 +137,14 @@ def _lint_scope(
         rel = page.relative_to(pj_path).as_posix()
 
         parent = page.parent.name
-        if parent in EXPECTED_DIRS and not text.startswith("---"):
+        if page not in response and parent in EXPECTED_DIRS and not text.startswith("---"):
             issues.append(
                 WikiIssue("warning", "no_frontmatter", "sem frontmatter", page=rel, scope=slug)
             )
-        issues.extend(
-            WikiIssue("warning", "stat_mismatch", m, rel, slug) for m in stat_mismatches(text)
-        )
+        if page not in response:
+            issues.extend(
+                WikiIssue("warning", "stat_mismatch", m, rel, slug) for m in stat_mismatches(text)
+            )
 
         for ck in scan_marked_citekeys(text):
             cited = True
@@ -170,6 +187,8 @@ def _lint_scope(
 
     for key, count in sorted(incoming.items()):
         stem = Path(key).stem
+        if scope / key in response:
+            continue
         if count == 0 and not stem.startswith("_") and stem not in {"README", "protocol"}:
             issues.append(
                 WikiIssue(
@@ -181,9 +200,10 @@ def _lint_scope(
                 )
             )
 
-    page_stems = set(by_stem.keys())
+    page_stems = {p.stem for p in pages}
+    knowledge = {p: t for p, t in texts.items() if p not in response}
     issues.extend(_check_dead_frontmatter_links(texts, pj_path, page_stems, slug))
-    issues.extend(_check_concept_candidates(texts, page_stems, slug))
+    issues.extend(_check_concept_candidates(knowledge, page_stems, slug))
 
     return issues
 

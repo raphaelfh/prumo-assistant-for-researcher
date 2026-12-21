@@ -23,6 +23,9 @@ Referência: Five Safes / controle estatístico de divulgação (UK Data Service
 - **Bibliografia:** Zotero é a fonte única; Better BibTeX auto-export regrava
   `docs/references/_references.bib`. Paper principal marcado `role: primary` (máx. 1).
   A forma da nota é `docs/references/_note_template.md` — não invente campo nem seção.
+- **Retorno sobre o texto:** de coautor, orientador ou IA, em `feedback/` do escopo; pacote enviado
+  a periódico, CEP ou banca, em `submissions/<destino>/`. `prumo write open-points` lista o que
+  falta responder.
 - **Editor:** o front humano é o Zettlr (workspace na raiz). Setup one-time e limitações
   em `docs/project_guide.md`, seção "Editor (Zettlr)".
 - **Não sabe por onde começar:** a skill `start` do PAR (`/par:start` no Claude,

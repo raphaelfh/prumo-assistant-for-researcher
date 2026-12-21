@@ -4,7 +4,7 @@ description: "Simula revisão crítica de draft acadêmico (paper, capítulo, gr
 argument-hint: "<draft-path> [--critical-only] [--section NAME] [--venue NEJM|Lancet|JAMA|Nature-Medicine|Radiology|MICCAI|NeurIPS]"
 allowed-tools: Read Glob Grep Bash(prumo validate *) Agent
 prumo:
-  version: 1.5.0
+  version: 1.6.0
   guidelines_reviewed: "2026-05-30"
   schema: PeerReviewReport/v1
   determinism: agentic
@@ -118,16 +118,17 @@ Se algum item de `citation_checks` saiu `partial`, `contradicts` ou `no_source`,
 sugira `/par:paper support --page <draft>` para o veredito frase a frase com o PDF.
 
 Ofereça ao usuário arquivar o relatório em
-`docs/studies/<slug>/notes/_peer_review_<draft-stem>_<YYYY-MM-DD>.md`
-pra rastreamento histórico. Se aceito, escreva o markdown legível lá, com este
-frontmatter:
+`docs/studies/<slug>/feedback/<YYYY-MM-DD>_ia.md`, onde `<slug>` é o escopo do draft (draft fora
+de `docs/studies/` → `docs/feedback/`). Já existe um do mesmo dia → `_ia-2`, `_ia-3`; nunca
+sobrescreva. Se aceito, escreva lá o markdown legível, com este frontmatter:
 
 ```yaml
 type: feedback
 source: ai
 title: "Crítica de <draft-stem>"
 date: "<YYYY-MM-DD>"
-draft: "<caminho do draft, relativo à raiz do projeto>"
+targets: ["<caminho do draft, relativo à raiz do projeto>"]
+status: open
 recommendation: "<accept|minor|major|reject>"
 human_reviewed: false
 _meta:
@@ -136,6 +137,11 @@ _meta:
   model: "<id do modelo desta sessão; omita a linha se não souber>"
   timestamp_utc: "<YYYY-MM-DDTHH:MM:SSZ>"
 ```
+
+Acrescente no fim a tabela ponto a ponto de
+[`../references/feedback.md`](../references/feedback.md), com uma linha por fraqueza, crítica ou
+menor (`R1.1`, `R1.2`…; achado do passe adversarial é `R2.x`), e status `open`. É ela que o
+`prumo write open-points` lê.
 
 Nunca `type: finding`: finding é achado do estudo e entra no manuscrito composto; a
 crítica é opinião sobre o texto. O `_meta` é o que a declaração de uso de IA lê.

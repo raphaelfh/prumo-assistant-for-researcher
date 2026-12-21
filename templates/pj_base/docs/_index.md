@@ -20,6 +20,10 @@ _(resultados de análises, experimentos, respostas de `/par:wiki query` arquivad
 
 _(fontes não-paper: blogs, tutoriais, docs, slides, transcrições; notas `type: source`)_
 
+## Feedback e submissões
+
+Ficam em `feedback/` e `submissions/` de cada escopo e não são catalogados aqui; `prumo write open-points` lista os pontos em aberto.
+
 ## References
 
 Papers científicos do projeto → [`references/_index.md`](references/_index.md) (MOC mantido por `/par:paper library`).

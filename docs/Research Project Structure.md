@@ -44,7 +44,9 @@ pj_<nome>/
     └── studies/<slug>/            ← O ESCOPO — unidade de escrita (ADR-0024)
         ├── notes/                 ← prosa humana, inclusive findings (`type: finding`)
         ├── writing/               ← o produto (drafts; `protocol.md` quando `protocol` ativo)
-        └── decisions/             ← ADRs do escopo, append-only
+        ├── decisions/             ← ADRs do escopo, append-only
+        ├── feedback/              ← sob demanda: retorno de coautor, orientador, colega, IA (ADR-0052)
+        └── submissions/<destino>/ ← sob demanda: pacotes formais, em rodadas (ADR-0052)
 ```
 
 ### Papel de cada elemento (mínimo)
@@ -54,7 +56,7 @@ pj_<nome>/
 | `README.md` | Tour de 1 página pra humano externo | Pesquisador (raro) |
 | `CLAUDE.md` | Persona, stack, dependências, hierarquia de instruções | Pesquisador |
 | `.claude/pj_config.toml` | Sentinela do projeto — é o que `find_pj_root` procura subindo o filesystem | `prumo init` |
-| `project_guide.md` | Guia enxuto do projeto — **Objetivo**, **Hipótese**, **Research Questions**. Orienta o trabalho, não é a entrega final (escrita formal vive nos módulos `peer-review-loop`/`versioned-milestones`). | Pesquisador |
+| `project_guide.md` | Guia enxuto do projeto — **Objetivo**, **Hipótese**, **Research Questions**. Orienta o trabalho, não é a entrega final (escrita formal vive em `writing/` do escopo). | Pesquisador |
 | `docs/_index.md` | Catálogo do wiki — uma linha por página existente | Modo `wiki ingest` |
 | `docs/_log.md` | Diário append-only de eventos (ingest, decisão, query) | Modo `wiki ingest` + manual |
 | `docs/references/_references.bib` | Acervo bibliográfico — fonte única é o Zotero, BBT auto-export | Zotero + BBT |
@@ -62,6 +64,8 @@ pj_<nome>/
 | `docs/studies/<slug>/notes/` | Prosa humana do escopo, inclusive findings (nota com `type: finding` — ADR-0023) | Pesquisador + modos `wiki query`/`wiki study`/`paper extract` |
 | `docs/studies/<slug>/writing/` | O produto do escopo — drafts (`bibliography:` sempre `../../../references/_references.bib`) | Pesquisador + família `write-*` |
 | `docs/studies/<slug>/decisions/` | ADRs do escopo (`adr-NNNN-*.md`); imutável após aceito | Pesquisador |
+| `docs/studies/<slug>/feedback/` | Retorno informal que pede resposta: `<AAAA-MM-DD>_<origem>.md`, com tabela ponto a ponto. Alvo em mais de um escopo: `docs/feedback/` | `prumo write extract-comments`, modo `review critique`, pesquisador |
+| `docs/studies/<slug>/submissions/<destino>/` | Pacote que um órgão externo decide (periódico, CEP, banca, fomento): `README.md`, `r0/sent/`, `r1/{decision.*,response.md,sent/}`. Mais de um escopo: `docs/submissions/` | Pesquisador |
 | `build/exports/` | Saída de `prumo write export` (docx/pdf) — gitignorada, regenerável | `prumo write export` |
 | `reviews/<slug>/` | Estado do ciclo `prumo write review` (`review.md`, `events.yaml`, `review-comments.yaml`) | `prumo write review` |
 | `.claude/` | Infra técnica (Claude Code lê daqui) | `prumo init` + plugin |
@@ -132,8 +136,7 @@ instalado, PyCharm e VS Code resolvem pelo interpretador do `.venv`, sem source 
 |---|---|---|
 | `extended-wiki` | `docs/studies/<escopo>/notes/<domínio>/` | Uma área temática do escopo junta páginas suficientes pra merecer subpasta própria (ex.: `notes/statistics/`) |
 | `brainstorm-pipeline` | `docs/brainstorm/{daily, topics}/` | Projeto ≥3 meses; ideação volumosa; precisa de pipeline `daily → topic → ADR` |
-| `peer-review-loop` | `docs/comments/` | Vai submeter / receberá feedback de orientador ou revisor |
-| `versioned-milestones` | `docs/<marco>/{<doc>.md, versions/, README.md}` | Há entregas formais (banca, submissão de paper, capítulo de tese) |
+| `versioned-milestones` | `docs/<marco>/{<doc>.md, versions/, README.md}` | Documento de trabalho com versões congeladas (capítulo de tese); pacote enviado a quem decide vai em `submissions/` |
 | `specify-workflow` | `docs/superpowers/{specs, plans}/` | Usa skills `superpowers:brainstorming` / `writing-plans` pra design formal |
 
 ### Detalhamento das convenções mais densas
@@ -150,7 +153,9 @@ instalado, PyCharm e VS Code resolvem pelo interpretador do `.venv`, sem source 
 - `docs/studies/<escopo>/notes/<domínio>/` — área teórica custom (ex.: `statistics/`, `radiology/`) com `README.md` próprio.
 - Continua sob o alcance das ferramentas: `prumo wiki stats` conta essas páginas no `notes/` do escopo e `prumo wiki lint` audita citekey, link morto e órfã dentro delas. A única checagem que não desce é `no_frontmatter`, que olha só os filhos diretos de `notes/`, `writing/` e `decisions/`.
 
-**`versioned-milestones`** — padrão genérico de entrega formal:
+**Formato de `feedback/` e `submissions/`** — frontmatter, rodadas e tabela ponto a ponto em [`skills/review/references/feedback.md`](../skills/review/references/feedback.md) ([ADR-0052](adr/adr-0052-feedback-e-submissions.md)). `prumo write open-points` lista o que falta responder; `prumo wiki lint` confere o formato.
+
+**`versioned-milestones`** — documento de trabalho com versões congeladas:
 
 ```
 docs/<marco>/
@@ -169,7 +174,7 @@ Pj_piloto_ml usa esse padrão pra `qualification/`. Outros projetos podem usar p
 | Nível | Quem é | Mínimo + módulos |
 |---|---|---|
 | **L0 — exploratório curto** (≤3 meses) | Estudo de viabilidade, PoC, scoping review rápido | só núcleo mínimo |
-| **L1 — paper único** | Submissão única, sem multi-marco | + `peer-review-loop` |
+| **L1 — paper único** | Submissão única, sem multi-marco | núcleo + `submissions/<destino>/` |
 | **L2 — paper com leitura profunda** | Paper que exige RSL ou benchmark amplo | L1 + `extended-wiki` + `ml` |
 | **L3 — tese / dissertação** | Multi-ano, multi-paper, banca, capítulos | tudo + `brainstorm-pipeline` + `versioned-milestones` + `specify-workflow` |
 

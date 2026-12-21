@@ -75,11 +75,18 @@ def _record_from_fm(fm: dict[str, Any]) -> ProvRecord | None:
     return None
 
 
+def _is_sent_copy(parts: tuple[str, ...]) -> bool:
+    """Pacote enviado (``submissions/<destino>/<rodada>/sent/``, ADR-0052): cópia do draft."""
+    return any(
+        parts[i] == "submissions" and parts[i + 3 : i + 4] == ("sent",) for i in range(len(parts))
+    )
+
+
 def collect_records(root: Path) -> list[ProvRecord]:
     records: list[ProvRecord] = []
     for md in sorted(root.rglob("*.md")):
         parts = md.relative_to(root).parts
-        if parts[0] == _REVIEW_STATE_DIR or _SKIP_PARTS & set(parts):
+        if parts[0] == _REVIEW_STATE_DIR or _SKIP_PARTS & set(parts) or _is_sent_copy(parts):
             continue
         fm = _read_frontmatter(md)
         if fm is None:
