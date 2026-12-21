@@ -4,8 +4,8 @@ description: "Simula revisão crítica de draft acadêmico (paper, capítulo, gr
 argument-hint: "<draft-path> [--critical-only] [--section NAME] [--venue NEJM|Lancet|JAMA|Nature-Medicine|Radiology|MICCAI|NeurIPS]"
 allowed-tools: Read Glob Grep Bash(prumo validate *) Agent
 prumo:
-  version: 1.6.0
-  guidelines_reviewed: "2026-05-30"
+  version: 1.6.1
+  guidelines_reviewed: "2026-12-21"
   schema: PeerReviewReport/v1
   determinism: agentic
   agent_compat: [claude-code]
@@ -52,7 +52,7 @@ endereçar antes de submeter.
 
 Identifique o gênero (`draft_genre` nos valores de `agents/reviewer.md`) e o guideline
 correspondente em [`../references/reporting-guidelines.md`](../references/reporting-guidelines.md)
-(TRIPOD+AI, TRIPOD-LLM, DECIDE-AI, CLAIM, CONSORT 2025/CONSORT-AI, PRISMA, STROBE); capítulo de
+(TRIPOD+AI, TRIPOD-LLM, CHART, DECIDE-AI, CLAIM, CONSORT 2025/CONSORT-AI, STARD/STARD-AI, PRISMA, STROBE); capítulo de
 tese → argumento e clareza para a banca; grant → alinhamento problema-método-impacto.
 
 ### 2. Despachar o subagent `reviewer`

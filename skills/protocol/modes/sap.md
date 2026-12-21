@@ -4,8 +4,8 @@ description: "Gera Plano de Análise Estatística (PAE) — outcome operacional,
 argument-hint: "[--section NAME] [--into PATH | --out PATH] [--template PATH] [--lang pt-BR|en-US]"
 allowed-tools: Read Write Edit Glob Grep Bash(prumo write *) Bash(cat *)
 prumo:
-  version: 1.2.0
-  guidelines_reviewed: "2026-05-30"
+  version: 1.2.1
+  guidelines_reviewed: "2026-12-21"
   schema: WriteOutput/v1
   determinism: agentic
   agent_compat: [claude-code]
@@ -92,14 +92,14 @@ Ajuste a estrutura ao `type` da pergunta do estudo (`.claude/question.toml`):
 |---|---|
 | `clinical`, `experimental` | estimando, randomização ou alocação, análise primária, interinas, multiplicidade (SPIRIT 2025, ARRIVE 2.0 para animais) |
 | `observational` | confundimento (DAG), ajuste, dados faltantes, viés de seleção e de informação (STROBE) |
-| `prediction` | desenvolvimento e validação, calibração, splits sem vazamento (TRIPOD+AI) |
+| `prediction` | desenvolvimento e validação, calibração, splits sem vazamento (TRIPOD+AI); acurácia diagnóstica: STARD 2015, ou STARD-AI se o teste índice usa IA |
 | `review` | síntese, heterogeneidade, viés de publicação, certeza da evidência (PRISMA 2020, GRADE) |
-| `economic` | perspectiva, horizonte, desconto, análise de sensibilidade probabilística (CHEERS 2022) |
+| `economic` | perspectiva, horizonte, desconto, análise de sensibilidade probabilística (CHEERS 2022; intervenção com IA: CHEERS-AI) |
 | `computational` | cenários, validação, reprodutibilidade e sementes |
 | `mixed_methods` | a parte quantitativa aqui; a integração com a qualitativa em prosa |
 | `qualitative`, `theoretical`, `case_report` | não há PAE: diga isso e ofereça descrever a análise (temática, de conteúdo, framework) numa seção de `/par:write section` |
 
-Para estudo de ML, a estrutura padrão é TRIPOD+AI / SPIRIT-AI compatível. Se o estudo desenvolve ou avalia um LLM, reporte também conforme **TRIPOD-LLM** (Nat Med 2025). Para o desenho de ensaio, alinhe o reporting a **CONSORT 2025** (RCT) ou **DECIDE-AI** (avaliação clínica precoce de IA). Template default
+Para estudo de ML, a estrutura padrão é TRIPOD+AI / SPIRIT-AI compatível. Se o estudo desenvolve ou avalia um LLM, reporte também conforme **TRIPOD-LLM** (Nat Med 2025), ou **CHART** (2025) se avalia chatbot dando orientação de saúde. Para o desenho de ensaio, alinhe o reporting a **CONSORT 2025** (RCT) ou **DECIDE-AI** (avaliação clínica precoce de IA). Template default
 co-localizado: [`../templates/sap.md`](../templates/sap.md). Override por projeto:
 `<pj>/.claude/writing_templates/statistics.md`. Template pessoal, para todos os projetos:
 `~/.config/prumo/templates/statistics.md`.

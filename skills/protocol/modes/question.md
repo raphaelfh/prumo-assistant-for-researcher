@@ -81,7 +81,7 @@ A saída (`init` / `formalize` / `propagate` / `diff`) define a operação. Para
 | `clinical` | intervenção em humanos: ensaio clínico, quase-experimento | hipótese | PICOT | CONSORT 2025, SPIRIT 2025 |
 | `experimental` | animais, bancada, in vitro | hipótese | PICOT | ARRIVE 2.0 |
 | `observational` | coorte, caso-controle, transversal, prevalência, ecológico | objetivo ou hipótese | PECO, PECOT, CoCoPop | STROBE (RECORD para dado rotineiro) |
-| `prediction` | modelo, escore, biomarcador, teste diagnóstico ou prognóstico | hipótese | PICOT, PIRD | TRIPOD+AI, STARD 2015 |
+| `prediction` | modelo, escore, biomarcador, teste diagnóstico ou prognóstico | hipótese | PICOT, PIRD | TRIPOD+AI, STARD 2015 (STARD-AI se o teste usa IA) |
 | `review` | sistemática, meta-análise, escopo, rápida, umbrella | objetivo ou hipótese | PICOS, PECO, PCC, SPIDER | PRISMA 2020, PRISMA-ScR |
 | `qualitative` | entrevistas, grupos focais, etnografia | objetivo | PICo, SPIDER | COREQ, SRQR |
 | `mixed_methods` | quanti e quali integrados | objetivo ou hipótese | livre | GRAMMS |

@@ -218,8 +218,11 @@ DraftGenre = Literal[
 MentalModel = Literal[
     "TRIPOD+AI",
     "TRIPOD-LLM",
+    "CHART",
     "DECIDE-AI",
     "CLAIM",
+    "STARD",
+    "STARD-AI",
     "CONSORT 2025",
     "CONSORT-AI",
     "PRISMA",
