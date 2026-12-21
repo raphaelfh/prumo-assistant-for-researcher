@@ -215,13 +215,18 @@ def zettlr_profile_command(
 def extract_comments_command(
     docx: Annotated[Path, typer.Argument(help="Caminho do .docx revisado.")],
     out_dir: Annotated[
-        Path, typer.Option("--out-dir", help="Diretório do checklist (default: docs/comments).")
-    ] = Path("docs/comments"),
+        Path | None,
+        typer.Option(
+            "--out-dir",
+            help="Diretório do checklist (default: docs/comments do projeto do docx ou do atual).",
+        ),
+    ] = None,
     json_mode: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
     """Extrai comentários + track changes do ``.docx`` em checklist Markdown."""
     with cli_run(json_mode=json_mode, catches=(FileNotFoundError,)) as console:
-        out = comments.extract_to_file(docx.resolve(), out_dir.resolve())
+        target = out_dir or comments.default_out_dir(docx, Path.cwd())
+        out = comments.extract_to_file(docx.resolve(), target.resolve())
         console.result(f"checklist: {out}", {"docx": str(docx.resolve()), "output": str(out)})
 
 
