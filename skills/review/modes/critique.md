@@ -61,7 +61,7 @@ A revisão roda num contexto que não viu a conversa de redação — é isso qu
 torna independente. Não resuma o draft para ele nem explique o que o autor quis
 dizer; não leia o draft inteiro no thread principal antes de despachar.
 
-Despache o `reviewer` (tool `Agent`, `subagent_type: "reviewer"`; se o plugin registrar com prefixo, `par:reviewer`). Se nenhum dos dois tipos existir nesta sessão, leia o prompt canônico `agents/reviewer.md` (na pasta da linha *Agents* do bloco PAR da porta) e despache `subagent_type: "general-purpose"` com o corpo do arquivo como prompt.
+Despache o `reviewer` (tool `Agent`, `subagent_type: "reviewer"`; se o plugin registrar com prefixo, `par:reviewer`). Se nenhum dos dois tipos existir nesta sessão, leia o prompt canônico `agents/reviewer.md` (na pasta da linha *Agents* do bloco PAR da porta) e despache `subagent_type: "general-purpose"` com o corpo do arquivo como prompt. Sem a tool `Agent` (Antigravity, Codex), siga a linha *Agents* do bloco PAR: subagent do host com o corpo de `agents/reviewer.md`, se houver; senão, você mesmo.
 Preencha só: `draft_path` (absoluto), `guidelines_path` (absoluto de
 [`../references/reporting-guidelines.md`](../references/reporting-guidelines.md)),
 `draft_genre` (passo 1), `references_dir` (absoluto do `docs/references/` do `pj_*`
@@ -117,6 +117,25 @@ Imprima uma versão markdown legível do JSON validado, nesta ordem:
 Se algum item de `citation_checks` saiu `partial`, `contradicts` ou `no_source`,
 sugira `/par:paper support --page <draft>` para o veredito frase a frase com o PDF.
 
-Ofereça ao usuário arquivar o relatório como finding (`type: finding`) em
+Ofereça ao usuário arquivar o relatório em
 `docs/studies/<slug>/notes/_peer_review_<draft-stem>_<YYYY-MM-DD>.md`
-pra rastreamento histórico. Se aceito, escreva o markdown legível lá.
+pra rastreamento histórico. Se aceito, escreva o markdown legível lá, com este
+frontmatter:
+
+```yaml
+type: feedback
+source: ai
+title: "Crítica de <draft-stem>"
+date: "<YYYY-MM-DD>"
+draft: "<caminho do draft, relativo à raiz do projeto>"
+recommendation: "<accept|minor|major|reject>"
+human_reviewed: false
+_meta:
+  schema: PeerReviewReport/v1
+  skill: review/critique
+  model: "<id do modelo desta sessão; omita a linha se não souber>"
+  timestamp_utc: "<YYYY-MM-DDTHH:MM:SSZ>"
+```
+
+Nunca `type: finding`: finding é achado do estudo e entra no manuscrito composto; a
+crítica é opinião sobre o texto. O `_meta` é o que a declaração de uso de IA lê.

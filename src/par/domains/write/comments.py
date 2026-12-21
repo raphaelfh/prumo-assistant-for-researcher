@@ -11,6 +11,8 @@ from datetime import date as _date
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from par.core import pj_layout
+
 W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
@@ -152,6 +154,19 @@ def render_checklist(
             lines.append(f'- [ ] **{label}**{who}: "{r.text}"')
     lines.append("")
     return "\n".join(lines)
+
+
+def default_out_dir(docx_path: Path, cwd: Path) -> Path:
+    """``<pj>/docs/comments`` do projeto do docx; sem projeto ali, do projeto de ``cwd``."""
+    for start in (docx_path, cwd):
+        try:
+            return pj_layout.find_pj_root(start) / "docs" / "comments"
+        except pj_layout.PjRootNotFoundError:
+            continue
+    raise pj_layout.PjRootNotFoundError(
+        f"Nem {docx_path} nem a pasta atual estão num projeto. Rode de dentro do projeto "
+        "ou diga onde gravar: `prumo write extract-comments <docx> --out-dir <pasta>`."
+    )
 
 
 def extract_to_file(docx_path: Path, out_dir: Path) -> Path:

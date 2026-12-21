@@ -228,17 +228,25 @@ def _read_papers(pj_root: Path) -> dict[str, PaperSummary]:
     return out
 
 
+#: Relatório do modo ``review critique`` arquivado em ``notes/``.
+_CRITIQUE_PREFIX = "_peer_review_"
+
+
 def _read_findings(scope: Path) -> list[FindingSummary]:
     """Varre ``<escopo>/notes/`` e devolve as notas com ``type: finding``.
 
     Finding não tem diretório próprio: é uma nota com procedência,
-    distinguida pelo ``type:`` do frontmatter (ADR-0023).
+    distinguida pelo ``type:`` do frontmatter (ADR-0023). Crítica de draft
+    (``_peer_review_*``) fica de fora mesmo com ``type: finding``, como o modo
+    ``review critique`` a gravava: é opinião sobre o texto, não achado do estudo.
     """
     notes = pj_layout.notes_dir(scope)
     if not notes.is_dir():
         return []
     out: list[FindingSummary] = []
     for md in sorted(notes.rglob("*.md")):
+        if md.name.startswith(_CRITIQUE_PREFIX):
+            continue
         text = md.read_text(encoding="utf-8")
         if _extract_yaml_field(text, "type") != "finding":
             continue

@@ -86,7 +86,17 @@ CLI `prumo` recusam rodar se essa peça faltar (nunca simulam) e apontam para o
 Na primeira vez, o PAR baixa cerca de 60 MB (uma vez só). No Codex, se aparecer
 uma linha `PAR:` falando de sandbox, aprove repetir o comando fora do sandbox.
 
-> Validado em macOS e Linux. Windows (inclusive WSL): ainda não suportado.
+> Validado em macOS e Linux. No Windows, o PAR roda pelo WSL2:
+>
+> 1. No PowerShell, `wsl --install`, e abra o terminal do Ubuntu.
+> 2. No arquivo `%USERPROFILE%\.wslconfig`, ponha `[wsl2]` e, na linha de baixo,
+>    `networkingMode=mirrored` (Windows 11 22H2 ou mais novo); depois `wsl --shutdown`.
+> 3. Instale o Zotero e o Better BibTeX **no Windows**.
+> 4. Rode o agente no terminal do Ubuntu e crie os projetos em `~/`, nunca em `/mnt/c/`.
+>
+> Sem rede espelhada, peça a quem cuida da TI um túnel para o Zotero e ponha o endereço
+> em `~/.config/prumo/config.toml`: `[zotero]` e, embaixo, `base = "http://<endereço>:23119"`.
+> Windows fora do WSL: ainda não suportado.
 
 ## 5. Conectar sua biblioteca
 

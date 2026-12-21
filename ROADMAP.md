@@ -83,7 +83,7 @@
 - **Sem cache de LLM.** Idempotência por hash do input fica para quando algum caller real precisar.
 - **Sem lockfile.** Faz sentido quando packs externos virarem realidade.
 - **Sem multi-host.** O plugin do Claude Code é o único host ([ADR-0038](docs/adr/adr-0038-plugin-unica-distribuicao.md)); o adapter fino nasce junto com o 1º host novo (trigger 3.0).
-- **Sem Windows** (nativo e WSL). Trigger: a 1ª pesquisadora real no Windows ([ADR-0038](docs/adr/adr-0038-plugin-unica-distribuicao.md)).
+- **Sem Windows nativo.** O WSL2 entrou quando o trigger "a 1ª pesquisadora real no Windows" foi atingido ([ADR-0051](docs/adr/adr-0051-wsl2-como-superficie.md)); o Windows fora do WSL (Git Bash, PowerShell) segue fora. Trigger: uma equipe que não possa usar o WSL2.
 - **Sem packs externos.** Único pack hoje é o implícito da raiz (`skills/` na raiz). Estrutura `packs/<name>/` está prevista mas vazia. Conteúdo pessoal (templates, guias) não é pack: entra pela pasta do usuário ([ADR-0045](docs/adr/adr-0045-pasta-do-usuario.md)), que não carrega skill nem código.
 - **Sem MkDocs publicado.** Documentação vive no repo em Markdown. Site só quando `prumo --version` justificar (volume de usuários externos).
 - **Sem `unknown_type` no wiki lint.** O lint cobra a presença do frontmatter, não o valor de `type:` — um typo (`type: decisions`) passa em silêncio. Os cinco tipos válidos estão nomeados ([ADR-0025](docs/adr/adr-0025-tipo-de-pagina-no-frontmatter.md), [ADR-0030](docs/adr/adr-0030-tipo-decision.md)). Trigger: um typo que cause dano observável — página que some de um relatório ou de um índice por causa do valor errado.

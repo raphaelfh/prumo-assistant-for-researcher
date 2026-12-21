@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from par import ConfigError
 from par.core import pj_layout
 from par.core.bib import parse_bib
 from par.core.deps import zotero_base
@@ -69,7 +70,14 @@ def check_link(pj_path: Path, *, timeout: float = 5.0) -> LinkCheck | None:
             f"conferir. Clique na coleção do projeto no Zotero e rode: {_RECORD_CMD}",
         )
     try:
-        status, body = _http_get(pull_url(saved.library_id, saved.collection_key), timeout)
+        url = pull_url(saved.library_id, saved.collection_key)
+    except ConfigError:
+        # config.toml inválido (ADR-0051): a linha `zotero` do doctor já diz o remédio.
+        return LinkCheck(
+            "unreachable", "a base do Zotero está inválida; o vínculo não foi conferido."
+        )
+    try:
+        status, body = _http_get(url, timeout)
     except (OSError, ValueError):
         return LinkCheck("unreachable", "o Zotero não respondeu; o vínculo não foi conferido.")
     if status == 404 and body.startswith("Could not export"):

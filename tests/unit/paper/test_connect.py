@@ -668,3 +668,48 @@ class TestCreationConfirm:
         )
         assert result.created is True
         assert len(_mutating(calls)) == 1
+
+
+class TestWsl2:
+    """PAR no WSL2, Zotero no Windows (ADR-0051): o destino do auto-export vai como UNC."""
+
+    def test_destino_vira_unc_do_distro(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("WSL_DISTRO_NAME", "Ubuntu")
+        bib = Path("/home/exemplo/pj_exemplo/docs/references/_references.bib")
+        monkeypatch.setattr(Path, "resolve", lambda self: self)
+        got = connect.bbt_target(bib)
+        assert (
+            got == r"\\wsl.localhost\Ubuntu\home\exemplo\pj_exemplo\docs\references\_references.bib"
+        )
+
+    def test_fora_do_wsl_o_caminho_fica(self, tmp_path: Path) -> None:
+        bib = tmp_path / "x.bib"
+        assert connect.bbt_target(bib) == str(bib.resolve())
+
+    def test_add_recebe_o_unc(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("WSL_DISTRO_NAME", "Ubuntu")
+        pj = _pj(tmp_path, bib_text=_PLACEHOLDER)
+        bib = pj / "docs" / "references" / "_references.bib"
+        seen: list[str] = []
+
+        def fake(url: str, payload: dict[str, Any], timeout: float = 10.0) -> object:
+            if payload["method"] == "user.groups":
+                return {"jsonrpc": "2.0", "result": _GROUPS}
+            seen.append(payload["params"][2])
+            bib.write_text("@article{a2020,\n  title = {A},\n}\n", encoding="utf-8")
+            return {"jsonrpc": "2.0", "result": {"status": "ok"}}
+
+        monkeypatch.setattr("par.domains.paper.connect._http_post_json", fake)
+        connect.connect_collection(pj, "Colecao do estudo piloto1")
+        assert seen == ["\\\\wsl.localhost\\Ubuntu" + str(bib.resolve()).replace("/", "\\")]
+
+    def test_zotero_fora_de_alcance_ensina_rede_espelhada(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("WSL_DISTRO_NAME", "Ubuntu")
+        msg = connect._offline_msg()
+        assert "networkingMode=mirrored" in msg
+        assert "config.toml" in msg
+        assert "repita o comando" in msg

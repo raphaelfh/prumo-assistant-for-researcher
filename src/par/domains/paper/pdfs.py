@@ -18,6 +18,7 @@ from typing import Any
 
 from par.core import pj_layout
 from par.core.bib import extract_field, parse_bib
+from par.core.wsl import win_to_posix
 
 _DEFAULT_ZOTERO_DATA_DIR = "~/Zotero"
 
@@ -66,6 +67,10 @@ def _pdf_candidates(body: str) -> list[str]:
     Devolve os candidatos **sem** checar existência em disco — quem chama
     distingue "não há anexo" (lista vazia) de "anexo declarado, arquivo
     ausente" (lista não-vazia, nada existe).
+
+    Caminho do Windows (Better BibTeX do host com o PAR no WSL2) vira o mesmo
+    arquivo visto do WSL, ``/mnt/<drive>/...`` (ADR-0051). Fora do WSL o caminho
+    traduzido não existe e o anexo sai como não baixado, como antes.
     """
     raw = extract_field(body, "file")
     if not raw:
@@ -75,6 +80,8 @@ def _pdf_candidates(body: str) -> list[str]:
         candidate = piece.strip()
         if not candidate.lower().endswith(".pdf"):
             continue
+        # Relativo do Better BibTeX do Windows (`storage\AAA\x.pdf`): separador POSIX.
+        candidate = win_to_posix(candidate) or candidate.replace("\\", "/")
         out.append(candidate if os.path.isabs(candidate) else str(_zotero_data_dir() / candidate))
     return out
 

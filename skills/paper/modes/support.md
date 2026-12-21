@@ -57,7 +57,7 @@ caminho é humano (ou o fluxo `review reconcile` → `prumo write review apply`)
    `locators` = os trechos da linha `**Onde:**` da seção pertinente em
    `docs/references/papers/<citekey>/_extract.md`, quando houver. Extract sem
    locators não impede nada: o verifier procura no PDF inteiro.
-4. **Despachar o subagent `verifier`** (tool `Agent`, `subagent_type: "verifier"`; se o plugin registrar com prefixo, `par:verifier`). Se nenhum dos dois tipos existir nesta sessão, leia o prompt canônico `agents/verifier.md` (na pasta da linha *Agents* do bloco PAR da porta) e despache `subagent_type: "general-purpose"` com o corpo do arquivo como prompt.
+4. **Despachar o subagent `verifier`** (tool `Agent`, `subagent_type: "verifier"`; se o plugin registrar com prefixo, `par:verifier`). Se nenhum dos dois tipos existir nesta sessão, leia o prompt canônico `agents/verifier.md` (na pasta da linha *Agents* do bloco PAR da porta) e despache `subagent_type: "general-purpose"` com o corpo do arquivo como prompt. Sem a tool `Agent` (Antigravity, Codex), siga a linha *Agents* do bloco PAR: subagent do host com o corpo de `agents/verifier.md`, se houver; senão, você mesmo.
    Envie `page` e `pairs`. Ele lê o PDF e devolve `SupportReport/v1` com quatro
    vias: `fully`, `partially`, `unsubstantiated`, `no-source`.
 5. **Validar o contrato**:

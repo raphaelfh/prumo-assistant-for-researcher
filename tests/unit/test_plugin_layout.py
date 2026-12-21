@@ -103,3 +103,54 @@ def test_ci_tem_job_launcher_smoke() -> None:
         "command -v prumo",
     ):
         assert needle in runs, needle
+
+
+# --- Antigravity (ADR-0040, ADR-0050) ------------------------------------------
+
+
+def test_mcp_config_do_antigravity_eh_so_o_prumo_pelo_lancador() -> None:
+    """O Antigravity expande `${PLUGIN_ROOT}` e abre o servidor na raiz do plugin (ADR-0040)."""
+    data = json.loads((REPO / "mcp_config.json").read_text(encoding="utf-8"))
+    assert data == {
+        "mcpServers": {
+            "prumo": {
+                "command": "/bin/sh",
+                "args": ["${PLUGIN_ROOT}/shims/prumo", "mcp", "serve"],
+            }
+        }
+    }
+
+
+def test_manifesto_do_antigravity_sem_chave_de_outro_host() -> None:
+    """O Antigravity recusa chave desconhecida: nada de `hooks`, `mcpServers` ou `skills`."""
+    data = json.loads((REPO / ".antigravity-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    assert not {"hooks", "mcpServers", "skills", "agents", "modules"} & set(data)
+    assert data["name"] == "par"
+
+
+def test_rules_do_antigravity_e_gerado() -> None:
+    """`rules/` só leva o `AGENTS.md`, com o bloco que o `gen_indexes.py` escreve (ADR-0050)."""
+    assert sorted(p.name for p in (REPO / "rules").iterdir()) == ["AGENTS.md"]
+    text = (REPO / "rules" / "AGENTS.md").read_text(encoding="utf-8")
+    assert "<!-- prumo:antigravity-rules:begin -->" in text
+    assert "<!-- prumo:antigravity-rules:end -->" in text
+    assert "shims/prumo" in text
+    assert "_prumo" in text
+
+
+def test_sem_hooks_json_na_raiz() -> None:
+    """O Antigravity leria um `hooks.json` na raiz; o PAR não tem hook lá (ADR-0050).
+
+    Os hooks do Claude ficam em `hooks/hooks.json`, que o Antigravity ignora.
+    """
+    assert not (REPO / "hooks.json").exists()
+    assert (REPO / "hooks" / "hooks.json").is_file()
+
+
+def test_bloco_runtime_ensina_o_antigravity() -> None:
+    """Forma `sh` com a raiz por extenso, prefixo pela pasta e subagent opcional."""
+    text = (REPO / "skills" / "start" / "SKILL.md").read_text(encoding="utf-8")
+    block = text.split("<!-- prumo:runtime:begin -->")[1].split("<!-- prumo:runtime:end -->")[0]
+    assert "cada comando abre um shell novo" in block
+    assert "`<pasta>_prumo`" in block
+    assert "invoke_subagent" in block

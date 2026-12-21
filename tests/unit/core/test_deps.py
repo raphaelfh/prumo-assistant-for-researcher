@@ -500,3 +500,51 @@ def test_pandoc_version_none_on_timeout(monkeypatch: pytest.MonkeyPatch) -> None
 def test_pandoc_version_none_on_garbage(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("par.core.deps.subprocess.run", _fake_run("oops"))
     assert _REAL_PANDOC_VERSION("/opt/bin/pandoc") is None
+
+
+# --- WSL2 e config.toml da máquina (ADR-0051) ---------------------------------
+
+
+def _user_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str) -> None:
+    xdg = tmp_path / "xdg"
+    (xdg / "prumo").mkdir(parents=True)
+    (xdg / "prumo" / "config.toml").write_text(text, encoding="utf-8")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(xdg))
+
+
+def test_zotero_base_do_config_toml(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _user_config(tmp_path, monkeypatch, '[zotero]\nbase = "http://172.20.0.1:23119/"\n')
+    assert zotero_base() == "http://172.20.0.1:23119"
+    assert bbt_rpc_url() == "http://172.20.0.1:23119/better-bibtex/json-rpc"
+
+
+def test_variavel_vence_o_config_toml(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _user_config(tmp_path, monkeypatch, '[zotero]\nbase = "http://172.20.0.1:23119"\n')
+    monkeypatch.setenv("PRUMO_ZOTERO_BASE", "http://example.test:1")
+    assert zotero_base() == "http://example.test:1"
+
+
+def test_config_toml_sem_zotero_usa_o_padrao(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _user_config(tmp_path, monkeypatch, "[outra]\nchave = 1\n")
+    assert zotero_base() == "http://127.0.0.1:23119"
+
+
+def test_config_toml_invalido_vira_linha_do_doctor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _user_config(tmp_path, monkeypatch, '[zotero]\nbase = "127.0.0.1:23119"\n')
+    zot = _by_name(check_external_deps(), "zotero")
+    assert zot.present is False
+    assert "config.toml" in zot.detail
+    assert 'base = "http://127.0.0.1:23119"' in zot.hint
+
+
+def test_zotero_fora_de_alcance_no_wsl2(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WSL_DISTRO_NAME", "Ubuntu")
+    zot = _zotero_line(_BbtProbe(None, None))
+    assert zot.present is False
+    assert "networkingMode=mirrored" in zot.hint
+    assert ".wslconfig" in zot.hint
+    assert "prumo doctor" in zot.hint

@@ -104,3 +104,18 @@ def test_vinculo_sem_chave_nao_da_para_conferir(
     assert check is not None and check.state == "unverifiable"
     assert "--record" in check.detail
     assert urls == []
+
+
+def test_config_toml_invalido_nao_derruba_a_conferencia(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Base inválida no config.toml (ADR-0051): a linha `zotero` do doctor diz o remédio."""
+    xdg = tmp_path / "xdg"
+    (xdg / "prumo").mkdir(parents=True)
+    (xdg / "prumo" / "config.toml").write_text('[zotero]\nbase = "127.0.0.1:23119"\n', "utf-8")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(xdg))
+    urls = _serve(monkeypatch, (200, ""))
+    result = linkcheck.check_link(_pj(tmp_path / "pj", _BIB_AB))
+    assert result is not None
+    assert result.state == "unreachable"
+    assert urls == []
