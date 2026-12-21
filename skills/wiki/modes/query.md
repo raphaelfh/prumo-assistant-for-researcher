@@ -80,6 +80,7 @@ Formato padrão (adaptar quando a pergunta pedir tabela/diagrama explícito):
 Regras:
 - **Toda afirmação tem citação** (wikilink `[[…]]` ou citação `[@citekey]`). Sem afirmações sem fonte.
 - **Nunca inventar citekey** — se uma claim não tem fonte no wiki, marcar explicitamente como gap.
+- **Feedback não é evidência.** Página de `feedback/` ou `submissions/` só entra atribuída a quem opinou ("o orientador sugeriu…"), nunca como sustentação de uma afirmação.
 - **Preferir tabelas** quando a pergunta for comparativa (`| modelo | AUROC | coorte | ... |`).
 
 ### 5. Oferecer arquivamento

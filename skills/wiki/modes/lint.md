@@ -64,12 +64,13 @@ não corrige automaticamente.
 | `broken_log_prefix` | 3. Prefixo de log | entrada de `_log.md` fora de `## [YYYY-MM-DD] <ingest\|query\|lint\|decision\|milestone\|note> \| …` |
 | `concept_candidate` (info) | 8. Conceitos candidatos | `[[termo]]` citado ≥ 3× no escopo sem nota correspondente |
 | `dead_link` | 9. Links mortos | alvo de `links_to`/`sources`/`related` inexistente no mesmo escopo |
+| `feedback_format` | Evidências | `feedback/` ou `submissions/` fora do formato (`source`, `targets`, `status`, tabela ponto a ponto) |
 | `stat_mismatch` | Evidências | %, IC de Wilson ou q de BH relatado que não bate com o recálculo |
 
 Outros códigos (`ambiguous_link`, `no_frontmatter`, `bib_missing`, `no_index`, `no_log`,
 `no_scope`) entram em Evidências como estão.
 
-**Isentos de `orphan_page`**: `README.md`, `protocol.md` e qualquer stem começando com `_`. Para o
+**Isentos de `orphan_page`**: `README.md`, `protocol.md` e qualquer stem começando com `_`, e tudo em `feedback/` e `submissions/`. Para o
 ruído de órfã em tabelas, figuras e drafts, sugira `docs/studies/<escopo>/README.md` como MOC
 (*map of content*) apontando para elas.
 

@@ -42,3 +42,6 @@ Escolha o modo antes de agir:
 | "reconcilia os eventos ambíguos da revisão" | `reconcile` |
 | "resolve as marcas sem âncora do docx" | `reconcile` |
 <!-- prumo:modes-table:end -->
+
+**Chegou retorno de alguém** (orientador, coautor, periódico, CEP) ou o usuário pergunta o que falta
+responder: não é um modo. Siga [`references/feedback.md`](references/feedback.md).
