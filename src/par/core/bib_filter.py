@@ -29,17 +29,21 @@ _CONFIG_KEY = f"filter.{FILTER_NAME}.clean"
 _FILE_START = r'^[[:space:]]*[Ff][Ii][Ll][Ee][[:space:]]*=[[:space:]]*[{"]'
 #: Fim do valor: chave ou aspas no fim da linha, com vírgula opcional.
 _FILE_END = r'[}"][[:space:]]*,?[[:space:]]*$'
+#: Outro campo na mesma linha, depois do valor: apagar levaria o vizinho junto.
+_NEXT_FIELD = r'[}"][[:space:]]*,[[:space:]]*[A-Za-z][A-Za-z0-9_-]*[[:space:]]*='
 
 #: Comando do filtro. ``sed`` e não ``prumo``: o git roda o filtro pelo ``sh`` em
 #: qualquer cliente (terminal, IDE, GUI), onde o ``prumo`` pode não estar no PATH,
 #: e filtro que falha deixa o conteúdo passar sem limpeza. O laço junta as linhas
 #: de um valor quebrado até achar o fim e apaga o bloco; sem fim até o EOF, nada
-#: é apagado. Um ``-e`` por comando: o ``sed`` do macOS só fecha rótulo em quebra.
+#: é apagado, nem quando outro campo divide a linha com o valor. Um ``-e`` por
+#: comando: o ``sed`` do macOS só fecha rótulo em quebra.
 CLEAN_COMMAND = " ".join(
     [
         "sed -E",
         f"-e '/{_FILE_START}/{{'",
         "-e ':a'",
+        f"-e '/{_NEXT_FIELD}/b'",
         f"-e '/{_FILE_END}/d'",
         "-e '$!{'",
         "-e 'N'",
@@ -51,6 +55,7 @@ CLEAN_COMMAND = " ".join(
 
 _FILE_START_PY = re.compile(r"^\s*file\s*=\s*[{\"]", re.IGNORECASE)
 _FILE_END_PY = re.compile(r"[}\"]\s*,?\s*\Z")
+_NEXT_FIELD_PY = re.compile(r"[}\"]\s*,\s*[A-Za-z][A-Za-z0-9_-]*\s*=")
 
 
 def _git(root: Path, *args: str, ok_codes: tuple[int, ...] = (0,)) -> str | None:
@@ -74,6 +79,10 @@ def strip_file_fields(text: str) -> str:
             saida.append(line)
             continue
         bloco.append(line)
+        if _NEXT_FIELD_PY.search(line):
+            saida += bloco
+            bloco = []
+            continue
         if _FILE_END_PY.search(line):
             bloco = []
     return "".join(saida + bloco)

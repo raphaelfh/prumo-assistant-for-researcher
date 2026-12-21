@@ -194,6 +194,19 @@ def test_strip_valor_sem_fim_ate_o_eof_nao_apaga_nada() -> None:
     assert bib_filter.strip_file_fields(texto) == texto
 
 
+#: ``file`` divide a linha com outro campo: tirar um levaria o outro.
+LINHA_DIVIDIDA = {
+    "valor_numa_linha": "@a{x,\n  file = {/a/1.pdf}, year = 2020,\n  title = {T},\n}\n",
+    "vizinho_entre_chaves": "@a{x,\n  file = {/a/1.pdf}, title = {T},\n}\n",
+    "valor_quebrado": "@a{x,\n  file = {/a/1.pdf;\n  /a/2.pdf}, year = 2020,\n  title = {T},\n}\n",
+}
+
+
+@pytest.mark.parametrize("texto", LINHA_DIVIDIDA.values(), ids=LINHA_DIVIDIDA.keys())
+def test_file_na_linha_de_outro_campo_nao_apaga_nada(texto: str) -> None:
+    assert bib_filter.strip_file_fields(texto) == texto
+
+
 def test_issues_bib_em_latin1_nao_quebra_o_doctor(tmp_path: Path) -> None:
     refs = tmp_path / "docs" / "references"
     refs.mkdir(parents=True)
@@ -208,7 +221,9 @@ _SEM_SHELL = shutil.which("git") is None or shutil.which("sed") is None
 
 @pytest.mark.skipif(_SEM_SHELL, reason="precisa de sed")
 @pytest.mark.parametrize(
-    "texto", [BIB, *CASOS_DE_BORDA.values()], ids=["bbt", *CASOS_DE_BORDA.keys()]
+    "texto",
+    [BIB, *CASOS_DE_BORDA.values(), *LINHA_DIVIDIDA.values()],
+    ids=["bbt", *CASOS_DE_BORDA.keys(), *LINHA_DIVIDIDA.keys()],
 )
 def test_comando_sed_coincide_com_o_python(texto: str) -> None:
     saida = subprocess.run(
