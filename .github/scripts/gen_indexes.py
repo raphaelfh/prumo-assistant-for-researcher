@@ -7,7 +7,8 @@ Fontes (constitution, princípio VII):
 - docs/adr/adr-*.md → docs/adr/_index.md
 - .github/scripts/prose_conventions.md → bloco `prumo:prose` das skills de prosa (ADR-0021)
 - src/par/_version.py → bloco prumo:runtime das 5 portas com modos, do `start` e de
-  `agents/reader.md` (este gerador é o único escritor do bloco; ADR-0038)
+  `agents/reader.md` (este gerador é o único escritor do bloco; ADR-0038) e bloco
+  prumo:antigravity-rules de `rules/AGENTS.md` (ADR-0050)
 
 Uso:
     uv run python .github/scripts/gen_indexes.py          # reescreve os blocos
@@ -403,18 +404,45 @@ def render_runtime() -> str:
         "deste arquivo)\n"
         "- CLI: `prumo`. Se `prumo` não existir nesta sessão (fora do Claude, ou hooks "
         'bloqueados pela organização), use `sh "${CLAUDE_PLUGIN_ROOT}/shims/prumo"` com a raiz '
-        "acima: funciona igual, mas cada comando pode pedir permissão.\n"
+        "acima: funciona igual, mas cada comando pode pedir permissão. No Antigravity e no "
+        "Codex esse é o caminho normal: cada comando abre um shell novo, então escreva sempre "
+        "a raiz por extenso, sem avisar nada sobre hooks. Onde o texto disser `prumo <args>`, "
+        'rode `sh "<raiz>/shims/prumo" <args>`.\n'
         "- Tools MCP do PAR (servidor `prumo`): `mcp__plugin_par_prumo__*` no Claude, "
-        "`mcp__prumo__*` no Codex, servidor `<pasta do plugin>_prumo` no Antigravity.\n"
+        "`mcp__prumo__*` no Codex; no Antigravity o prefixo é o nome da pasta do plugin, "
+        "`<pasta>_prumo` (`par_prumo` na pasta `par`; o `prumo doctor` diz qual).\n"
         "- Invocação: o texto escreve `/par:<skill>` (Claude); no Codex e no app ChatGPT é "
         "`$par:<skill>`, no Antigravity `/<skill>`.\n"
-        "- Agents: `${CLAUDE_PLUGIN_ROOT}/agents/`. Sem tool de subagent no host, leia o "
-        "agent e siga-o você mesmo.\n"
+        "- Agents: `${CLAUDE_PLUGIN_ROOT}/agents/`. No Antigravity, se houver as tools "
+        "`define_subagent` e `invoke_subagent`, defina um subagent com o corpo do agent como "
+        "instrução e invoque-o com a tarefa: o PDF longo fica fora desta conversa. Sem tool "
+        "de subagent no host, leia o agent e siga-o você mesmo.\n"
         "- Base de conhecimento do pesquisador: `~/.config/prumo/` (ou "
         "`$XDG_CONFIG_HOME/prumo/`), se existir. Em pergunta ou tarefa de redação, método, "
         "análise de dados ou machine learning, ANTES de responder liste a base (`ls -R`), leia "
         "os arquivos pertinentes e diga ao usuário qual usou, ou que nenhum era pertinente. Nos "
         "modos que rodam `prumo write prep`, o índice já vem em `knowledge` (caminho e título)."
+    )
+
+
+def render_antigravity_rules() -> str:
+    """Bloco ``prumo:antigravity-rules`` de ``rules/AGENTS.md`` (ADR-0050).
+
+    O Antigravity carrega ``rules/`` da raiz do plugin em TODA conversa, inclusive as que
+    não são de pesquisa: o texto é curto e só aponta para as skills, que trazem o bloco
+    ``prumo:runtime`` completo. A raiz sai do caminho medido na ADR-0040.
+    """
+    return (
+        f"**PAR {__version__}**: plugin de pesquisa em saúde (Zotero, wiki, protocolo, "
+        "escrita e revisão).\n"
+        "- Pedido de bibliografia, paper, wiki, pergunta do estudo, protocolo, draft ou "
+        "revisão: use a skill do PAR antes de agir (`/start` quando não souber qual); ela traz "
+        "o passo a passo.\n"
+        "- Raiz do plugin: a pasta em `~/.gemini/config/plugins/` que contém este `rules/`. "
+        'CLI: `sh "<raiz>/shims/prumo" <args>`, com a raiz por extenso, porque cada comando '
+        "abre um shell novo.\n"
+        "- Tools MCP do PAR: servidor `<pasta>_prumo` (`par_prumo` na pasta `par`).\n"
+        "- O PAR não instala hooks no Antigravity: não avise nada sobre hooks."
     )
 
 
@@ -438,6 +466,7 @@ def _targets(registry: SkillRegistry) -> list[tuple[Path, str, str]]:
         (REPO / "docs" / "_index.md", "kb-index", render_kb_index()),
         (REPO / "docs" / "adr" / "_index.md", "adr-index", render_adr_index()),
         *((REPO / rel, "runtime", runtime) for rel in _RUNTIME_TARGETS),
+        (REPO / "rules" / "AGENTS.md", "antigravity-rules", render_antigravity_rules()),
     ]
 
 

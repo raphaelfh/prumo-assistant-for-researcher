@@ -56,4 +56,6 @@ Formato [MADR 4.0](https://adr.github.io/madr/) minimal: Contexto / Decisão / C
 - [[adr/adr-0046-regras-do-projeto-no-agents-md]] — Regras do projeto num bloco gerado do `AGENTS.md`, com valores do `pj_config.toml` · proposto
 - [[adr/adr-0047-notebooks-indexados-e-rodadas]] — Notebooks numerados com índice gerado e rodada de modelo por helper do projeto · proposto
 - [[adr/adr-0049-bib-versionado-sem-caminho-de-anexo]] — `.bib` versionado sem o caminho de anexo, por filtro `clean` do git · proposto
+- [[adr/adr-0050-antigravity-primeira-classe]] — Antigravity em primeira classe: regras geradas, sem hooks, prefixo dito pelo doctor · proposto
+- [[adr/adr-0051-wsl2-como-superficie]] — WSL2 como superfície, com o Zotero no Windows · proposto
 <!-- prumo:adr-index:end -->

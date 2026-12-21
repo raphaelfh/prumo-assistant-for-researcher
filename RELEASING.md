@@ -87,7 +87,7 @@ Suposição: você está num branch de trabalho ou direto no `main`, com mudanç
    ```bash
    # edite _version.py manualmente, depois:
    uv run python .github/scripts/sync_manifest_version.py
-   uv run python .github/scripts/gen_indexes.py   # carimba a versão no bloco runtime das portas, do start e do reader
+   uv run python .github/scripts/gen_indexes.py   # carimba a versão no bloco runtime das portas, do start, do reader e no rules/AGENTS.md
    ```
    Isso escreve a versão em `.claude-plugin/plugin.json` e `marketplace.json`. Ambos **devem ficar iguais** — o CI valida coerência cruzada (`validate_manifests.py`).
 4. **Valide local:**

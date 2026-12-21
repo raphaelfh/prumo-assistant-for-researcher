@@ -17,11 +17,11 @@ prumo:
 # par: por onde começar
 
 <!-- prumo:runtime:begin -->
-**PAR 0.72.4** · raiz do plugin: `${CLAUDE_PLUGIN_ROOT}` (se ali aparecer a variável `CLAUDE_PLUGIN_ROOT` em vez de um caminho, você está no Antigravity ou no Codex: a raiz é a pasta que contém o `skills/` ou o `agents/` deste arquivo)
-- CLI: `prumo`. Se `prumo` não existir nesta sessão (fora do Claude, ou hooks bloqueados pela organização), use `sh "${CLAUDE_PLUGIN_ROOT}/shims/prumo"` com a raiz acima: funciona igual, mas cada comando pode pedir permissão.
-- Tools MCP do PAR (servidor `prumo`): `mcp__plugin_par_prumo__*` no Claude, `mcp__prumo__*` no Codex, servidor `<pasta do plugin>_prumo` no Antigravity.
+**PAR 0.72.5** · raiz do plugin: `${CLAUDE_PLUGIN_ROOT}` (se ali aparecer a variável `CLAUDE_PLUGIN_ROOT` em vez de um caminho, você está no Antigravity ou no Codex: a raiz é a pasta que contém o `skills/` ou o `agents/` deste arquivo)
+- CLI: `prumo`. Se `prumo` não existir nesta sessão (fora do Claude, ou hooks bloqueados pela organização), use `sh "${CLAUDE_PLUGIN_ROOT}/shims/prumo"` com a raiz acima: funciona igual, mas cada comando pode pedir permissão. No Antigravity e no Codex esse é o caminho normal: cada comando abre um shell novo, então escreva sempre a raiz por extenso, sem avisar nada sobre hooks. Onde o texto disser `prumo <args>`, rode `sh "<raiz>/shims/prumo" <args>`.
+- Tools MCP do PAR (servidor `prumo`): `mcp__plugin_par_prumo__*` no Claude, `mcp__prumo__*` no Codex; no Antigravity o prefixo é o nome da pasta do plugin, `<pasta>_prumo` (`par_prumo` na pasta `par`; o `prumo doctor` diz qual).
 - Invocação: o texto escreve `/par:<skill>` (Claude); no Codex e no app ChatGPT é `$par:<skill>`, no Antigravity `/<skill>`.
-- Agents: `${CLAUDE_PLUGIN_ROOT}/agents/`. Sem tool de subagent no host, leia o agent e siga-o você mesmo.
+- Agents: `${CLAUDE_PLUGIN_ROOT}/agents/`. No Antigravity, se houver as tools `define_subagent` e `invoke_subagent`, defina um subagent com o corpo do agent como instrução e invoque-o com a tarefa: o PDF longo fica fora desta conversa. Sem tool de subagent no host, leia o agent e siga-o você mesmo.
 - Base de conhecimento do pesquisador: `~/.config/prumo/` (ou `$XDG_CONFIG_HOME/prumo/`), se existir. Em pergunta ou tarefa de redação, método, análise de dados ou machine learning, ANTES de responder liste a base (`ls -R`), leia os arquivos pertinentes e diga ao usuário qual usou, ou que nenhum era pertinente. Nos modos que rodam `prumo write prep`, o índice já vem em `knowledge` (caminho e título).
 <!-- prumo:runtime:end -->
 
@@ -34,16 +34,18 @@ prumo:
 
 Você é a porta de entrada E o instalador guiado. Primeiro descubra o estado:
 
-1. **Superfície.** O PAR completo roda num agente com terminal no Mac ou no Linux: Claude Code
-   (app Claude na aba **Code**, ou terminal), Antigravity, ou Codex (app ChatGPT ou terminal).
+1. **Superfície.** O PAR completo roda num agente com terminal no Mac, no Linux ou no WSL2 do
+   Windows: Claude Code (app Claude na aba **Code**, ou terminal), Antigravity, ou Codex (app
+   ChatGPT ou terminal). No Windows, o agente precisa rodar dentro do WSL2 (o terminal do
+   Ubuntu, por exemplo); o Zotero fica no Windows.
    Se esta conversa for uma tarefa do Cowork, um chat web (claude.ai ou chatgpt.com), uma sessão
-   SSH, ou rodar no Windows ou no WSL, responda só isto e pare:
+   SSH, ou rodar no Windows fora do WSL, responda só isto e pare:
    "Aqui o PAR só julga texto que você colar — por exemplo, a revisão crítica de um trecho
    (`/par:review critique`). Bibliografia do Zotero, projeto no disco e exportação para Word
    precisam de um agente no seu computador: o app Claude na aba **Code**, o Antigravity ou o
-   Codex no app ChatGPT (Mac), ou um deles no terminal (Mac ou Linux). Abra a pasta dos seus
-   projetos lá e peça para começar com o PAR. No Windows (inclusive no WSL), o PAR ainda não
-   funciona."
+   Codex no app ChatGPT (Mac), ou um deles no terminal (Mac, Linux ou WSL2 no Windows). Abra a
+   pasta dos seus projetos lá e peça para começar com o PAR. No Windows, instale o WSL2
+   (`wsl --install` no PowerShell) e rode o agente no terminal do Ubuntu."
 2. **CLI.** Rode `prumo --version`. O esperado é `prumo <versão do bloco PAR acima>`.
    - `prumo` não existe → rode a forma `sh … --version` do bloco PAR e aplique os casos abaixo
      à saída dela. No Antigravity e no Codex isso é o normal: use a forma `sh` sem avisar. No
@@ -74,7 +76,12 @@ Você é a porta de entrada E o instalador guiado. Primeiro descubra o estado:
      wiki e estudo → `wiki`; pergunta do estudo (PICOT, PECO, PCC…), plano de análise e CEP/CEUA → `protocol`; escrita → `write`;
      revisão → `review`), usando o catálogo abaixo. Não execute a tarefa você mesmo.
    - Fora de um `pj_*` → siga a **Trilha guiada**.
-   - Dependência externa ausente → mostre o `hint` do doctor (ele traz o comando).
+   - Dependência externa ausente → mostre o `hint` do doctor (ele traz o comando). No WSL2,
+     a dica do Zotero ensina a rede espelhada (`networkingMode=mirrored`).
+   - `warnings` com `[wsl_disco_windows]` → o projeto está em `/mnt/<letra>/`; ofereça movê-lo
+     para `~/` como o aviso diz, só com um "sim".
+   - Campo `antigravity` preenchido → é dali que saem o prefixo das tools MCP e o comando de
+     atualizar o PAR no Antigravity; use-os em vez de adivinhar.
    - `issues` com `[skill_obsoleta]` → ofereça `prumo update` (move as cópias, nada é apagado).
    - `warnings` com `[referencia_obsoleta]` → ofereça editar as linhas listadas, só com um
      "sim"; a linha que já diz o certo (por exemplo, que algo saiu) fica como está.
@@ -101,7 +108,8 @@ nada (o PAR acha o uv em `~/.local/bin`). A primeira vez baixa cerca de 60 MB, u
 2. **Sessão no projeto:** "Abra uma sessão nova com a pasta `pj_<nome>` (app Claude: aba Code →
    escolher a pasta; Antigravity: abrir a pasta; app ChatGPT: Codex → escolher a pasta; terminal:
    `cd pj_<nome>` e o seu agente) e peça para começar com o PAR de novo."
-3. **Zotero:** Zotero 9 ou mais novo com o Better BibTeX ≥ 9.0.65 (`.xpi`), app aberto. Serve para conectar a coleção (uma vez) e manter o `.bib` atualizado; no export docx, vincula as citações se estiver aberto. Não bloqueia escrita nem julgamento, e não é preciso ligar "Allow other applications".
+3. **Zotero:** Zotero 9 ou mais novo com o Better BibTeX ≥ 9.0.65 (`.xpi`), app aberto. No WSL2, o
+   Zotero é o do Windows, e o projeto fica em `~/` (não em `/mnt/c/`). Serve para conectar a coleção (uma vez) e manter o `.bib` atualizado; no export docx, vincula as citações se estiver aberto. Não bloqueia escrita nem julgamento, e não é preciso ligar "Allow other applications".
 4. **Conectar a biblioteca:** com o Zotero aberto, `prumo paper connect "<coleção>"` liga o
    `.bib` do projeto à coleção. Se a coleção ainda não existir, `--create` cria e liga num
    passo — só quando a pessoa pedir a criação; nunca acrescente a flag por conta própria.

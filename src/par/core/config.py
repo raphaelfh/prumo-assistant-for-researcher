@@ -7,8 +7,9 @@ Transformado de ``monorepo-anterior/.claude/scripts/_project_config.py``. Mudan�
 
 Regras de cascata (escala futura, não implementada no MVP):
 ``CLI flags > pj_config.toml > ~/.config/prumo/config.toml > DEFAULTS``.
-Por enquanto só cobrimos ``pj_config.toml`` e ``DEFAULTS``. ``~/.config/prumo/`` já é a
-pasta do usuário (templates e guias, ADR-0045); o ``config.toml`` ali segue não implementado.
+O ``pj_config.toml`` cobre o que é do projeto. O ``config.toml`` da pasta do usuário
+(ADR-0045) guarda só o que é da MÁQUINA e não pode ir para um arquivo versionado: hoje,
+``[zotero].base`` (ADR-0051), lido por :func:`load_user_config`.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from par import ConfigError
+from par.core.paths import user_dir_location
 
 DEFAULTS: dict[str, Any] = {
     "paper_extract": {
@@ -150,3 +152,36 @@ def set_config_values(pj_path: Path, values: dict[tuple[str, str], str | bool | 
         text = text[: header.end()] + body + text[end:]
     cfg_path.parent.mkdir(parents=True, exist_ok=True)
     cfg_path.write_text(text, encoding="utf-8")
+
+
+def user_config_path() -> Path:
+    """``config.toml`` da pasta do usuário (``~/.config/prumo/config.toml``), exista ou não."""
+    return user_dir_location() / "config.toml"
+
+
+def load_user_config() -> dict[str, Any]:
+    """Config da máquina, em ``~/.config/prumo/config.toml``; ``{}`` se o arquivo não existe.
+
+    Existe porque o servidor MCP aberto pelo app não herda o perfil do shell: uma
+    variável de ambiente não chega a ele, um arquivo sim (ADR-0051). Só valida o que o
+    PAR lê; chave desconhecida é ignorada.
+
+    Raises:
+        ConfigError: TOML mal-formado ou ``[zotero].base`` que não é URL http(s).
+    """
+    path = user_config_path()
+    if not path.is_file():
+        return {}
+    try:
+        with path.open("rb") as f:
+            cfg = tomllib.load(f)
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigError(f"{path}: TOML inválido ({exc}). Corrija o arquivo ou apague-o.") from exc
+    zotero = cfg.get("zotero", {})
+    base = zotero.get("base") if isinstance(zotero, dict) else None
+    if base is not None and (not isinstance(base, str) or not re.match(r"https?://", base)):
+        raise ConfigError(
+            f"{path}: zotero.base={base!r} inválido; use a URL do Zotero, por exemplo "
+            'base = "http://127.0.0.1:23119"'
+        )
+    return cfg

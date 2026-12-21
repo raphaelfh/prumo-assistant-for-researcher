@@ -10,12 +10,12 @@
 # --plugin-dir) nunca ressincroniza um venv que outra sessão está usando.
 # O cache é fixo de propósito: o MCP aberto pelo app só herda o PATH do perfil
 # do shell, e um cache configurável separaria o venv do MCP do venv do Bash.
-# PRUMO_CACHE_DIR e PRUMO_UV existem só para testes e CI. Chamar este arquivo
+# PRUMO_CACHE_DIR, PRUMO_UV e PRUMO_OSRELEASE existem só para testes e CI. Chamar este arquivo
 # por link simbólico não é suportado (a raiz sairia errada).
 #
 # Saídas: 127 sem uv · 69 sem rede · 73 sem espaço/escrita · 77 sandbox do
 # agente (Claude Code ou Codex) · 78 uv antigo ou sem permissão de baixar Python · 70 venv sem
-# Python · 71 Windows ou WSL · 1 plugin incompleto. Toda mensagem começa com
+# Python · 71 Windows nativo ou WSL1 (o WSL2 é Linux e roda normal, ADR-0051) · 1 plugin incompleto. Toda mensagem começa com
 # "PAR:" e traz o comando de correção.
 
 _py=3.12   # Python do venv, o mesmo da matriz do CI. Mudar aqui muda o hash e cria venv novo.
@@ -42,8 +42,14 @@ _key=$(cat "$_root/uv.lock" "$_root/shims/prumo" | cksum)
 _venv=$_cache/venv-$_py-${_key%% *}
 
 _windows() {
-  _die 71 "ainda não funciona no Windows nem no WSL (o PAR só é testado em macOS e Linux)." \
-    "Por enquanto, use /par:review critique colando trechos do seu texto."
+  _die 71 "não funciona no Windows nativo; no Windows, use o WSL2 (o PAR roda em macOS e Linux)." \
+    "Instale o WSL2 (no PowerShell: wsl --install), abra o terminal do Ubuntu e rode o agente (Claude Code ou Codex) lá dentro, com os projetos em ~/." \
+    "Enquanto isso, use /par:review critique colando trechos do seu texto."
+}
+
+_wsl1() {
+  _die 71 "o WSL1 não é suportado; o PAR precisa do WSL2." \
+    "No PowerShell do Windows: wsl --set-version <distro> 2 (a lista sai de wsl -l -v) e abra uma sessão nova."
 }
 
 _sync() { # "$@": VAR=valor extras, só para esta chamada do uv
@@ -86,11 +92,13 @@ _fail() {
 }
 
 _prepare() {
-  [ "${OS:-}" != Windows_NT ] || _windows
+  # Windows nativo (Git Bash, MSYS, Cygwin). Dentro do WSL o OS do Windows não vaza
+  # por padrão, mas um WSLENV pode repassá-lo: o WSL_DISTRO_NAME desempata.
+  [ -n "${WSL_DISTRO_NAME:-}" ] || [ "${OS:-}" != Windows_NT ] || _windows
   case $(uname -s 2>/dev/null) in MINGW* | MSYS* | CYGWIN*) _windows ;; esac
-  # O WSL se apresenta como Linux; as variáveis e o kernel dele o denunciam.
-  [ -z "${WSL_DISTRO_NAME:-}${WSL_INTEROP:-}" ] || _windows
-  case $(cat /proc/sys/kernel/osrelease 2>/dev/null) in *[Mm]icrosoft*) _windows ;; esac
+  # O WSL2 é Linux de verdade e passa (ADR-0051). O kernel do WSL1 diz "Microsoft"
+  # com maiúscula; o do WSL2, "microsoft" com minúscula.
+  case $(cat "${PRUMO_OSRELEASE:-/proc/sys/kernel/osrelease}" 2>/dev/null) in *Microsoft*) _wsl1 ;; esac
   _uv=${PRUMO_UV:-$(command -v uv 2>/dev/null)}
   [ -x "$_uv" ] || _die 127 "falta o uv (instalação única)." \
     "Peça /par:start ou rode: curl -LsSf https://astral.sh/uv/install.sh | sh"

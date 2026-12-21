@@ -64,7 +64,7 @@ Passos:
    ```
    Capture `language`, `template_path`, `pdf_path` e `meta_path` do JSON. Se falhar (exit ≠ 0), aborte mostrando a mensagem (ela já traz o comando de correção).
 
-2. **Despachar o subagent `reader`** (tool `Agent`, `subagent_type: "reader"`; se o plugin registrar com prefixo, `par:reader`). Se nenhum dos dois tipos existir nesta sessão, leia o prompt canônico `agents/reader.md` (na pasta da linha *Agents* do bloco PAR da porta) e despache `subagent_type: "general-purpose"` com o corpo do arquivo como prompt.
+2. **Despachar o subagent `reader`** (tool `Agent`, `subagent_type: "reader"`; se o plugin registrar com prefixo, `par:reader`). Se nenhum dos dois tipos existir nesta sessão, leia o prompt canônico `agents/reader.md` (na pasta da linha *Agents* do bloco PAR da porta) e despache `subagent_type: "general-purpose"` com o corpo do arquivo como prompt. Sem a tool `Agent` (Antigravity, Codex), siga a linha *Agents* do bloco PAR: subagent do host com o corpo de `agents/reader.md`, se houver; senão, você mesmo.
    Preencha: `citekey`, `pdf_path`, `template_path` e `language` (do passo 1), `pj_path` (absoluto),
    `model` (o modelo desta sessão) e `date` (hoje, YYYY-MM-DD).
 

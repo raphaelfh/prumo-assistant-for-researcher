@@ -99,6 +99,7 @@ prumo-assistant-for-researcher/
 │                                 (frontmatter = única metadata, ADR-0003, ADR-0032)
 ├── agents/                    ← subagents read-only: reader · verifier · reviewer (ADR-0033);
 │                                 force-include no wheel; lido da raiz do plugin; `init` não copia
+├── rules/AGENTS.md            ← regras do plugin no Antigravity, bloco gerado (ADR-0050)
 ├── templates/
 │   ├── pj_base/               ← núcleo mínimo copiado por `prumo init`
 │   ├── modules/             ← overlays opt-in (`prumo add`), self-describing (_module.toml):
@@ -144,4 +145,5 @@ _meta.md ganha extracted_* (staleness por hash) e o bloco `_meta` de proveniênc
 - **Determinismo** — `agentic` | `deterministic` | `hybrid` (frontmatter `prumo.determinism`).
 - **Layout α** — `docs/references/papers/<citekey>/` com `_meta` e `_extract` (ADR-0008); `_annotations` e `note__*` como legado legível (ADR-0037).
 - **Bloco delimitado** — região machine-owned `<!-- x:begin -->…<!-- x:end -->` (ADR-0009).
-- **Pasta do usuário** — `~/.config/prumo/`, opcional: base de conhecimento pessoal fora de qualquer repo. O PAR reconhece `templates/<kind>.md` e `guides/<kind>/`; o resto é consulta livre das skills. Achada por `core/paths.py::user_dir` (ADR-0045).
+- **Pasta do usuário** — `~/.config/prumo/`, opcional: base de conhecimento pessoal fora de qualquer repo. O PAR reconhece `templates/<kind>.md` e `guides/<kind>/`; o resto é consulta livre das skills. Achada por `core/paths.py::user_dir` (ADR-0045). O `config.toml` dali guarda só o que é da máquina (`[zotero].base`, ADR-0051).
+- **WSL2** — o PAR roda dentro do WSL2 com o Zotero no Windows; a fronteira de caminhos (`C:\` ↔ `/mnt/c/`, UNC `\\wsl.localhost\…`) mora só em `core/wsl.py` (ADR-0051).

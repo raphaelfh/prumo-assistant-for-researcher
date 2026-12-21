@@ -54,10 +54,12 @@ from par.core.bib import parse_bib
 from par.core.deps import (
     SANDBOX_EXCLUDE_HINT,
     ZOTERO_NO_BBT_HINT,
+    ZOTERO_WSL_HINT,
     bbt_rpc_url,
     in_claude_sandbox,
     zotero_base,
 )
+from par.core.wsl import distro_name, posix_to_windows, wsl_version
 from par.domains.paper.errors import PaperError
 from par.domains.paper.link import PERSONAL_LIBRARY_ID, write_link
 from par.domains.paper.schemas.v1 import ZoteroLink
@@ -92,6 +94,8 @@ def _offline_msg() -> str:
             f"Zotero em {base}. Peça para repetir o comando fora do sandbox (o Claude "
             f"pede permissão). {SANDBOX_EXCLUDE_HINT}"
         )
+    if wsl_version() == 2:
+        return f"O Zotero não respondeu em {base}. {ZOTERO_WSL_HINT}, e repita o comando."
     return (
         f"O Zotero não respondeu em {base}. Abra o Zotero (com o Better BibTeX), "
         f"confira com `prumo doctor` e repita o comando."
@@ -653,6 +657,21 @@ def _ensure_placeholder(pj_path: Path) -> None:
         )
 
 
+def bbt_target(bib: Path) -> str:
+    """Caminho do ``.bib`` como o Better BibTeX o grava.
+
+    No WSL2 o Zotero roda no Windows, que não enxerga ``/home/...``: o destino vai
+    como UNC do distro (``\\\\wsl.localhost\\<distro>\\home\\...``) ou, para
+    projeto num disco do Windows, como ``C:\\...`` (ADR-0051). Zotero instalado
+    dentro do próprio WSL não é suportado.
+    """
+    resolved = bib.resolve()
+    distro = distro_name()
+    if wsl_version() == 2 and distro:
+        return posix_to_windows(resolved, distro)
+    return str(resolved)
+
+
 def _add_and_link(
     pj_path: Path,
     ref: CollectionRef,
@@ -663,7 +682,7 @@ def _add_and_link(
 ) -> ConnectResult:
     """``autoexport.add`` + poll de cortesia + ``.claude/zotero.toml``. Só depois das guardas."""
     bib = pj_layout.bib_path(pj_path)
-    resp = _rpc("autoexport.add", [ref.bbt_path, BETTER_BIBLATEX_GUID, str(bib.resolve())])
+    resp = _rpc("autoexport.add", [ref.bbt_path, BETTER_BIBLATEX_GUID, bbt_target(bib)])
     if "error" in resp:
         raise ZoteroOfflineError(
             f"Better BibTeX recusou o autoexport: {resp['error']}. Confira no Zotero: "

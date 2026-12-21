@@ -35,10 +35,14 @@ escolhe a skill.
 > as skills de plugins do Codex. Quem prefere o terminal do editor pode rodar
 > `claude` nele, com o PAR completo.
 
-**Onde funciona.** No Mac (Apple Silicon ou Intel) e no Linux, nos agentes
-acima. Num chat web (claude.ai, chatgpt.com) ou no Cowork, só o julgamento sobre
-texto colado (por exemplo, a revisão crítica) é garantido. Windows (inclusive WSL):
-sem suporte.
+**Onde funciona.** No Mac (Apple Silicon ou Intel), no Linux e no Windows pelo
+WSL2, nos agentes acima. No Windows, o agente roda no terminal do WSL2, os projetos
+ficam em `~/` e o Zotero fica no Windows; ligue `networkingMode=mirrored` no
+`%USERPROFILE%\.wslconfig` (Windows 11 22H2 ou mais novo) para o PAR alcançar o
+Zotero. Sem rede espelhada, aponte o endereço em `~/.config/prumo/config.toml`
+(`[zotero] base = "http://<endereço>:23119"`). Num chat web (claude.ai,
+chatgpt.com) ou no Cowork, só o julgamento sobre texto colado (por exemplo, a
+revisão crítica) é garantido. Windows fora do WSL: sem suporte.
 
 Passo a passo em linguagem simples:
 [`docs/onboarding-pesquisador.md`](docs/onboarding-pesquisador.md).

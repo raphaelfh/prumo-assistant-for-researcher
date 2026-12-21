@@ -15,6 +15,9 @@ Também valida coerência cruzada:
 - plugin.name aparece em marketplace.plugins
 - os manifests do Antigravity e do Codex (ADR-0040) repetem name, version e
   description do manifest do Claude, e o MCP de cada host roda o mesmo lançador
+- o contrato do Antigravity (ADR-0050): manifesto só com chaves conhecidas (ele
+  recusa as outras), `mcp_config.json` só com o `prumo`, `rules/AGENTS.md` com o
+  bloco gerado e nenhum `hooks.json` na raiz
 """
 
 from __future__ import annotations
@@ -103,6 +106,49 @@ def hosts_check(plugin: dict) -> list[str]:
     return issues
 
 
+# Chaves que o manifesto do Antigravity usa hoje. O Antigravity recusa chave desconhecida
+# (ADR-0040): chave nova entra aqui só depois de medida no app.
+ANTIGRAVITY_KEYS = frozenset(
+    {
+        "$schema",
+        "name",
+        "displayName",
+        "version",
+        "description",
+        "author",
+        "logo",
+        "homepage",
+        "repository",
+        "license",
+        "keywords",
+        "suggestedPrompts",
+    }
+)
+
+
+def antigravity_check() -> list[str]:
+    """Contrato do layout nativo do Antigravity na raiz do plugin (ADR-0050)."""
+    issues: list[str] = []
+    manifest = load_json(REPO / ".antigravity-plugin/plugin.json")
+    if extra := sorted(set(manifest) - ANTIGRAVITY_KEYS):
+        issues.append(f"  • .antigravity-plugin/plugin.json: chaves que o Antigravity recusa: {extra}")
+    logo = manifest.get("logo")
+    if logo and not (REPO / logo).is_file():
+        issues.append(f"  • .antigravity-plugin/plugin.json#logo: {logo} não existe")
+    servers = load_json(REPO / "mcp_config.json").get("mcpServers", {})
+    if set(servers) != {"prumo"}:
+        issues.append(f"  • mcp_config.json: só o servidor prumo, achei {sorted(servers)}")
+    rules = REPO / "rules"
+    names = sorted(p.name for p in rules.iterdir()) if rules.is_dir() else []
+    if names != ["AGENTS.md"]:
+        issues.append(f"  • rules/: só o AGENTS.md gerado, achei {names}")
+    elif "<!-- prumo:antigravity-rules:begin -->" not in (rules / "AGENTS.md").read_text(encoding="utf-8"):
+        issues.append("  • rules/AGENTS.md: falta o bloco prumo:antigravity-rules (rode gen_indexes.py)")
+    if (REPO / "hooks.json").exists():
+        issues.append("  • hooks.json na raiz: o PAR não tem hooks no Antigravity (ADR-0050)")
+    return issues
+
+
 def main() -> int:
     failures: list[str] = []
 
@@ -133,6 +179,13 @@ def main() -> int:
         failures.extend(host_issues)
     else:
         print("✓ coerência entre hosts (Claude, Antigravity, Codex)")
+
+    ag_issues = antigravity_check()
+    if ag_issues:
+        failures.append("contrato do Antigravity:")
+        failures.extend(ag_issues)
+    else:
+        print("✓ contrato do Antigravity (manifesto, mcp_config.json, rules/)")
 
     if failures:
         print("\n--- FALHAS ---", file=sys.stderr)

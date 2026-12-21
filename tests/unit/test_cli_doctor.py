@@ -546,3 +546,60 @@ def test_doctor_acusa_notebook_fora_do_lugar_e_avisa_cabecalho(tmp_path: Path) -
     assert any("`git mv solto.ipynb notebooks/principal/`" in i for i in payload["issues"])
     assert any("[notebook_indice_desatualizado]" in i for i in payload["issues"])
     assert any("[notebook_sem_cabecalho]" in w for w in payload["warnings"])
+
+
+def test_doctor_avisa_projeto_em_disco_do_windows_no_wsl2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Aviso, não issue: o projeto funciona, só fica lento (ADR-0051)."""
+    pj = _project(tmp_path)
+    monkeypatch.setenv("WSL_DISTRO_NAME", "Ubuntu")
+    monkeypatch.setattr("par.core.wsl.on_drvfs", lambda _p: True)
+    with patch("par.cli.check_external_deps", return_value=[]):
+        result = runner.invoke(app, ["doctor", str(pj), "--json"])
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.stdout)
+    assert any(w.startswith("[wsl_disco_windows]") for w in payload["warnings"])
+
+
+def test_doctor_diz_o_prefixo_do_antigravity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pj = _project(tmp_path)
+    root = tmp_path / ".gemini" / "config" / "plugins" / "par"
+    root.mkdir(parents=True)
+    monkeypatch.setattr("par.core.paths._PLUGIN_ROOT", root)
+    with patch("par.cli.check_external_deps", return_value=[]):
+        result = runner.invoke(app, ["doctor", str(pj)])
+    assert result.exit_code == 0, result.output
+    assert "par_prumo" in result.output
+
+
+def test_doctor_com_config_toml_invalido_e_vinculo_gravado(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Base inválida (ADR-0051) sai na linha `zotero`, não derruba o doctor no `check_link`."""
+    from par.domains.paper import link
+    from par.domains.paper.schemas.v1 import ZoteroLink
+
+    pj = _project(tmp_path)
+    link.write_link(
+        pj,
+        ZoteroLink(
+            library="My Library",
+            library_id=1,
+            collection="Item A",
+            collection_key="AAA",
+            linked_at="2026-01-01",
+            source="connect",
+        ),
+    )
+    xdg = tmp_path / "xdg"
+    (xdg / "prumo").mkdir(parents=True)
+    (xdg / "prumo" / "config.toml").write_text('[zotero]\nbase = "127.0.0.1:23119"\n', "utf-8")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(xdg))
+    result = runner.invoke(app, ["doctor", str(pj), "--json"])
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.stdout)
+    (zot,) = [d for d in payload["external_deps"] if d["name"] == "zotero"]
+    assert "config.toml" in zot["detail"]
