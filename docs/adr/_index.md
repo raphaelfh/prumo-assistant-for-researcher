@@ -59,6 +59,6 @@ Formato [MADR 4.0](https://adr.github.io/madr/) minimal: Contexto / Decisão / C
 - [[adr/adr-0049-bib-versionado-sem-caminho-de-anexo]] — `.bib` versionado sem o caminho de anexo, por filtro `clean` do git · proposto
 - [[adr/adr-0050-antigravity-primeira-classe]] — Antigravity em primeira classe: regras geradas, sem hooks, prefixo dito pelo doctor · proposto
 - [[adr/adr-0051-wsl2-como-superficie]] — WSL2 como superfície, com o Zotero no Windows · proposto
-- [[adr/adr-0052-feedback-e-submissions]] — `feedback/` e `submissions/` no escopo · proposto
+- [[adr/adr-0052-feedback-e-submissions]] — `feedback/` e `submissions/` no escopo · aceito
 - [[adr/adr-0053-repo-publico-gerado]] — Repositório público gerado como fatia do privado · proposto
 <!-- prumo:adr-index:end -->

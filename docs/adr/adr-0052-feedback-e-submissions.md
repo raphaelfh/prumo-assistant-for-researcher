@@ -1,6 +1,6 @@
 # ADR-0052 — `feedback/` e `submissions/` no escopo
 
-- Status: proposto
+- Status: aceito
 - Data: 2026-12-21
 - Origem: pedido do mantenedor; estende a [ADR-0022](adr-0022-layout-por-escopo.md) (layout do escopo), a [ADR-0023](adr-0023-finding-como-type.md) e a [ADR-0025](adr-0025-tipo-de-pagina-no-frontmatter.md) (`type:` no frontmatter)
 
