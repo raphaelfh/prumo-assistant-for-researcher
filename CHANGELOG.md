@@ -7,6 +7,22 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+## [0.72.10] - 2026-12-21
+
+### Corrigido
+
+- **`prumo doctor` volta a passar.** As diretrizes de relato de `review critique` e `protocol sap`
+  tinham mais de 180 dias sem revisão, e isso derrubava o exit code em todo projeto. Revisadas em
+  2026-12-21.
+
+### Alterado
+
+- **Diretrizes de relato atualizadas:** entram STARD-AI (acurácia diagnóstica com IA), CHART
+  (avaliação de chatbot em saúde), CHEERS-AI e SPIRIT 2025; CLAIM passa a citar a versão de 2024.
+  O relatório da crítica aceita STARD, STARD-AI e CHART como diretriz aplicada.
+  O guia avisa que CONSORT-AI e SPIRIT-AI ainda seguem a numeração antiga e que o PRISMA 2020 terá
+  atualização sobre IA generativa.
+
 ## [0.72.9] - 2026-12-21
 
 ### Adicionado
@@ -1927,7 +1943,8 @@ filtro dentro desse CLI.
 - 2 agents: `ml-theory-expert`, `stack-docs-researcher`.
 - MCP `qmd` (busca BM25 + vector + rerank local no wiki).
 
-[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.9...HEAD
+[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.10...HEAD
+[0.72.10]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.9...v0.72.10
 [0.72.9]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.8...v0.72.9
 [0.72.8]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.7...v0.72.8
 [0.72.7]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.6...v0.72.7

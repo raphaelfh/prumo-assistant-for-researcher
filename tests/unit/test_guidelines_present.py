@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import get_args
 
 import pytest
 
 from par.core.paths import resolve_resource
+from par.domains.write.schemas.v1 import MentalModel
 
 _SKILLS = Path(__file__).resolve().parents[2] / "skills"
 
@@ -27,8 +29,25 @@ def test_peer_review_names_current_guidelines(guideline: str) -> None:
 
 def test_peer_review_reference_card_exists_and_covers_all() -> None:
     card = _read("review/references/reporting-guidelines.md")
-    for g in ("TRIPOD-LLM", "DECIDE-AI", "CONSORT 2025", "TRIPOD+AI", "CLAIM", "STROBE"):
+    for g in (
+        "TRIPOD-LLM",
+        "DECIDE-AI",
+        "CONSORT 2025",
+        "SPIRIT 2025",
+        "TRIPOD+AI",
+        "CLAIM 2024",
+        "STARD-AI",
+        "CHART",
+        "STROBE",
+    ):
         assert g in card
+
+
+def test_reviewer_ensina_as_diretrizes_que_o_contrato_aceita() -> None:
+    agent = (_SKILLS.parent / "agents" / "reviewer.md").read_text(encoding="utf-8")
+    taught = re.search(r'"mental_model_applied": "([^"]+)"', agent)
+    assert taught is not None
+    assert tuple(taught.group(1).split("|")) == get_args(MentalModel)
 
 
 def test_write_statistics_mentions_tripod_llm_and_consort2025() -> None:
