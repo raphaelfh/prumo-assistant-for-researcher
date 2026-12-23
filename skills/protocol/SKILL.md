@@ -5,7 +5,7 @@ when_to_use: |
   Modos: cep, picot, question, sap. Frases típicas:
   - cep: "gera o projeto CEP"; "preciso submeter pra Plataforma Brasil"
   - picot: "fecha a PICOT"; "a PICOT mudou"
-  - question: "fecha a pergunta do estudo"; "formaliza a pergunta de pesquisa"; "qual o desenho do meu estudo"; "a pergunta do estudo mudou"
+  - question: "fecha a pergunta do estudo"; "formaliza a pergunta de pesquisa"; "qual o desenho do meu estudo"; "a pergunta do estudo mudou"; "registra o número do registro do estudo"
   - sap: "gera o plano de análise estatística"; "justifica o tamanho amostral"; "planeja as análises de sensibilidade"
 argument-hint: "[cep|picot|question|sap] [argumentos do modo]"
 allowed-tools: Read Write Edit Glob Grep Bash(prumo write *) Bash(cat *) Bash(prumo protocol *) Bash(prumo --version)
@@ -17,7 +17,7 @@ prumo:
 # protocol — protocolo do estudo
 
 <!-- prumo:runtime:begin -->
-**PAR 0.72.10** · raiz do plugin: `${CLAUDE_PLUGIN_ROOT}` (se ali aparecer a variável `CLAUDE_PLUGIN_ROOT` em vez de um caminho, você está no Antigravity ou no Codex: a raiz é a pasta que contém o `skills/` ou o `agents/` deste arquivo)
+**PAR 0.72.11** · raiz do plugin: `${CLAUDE_PLUGIN_ROOT}` (se ali aparecer a variável `CLAUDE_PLUGIN_ROOT` em vez de um caminho, você está no Antigravity ou no Codex: a raiz é a pasta que contém o `skills/` ou o `agents/` deste arquivo)
 - CLI: `prumo`. Se `prumo` não existir nesta sessão (fora do Claude, ou hooks bloqueados pela organização), use `sh "${CLAUDE_PLUGIN_ROOT}/shims/prumo"` com a raiz acima: funciona igual, mas cada comando pode pedir permissão. No Antigravity e no Codex esse é o caminho normal: cada comando abre um shell novo, então escreva sempre a raiz por extenso, sem avisar nada sobre hooks. Onde o texto disser `prumo <args>`, rode `sh "<raiz>/shims/prumo" <args>`.
 - Tools MCP do PAR (servidor `prumo`): `mcp__plugin_par_prumo__*` no Claude, `mcp__prumo__*` no Codex; no Antigravity o prefixo é o nome da pasta do plugin, `<pasta>_prumo` (`par_prumo` na pasta `par`; o `prumo doctor` diz qual).
 - Invocação: o texto escreve `/par:<skill>` (Claude); no Codex e no app ChatGPT é `$par:<skill>`, no Antigravity `/<skill>`.
@@ -43,6 +43,7 @@ Escolha o modo antes de agir:
 | "formaliza a pergunta de pesquisa" | `question` |
 | "qual o desenho do meu estudo" | `question` |
 | "a pergunta do estudo mudou" | `question` |
+| "registra o número do registro do estudo" | `question` |
 | "gera o plano de análise estatística" | `sap` |
 | "justifica o tamanho amostral" | `sap` |
 | "planeja as análises de sensibilidade" | `sap` |

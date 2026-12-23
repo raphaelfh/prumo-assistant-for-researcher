@@ -4,7 +4,7 @@ description: "Simula revisão crítica de draft acadêmico (paper, capítulo, gr
 argument-hint: "<draft-path> [--critical-only] [--section NAME] [--venue NEJM|Lancet|JAMA|Nature-Medicine|Radiology|MICCAI|NeurIPS]"
 allowed-tools: Read Glob Grep Bash(prumo validate *) Agent
 prumo:
-  version: 1.6.1
+  version: 1.7.0
   guidelines_reviewed: "2026-12-21"
   schema: PeerReviewReport/v1
   determinism: agentic
@@ -55,6 +55,13 @@ correspondente em [`../references/reporting-guidelines.md`](../references/report
 (TRIPOD+AI, TRIPOD-LLM, CHART, DECIDE-AI, CLAIM, CONSORT 2025/CONSORT-AI, STARD/STARD-AI, PRISMA, STROBE); capítulo de
 tese → argumento e clareza para a banca; grant → alinhamento problema-método-impacto.
 
+**Tipo do estudo.** Se o draft está num `pj_*` com `.claude/question.toml` (ou `picot.toml`), leia só
+o `type` e o `design`: eles decidem o gênero, salvo se o próprio draft descrever claramente outro
+desenho. Nesse caso use o do draft e avise o pesquisador da divergência. Fora de um projeto, deduza
+do draft. O cartão do tipo fica em `../../protocol/references/study-types/<type>.md` (há um para
+`clinical`, `observational`, `prediction`, `review`, `experimental`, `qualitative`, `mixed_methods`,
+`economic` e `case_report`).
+
 ### 2. Despachar o subagent `reviewer`
 
 A revisão roda num contexto que não viu a conversa de redação — é isso que a
@@ -64,7 +71,8 @@ dizer; não leia o draft inteiro no thread principal antes de despachar.
 Despache o `reviewer` (tool `Agent`, `subagent_type: "reviewer"`; se o plugin registrar com prefixo, `par:reviewer`). Se nenhum dos dois tipos existir nesta sessão, leia o prompt canônico `agents/reviewer.md` (na pasta da linha *Agents* do bloco PAR da porta) e despache `subagent_type: "general-purpose"` com o corpo do arquivo como prompt. Sem a tool `Agent` (Antigravity, Codex), siga a linha *Agents* do bloco PAR: subagent do host com o corpo de `agents/reviewer.md`, se houver; senão, você mesmo.
 Preencha só: `draft_path` (absoluto), `guidelines_path` (absoluto de
 [`../references/reporting-guidelines.md`](../references/reporting-guidelines.md)),
-`draft_genre` (passo 1), `references_dir` (absoluto do `docs/references/` do `pj_*`
+`draft_genre` (passo 1), `study_card_path` (absoluto do cartão do tipo, se houver; tese e grant sobre
+um estudo também levam), `references_dir` (absoluto do `docs/references/` do `pj_*`
 que contém o draft, se existir; é por ele que o reviewer confere as fontes
 citadas) e, se pedidos, `section`, `venue`, `critical_only`.
 

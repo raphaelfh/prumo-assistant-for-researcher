@@ -55,3 +55,16 @@ def test_prep_com_pasta_do_usuario(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert result.template_source == "user_dir"
     assert result.template_path == root / "templates" / "paper.md"
     assert result.guides == (guide,)
+
+
+def test_prep_traz_o_cartao_do_tipo_de_estudo(tmp_path: Path) -> None:
+    scope = _scope(tmp_path)
+    assert prep(scope, kind="statistics").study_card is None
+
+    (tmp_path / "pj_exemplo" / ".claude" / "question.toml").write_text(
+        '[question]\ntype = "observational"\nquestion = "Item A?"\nobjective = "Item B."\n'
+        'created_at = "2026-12-23"\nlast_updated = "2026-12-23"\nversion = 1\n',
+        encoding="utf-8",
+    )
+    card = prep(scope, kind="statistics").study_card
+    assert card is not None and card.name == "observational.md"

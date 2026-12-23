@@ -463,3 +463,80 @@ def test_texto_tem_uma_linha_por_etapa(tmp_path: Path) -> None:
     assert "● Pergunta: ainda aberta" in text
     assert "○ Escrita (principal): sem draft" in text
     assert text.index("Pergunta") < text.index("Próximo passo")
+
+
+# --- etapas por tipo de estudo (ADR-0054) ------------------------------------
+
+
+def _question(pj: Path, kind: str, extra: str = "") -> None:
+    (pj / ".claude" / "question.toml").write_text(
+        f'[question]\ntype = "{kind}"\nquestion = "Item A?"\nobjective = "Item B."\n'
+        'created_at = "2026-12-23"\nlast_updated = "2026-12-23"\nversion = 1\n'
+        f'contribution = "Item C"\n{extra}'
+        '[question.hypothesis]\nstatement = "s"\nrationale = "r"\nmetrics = ["m"]\n',
+        encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize(
+    ("kind", "esperado"),
+    [
+        ("clinical", True),
+        ("review", True),
+        ("observational", False),
+        ("prediction", False),
+    ],
+)
+def test_registro_so_aparece_nos_tipos_que_o_exigem(
+    tmp_path: Path, kind: str, esperado: bool
+) -> None:
+    pj = _init(tmp_path)
+    _question(pj, kind)
+    assert ("registration" in _states(project_status(pj))) is esperado
+
+
+def test_registro_faltando_avisa_sem_bloquear(tmp_path: Path, registry: SkillRegistry) -> None:
+    pj = _init(tmp_path)
+    _question(pj, "review")
+    st = project_status(pj, registry=registry)
+    assert _states(st)["registration"] == "attention"
+    assert st.next is not None and st.next.skill == "paper"
+    stage = next(s for s in st.stages if s.id == "registration")
+    mode = registry.find_mode(SkillRef("protocol", "question"))
+    assert stage.next is not None and mode is not None
+    assert stage.next.say in mode.phrases
+
+    _question(pj, "review", 'registration = "OSF item-a"\n')
+    st = project_status(pj, registry=registry)
+    assert _states(st)["registration"] == "done"
+
+
+@pytest.mark.parametrize(
+    ("kind", "citados"),
+    [
+        ("observational", {"statistical_analysis_plan_skeleton.md", "projeto-cep.md"}),
+        ("review", {"statistical_analysis_plan_skeleton.md"}),
+        ("qualitative", {"projeto-cep.md"}),
+        ("theoretical", None),
+    ],
+)
+def test_protocolo_cobra_so_o_que_cabe_ao_tipo(
+    tmp_path: Path, kind: str, citados: set[str] | None
+) -> None:
+    pj = _init_protocol(tmp_path)
+    _question(pj, kind)
+    stage = next((s for s in project_status(pj).stages if s.id == "protocol"), None)
+    if citados is None:
+        assert stage is None
+        return
+    assert stage is not None
+    todos = {"statistical_analysis_plan_skeleton.md", "projeto-cep.md"}
+    assert {n for n in todos if n in stage.summary} == citados
+
+
+def test_json_do_status_traz_o_cartao_do_tipo(tmp_path: Path) -> None:
+    pj = _init(tmp_path)
+    _question(pj, "prediction")
+    question = status_to_dict(project_status(pj))["question"]
+    assert question["kind"] == "prediction"
+    assert question["study_card"].endswith("prediction.md")
