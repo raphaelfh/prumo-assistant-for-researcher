@@ -41,7 +41,8 @@ DEFAULTS: dict[str, Any] = {
     },
     "safe_outputs": {
         "patient_data": True,
-        "min_cell": 5,
+        "identifiable": False,
+        "min_cell": 0,
     },
     "wiki": {},
     "citation": {},
@@ -59,6 +60,16 @@ WRITING_LANGUAGES = frozenset({"pt-BR", "en-US"})
 INTERACTION_LANGUAGES = frozenset({"pt-BR", "en-US"})
 
 
+#: Limiar mais comum em publicação de dado de saúde: default de ``min_cell`` quando o dado
+#: é identificável (ADR-0055) e piso do aviso do ``doctor``.
+USUAL_MIN_CELL = 5
+
+
+def default_min_cell(identifiable: bool) -> int:
+    """Célula mínima de quem não escolheu: só o dado identificável suprime por default."""
+    return USUAL_MIN_CELL if identifiable else 0
+
+
 def load_project_config(pj_path: Path) -> dict[str, Any]:
     """Carrega ``pj_*/.claude/pj_config.toml`` mesclado com ``DEFAULTS``.
 
@@ -73,6 +84,11 @@ def load_project_config(pj_path: Path) -> dict[str, Any]:
         user_cfg = tomllib.load(f)
     merged = _deep_merge(DEFAULTS, user_cfg)
     _validate(merged, cfg_path)
+    safe_outputs = user_cfg.get("safe_outputs")
+    if not (isinstance(safe_outputs, dict) and "min_cell" in safe_outputs):
+        merged["safe_outputs"]["min_cell"] = default_min_cell(
+            merged["safe_outputs"]["identifiable"]
+        )
     return merged
 
 
@@ -110,10 +126,14 @@ def _validate(cfg: dict[str, Any], source: Path) -> None:
             f"{source}: interaction.language='{interaction_lang}' inválido; "
             f"use um de {sorted(INTERACTION_LANGUAGES)}"
         )
-    patient_data = cfg["safe_outputs"]["patient_data"]
-    if not isinstance(patient_data, bool):
+    for key in ("patient_data", "identifiable"):
+        flag = cfg["safe_outputs"][key]
+        if not isinstance(flag, bool):
+            raise ConfigError(f"{source}: safe_outputs.{key}={flag!r} inválido; use true ou false")
+    if cfg["safe_outputs"]["identifiable"] and not cfg["safe_outputs"]["patient_data"]:
         raise ConfigError(
-            f"{source}: safe_outputs.patient_data={patient_data!r} inválido; use true ou false"
+            f"{source}: safe_outputs.identifiable=true com patient_data=false se contradizem; "
+            "use patient_data = true se há dado de paciente, ou apague identifiable"
         )
     min_cell = cfg["safe_outputs"]["min_cell"]
     if isinstance(min_cell, bool) or not isinstance(min_cell, int) or min_cell < 0:

@@ -1,7 +1,7 @@
-"""Regras do projeto num bloco gerado do ``AGENTS.md`` (ADR-0046).
+"""Regras do projeto num bloco gerado do ``AGENTS.md`` (ADR-0046, ADR-0055).
 
-Idioma de interação e saídas seguras (dado de paciente, célula mínima) variam por
-projeto: o valor mora em ``.claude/pj_config.toml`` e a instrução, já com os valores,
+Idioma de interação e saídas seguras (dado de paciente, identificável ou não, célula
+mínima) variam por projeto: o valor mora em ``.claude/pj_config.toml`` e a instrução, já com os valores,
 num bloco machine-owned do ``AGENTS.md`` (ADR-0009). O ``AGENTS.md`` é o arquivo que
 Claude, Codex e Antigravity leem; ``.claude/rules/`` só o Claude lia.
 
@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from par import ConfigError
-from par.core.config import load_project_config
+from par.core.config import USUAL_MIN_CELL, load_project_config
 
 BLOCK_BEGIN = "<!-- prumo:project-rules:begin -->"
 BLOCK_END = "<!-- prumo:project-rules:end -->"
@@ -60,19 +60,27 @@ _LEGACY_CLAUDE_SHA256 = frozenset(
     }
 )
 
-#: Limiar mais comum em publicação de dado de saúde; abaixo dele o ``doctor`` avisa.
-USUAL_MIN_CELL = 5
-
 _INTERACTION_NOTE = {
     "pt-BR": "",
     "en-US": " (responda ao usuário em inglês, mesmo com estas instruções em português)",
 }
 
+_ANONYMIZED = (
+    "Dado de paciente **anonimizado** (`[safe_outputs].identifiable = false`): linha e ponto "
+    "individual podem aparecer na conversa, em tabela e em figura quando a análise pede."
+)
+_NO_IDENTIFIER = (
+    "- **Identificador nunca.** Nome, prontuário, CPF, data de nascimento, endereço e texto "
+    "livre de prontuário não vão para prosa, notas, findings, wiki, figura ou conversa. Se "
+    "achar um deles no dado, pare e avise o usuário: o dado não está anonimizado, e o projeto "
+    "precisa de `identifiable = true` na config."
+)
 _MINIMUM = (
     "- **Mínimo necessário.** Nunca copie dado linha-a-linha ou identificável (nome, "
     "prontuário, CPF, data de nascimento, endereço, texto livre de prontuário) para prosa, "
-    "notas, findings, wiki ou contexto da conversa além do que a tarefa exige. Para entender "
-    "um dataset, leia esquema e agregados, não linhas."
+    "notas, findings, wiki ou contexto da conversa além do que a tarefa exige, nem desenhe um "
+    "ponto por paciente em figura que sai do projeto. Para entender um dataset, leia esquema e "
+    "agregados, não linhas."
 )
 _OUT_OF_GIT = (
     "- **Dado fora do git.** `content/` (dado bruto e processado) e `.prumo/` (trace local de "
@@ -80,7 +88,17 @@ _OUT_OF_GIT = (
 )
 
 
-def _safe_outputs_lines(patient_data: bool, min_cell: int) -> list[str]:
+def _min_cell_line(min_cell: int) -> str:
+    faixa = "igual a 1" if min_cell == 2 else f"entre 1 e {min_cell - 1}"
+    return (
+        f"- **Célula mínima = {min_cell}.** Tabela, texto ou figura com contagem de **pacientes** "
+        f"{faixa} (e o percentual ou a diferença que a revela) é suprimido ou agregado "
+        "com a categoria vizinha. Contagem de não-pacientes (clínicos respondentes, "
+        '"1 de 33"; estudos incluídos) não entra na regra.'
+    )
+
+
+def _safe_outputs_lines(patient_data: bool, identifiable: bool, min_cell: int) -> list[str]:
     if not patient_data:
         return [
             "Este projeto declarou que não trabalha com dado de paciente "
@@ -89,31 +107,21 @@ def _safe_outputs_lines(patient_data: bool, min_cell: int) -> list[str]:
             "",
             _OUT_OF_GIT,
         ]
-    if min_cell == 0:
-        cell = (
-            "- A supressão de célula pequena está desligada por decisão do projeto "
-            "(`[safe_outputs].min_cell = 0`)."
-        )
-    else:
-        faixa = "igual a 1" if min_cell == 2 else f"entre 1 e {min_cell - 1}"
-        cell = (
-            (
-                f"- **Célula mínima = {min_cell}.** Tabela ou texto com contagem de **pacientes** "
-                f"{faixa} (e o percentual ou a diferença que a revela) é suprimido ou agregado "
-                "com a categoria vizinha. Contagem de não-pacientes (clínicos respondentes, "
-                '"1 de 33"; estudos incluídos) não entra na regra.'
-            )
-            if min_cell > 1
-            else (
-                "- **Célula mínima = 1.** Nenhuma contagem de pacientes é suprimida "
-                "(`[safe_outputs].min_cell = 1`)."
-            )
-        )
+    if not identifiable:
+        # Célula mínima aqui é exigência externa (CEP, fornecedor do dado): só com escolha.
+        cell = [_min_cell_line(min_cell)] if min_cell > 1 else []
+        return [_ANONYMIZED, "", _NO_IDENTIFIER, *cell, _OUT_OF_GIT]
     return [
-        "Referência: Five Safes / controle estatístico de divulgação (UK Data Service).",
+        "Dado de paciente **identificável** (`[safe_outputs].identifiable = true`). Referência: "
+        "Five Safes / controle estatístico de divulgação (UK Data Service).",
         "",
         _MINIMUM,
-        cell,
+        _min_cell_line(min_cell)
+        if min_cell > 1
+        else (
+            "- A supressão de célula pequena está desligada por decisão do projeto "
+            f"(`[safe_outputs].min_cell = {min_cell}`)."
+        ),
         _OUT_OF_GIT,
     ]
 
@@ -121,6 +129,7 @@ def _safe_outputs_lines(patient_data: bool, min_cell: int) -> list[str]:
 def render_project_rules(cfg: dict[str, Any]) -> str:
     """Bloco ``prumo:project-rules`` (com os delimitadores) para a config ``cfg``."""
     interaction = cfg["interaction"]["language"]
+    safe = cfg["safe_outputs"]
     lines = [
         BLOCK_BEGIN,
         "<!-- Gerado de `.claude/pj_config.toml` pelo `prumo update`. "
@@ -131,10 +140,25 @@ def render_project_rules(cfg: dict[str, Any]) -> str:
         "",
         "## Saídas seguras (dado de paciente)",
         "",
-        *_safe_outputs_lines(cfg["safe_outputs"]["patient_data"], cfg["safe_outputs"]["min_cell"]),
+        *_safe_outputs_lines(safe["patient_data"], safe["identifiable"], safe["min_cell"]),
         BLOCK_END,
     ]
     return "\n".join(lines)
+
+
+def drops_min_cell(pj_root: Path) -> bool:
+    """O ``update`` vai tirar a célula mínima que este projeto tinha?
+
+    É o projeto de antes da ADR-0055, que tinha a regra por default e não por escolha,
+    no bloco ou na rule antiga. O ``update`` avisa, para ninguém perder a proteção calado.
+    """
+    agents = pj_root / "AGENTS.md"
+    block = _BLOCK_RE.search(agents.read_text(encoding="utf-8")) if agents.is_file() else None
+    had_rule = block is not None and "**Célula mínima = " in block.group(0)
+    if not had_rule and retire_legacy_rule(pj_root, write=False) != "removed":
+        return False
+    safe = load_project_config(pj_root)["safe_outputs"]
+    return bool(safe["patient_data"] and not safe["identifiable"] and safe["min_cell"] == 0)
 
 
 def sync_project_rules(
@@ -218,13 +242,13 @@ def retire_legacy_rule(pj_root: Path, *, write: bool = True) -> Literal["removed
 
 
 def low_min_cell_warning(cfg: dict[str, Any]) -> str | None:
-    """Aviso ``[celula_minima_baixa]``: dado de paciente com limiar abaixo do usual."""
+    """Aviso ``[celula_minima_baixa]``: dado identificável com limiar abaixo do usual."""
     safe = cfg["safe_outputs"]
-    if not safe["patient_data"] or safe["min_cell"] >= USUAL_MIN_CELL:
+    if not safe["identifiable"] or safe["min_cell"] >= USUAL_MIN_CELL:
         return None
     return (
-        f"[celula_minima_baixa] `[safe_outputs].min_cell = {safe['min_cell']}` com dado de "
-        f"paciente: {USUAL_MIN_CELL} é o limiar mais comum em publicação de dado de saúde. Se "
+        f"[celula_minima_baixa] `[safe_outputs].min_cell = {safe['min_cell']}` com dado "
+        f"identificável: {USUAL_MIN_CELL} é o limiar mais comum em publicação de dado de saúde. Se "
         f"não foi de propósito, ponha `min_cell = {USUAL_MIN_CELL}` em `.claude/pj_config.toml` "
         "e rode `prumo update`."
     )

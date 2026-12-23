@@ -12,9 +12,15 @@ language = "pt-BR"
 # público, estudo teórico. Com false, só vale a regra de dado fora do git.
 patient_data = true
 
-# Contagem de pacientes de 1 a (min_cell - 1) é suprimida ou agregada.
-# 0 desliga a supressão. Comuns: 5 (default), 10, 11.
-min_cell = 5
+# O dado identifica o paciente (nome, prontuário, CPF, texto livre, DICOM com cabeçalho)?
+# true = nada de linha ou ponto individual fora do projeto, e célula mínima 5.
+# false = dado anonimizado: essas restrições não se aplicam.
+identifiable = false
+
+# Contagem de pacientes de 1 a (min_cell - 1) é suprimida ou agregada; 0 desliga.
+# Sem a chave: 5 com dado identificável, 0 com anonimizado. Ligue também no anonimizado
+# se o CEP ou quem cedeu o dado exigir. Comuns: 5, 10, 11.
+# min_cell = 5
 
 # Depois de mudar [interaction] ou [safe_outputs], rode `prumo update`: ele
 # reescreve o bloco de regras do AGENTS.md, que é o que o agente lê.

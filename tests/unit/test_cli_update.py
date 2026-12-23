@@ -181,8 +181,9 @@ def test_update_troca_rule_antiga_pelo_bloco_do_agents(
     out = json.loads(res.output)
     assert (out["project_rules"], out["legacy_rule"]) == ("inserted", "removed")
     assert not (pj / _RULE_ANTIGA).exists()
+    assert out["min_cell_dropped"] is True
     agents = (pj / "AGENTS.md").read_text(encoding="utf-8")
-    assert "Célula mínima = 5" in agents and agents.count("Idioma de **interação**") == 1
+    assert "**anonimizado**" in agents and agents.count("Idioma de **interação**") == 1
 
     de_novo = json.loads(runner.invoke(app, ["update", str(pj), "--json"]).output)
     assert (de_novo["project_rules"], de_novo["legacy_rule"]) == (None, None)
@@ -214,7 +215,7 @@ def test_update_so_tira_a_rule_com_o_claude_importando_o_agents(
     assert (out["claude_import"], out["legacy_rule"]) == ("inserted", "removed")
     claude = (pj / "CLAUDE.md").read_text(encoding="utf-8")
     assert claude == "@AGENTS.md\n\n# Guia do projeto\n"
-    assert "Célula mínima = 5" in (pj / "AGENTS.md").read_text(encoding="utf-8")
+    assert "Saídas seguras" in (pj / "AGENTS.md").read_text(encoding="utf-8")
 
 
 def test_update_preserva_rule_editada_e_avisa(tmp_path: Path) -> None:
@@ -240,6 +241,26 @@ def test_update_leva_a_config_editada_para_o_bloco(tmp_path: Path) -> None:
 
     assert out["project_rules"] == "updated"
     assert "Célula mínima = 10" in (pj / "AGENTS.md").read_text(encoding="utf-8")
+
+
+def test_update_avisa_quando_a_celula_minima_sai_pelo_default_novo(tmp_path: Path) -> None:
+    """Projeto que tinha a regra por default não a perde calado (ADR-0055)."""
+    from par.core.config import set_config_values
+    from par.core.project_rules import sync_project_rules
+
+    pj = tmp_path / "pj_antigo"
+    _init(pj)
+    config = (pj / ".claude" / "pj_config.toml").read_text(encoding="utf-8")
+    set_config_values(pj, {("safe_outputs", "min_cell"): 5})
+    sync_project_rules(pj)  # o bloco de antes: célula mínima 5
+    (pj / ".claude" / "pj_config.toml").write_text(config, encoding="utf-8")
+
+    res = runner.invoke(app, ["update", str(pj)])
+
+    assert res.exit_code == 0, res.output
+    saida = " ".join(res.output.split())
+    assert "ATENÇÃO" in saida and "identifiable = true" in saida
+    assert "ATENÇÃO" not in runner.invoke(app, ["update", str(pj)]).output
 
 
 # --- A11: cópias antigas do PAR no pj vão para .prumo/legacy-copies/ ---------

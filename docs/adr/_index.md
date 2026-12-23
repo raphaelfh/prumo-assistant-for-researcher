@@ -61,4 +61,5 @@ Formato [MADR 4.0](https://adr.github.io/madr/) minimal: Contexto / Decisão / C
 - [[adr/adr-0051-wsl2-como-superficie]] — WSL2 como superfície, com o Zotero no Windows · proposto
 - [[adr/adr-0052-feedback-e-submissions]] — `feedback/` e `submissions/` no escopo · aceito
 - [[adr/adr-0053-repo-publico-gerado]] — Repositório público gerado como fatia do privado · proposto
+- [[adr/adr-0055-dado-identificavel-por-escolha]] — Restrição de exposição só com dado identificável, por escolha do projeto · proposto
 <!-- prumo:adr-index:end -->

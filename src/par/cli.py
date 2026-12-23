@@ -46,8 +46,8 @@ from par.core.bib_filter import bib_filter_issues, install_bib_filter
 from par.core.cli_io import read_stdin_json
 from par.core.cli_op import cli_run
 from par.core.config import (
-    DEFAULTS,
     INTERACTION_LANGUAGES,
+    default_min_cell,
     load_project_config,
     set_config_values,
 )
@@ -58,6 +58,7 @@ from par.core.packaging import packaging_issues
 from par.core.paths import antigravity_note, find_resource, resolve_resource
 from par.core.project_rules import (
     LEGACY_RULE_RELPATH,
+    drops_min_cell,
     low_min_cell_warning,
     retire_legacy_rule,
     sync_claude_import,
@@ -382,12 +383,23 @@ def _wizard(console: Console, default_target: str | None = None) -> WizardAnswer
     if mode != MODE_MERGE:
         lang = typer.prompt("Idioma da conversa com o agente [pt-BR/en-US]", default="pt-BR")
         patient_data = typer.confirm("O projeto usa dado de paciente?", default=True)
+        identifiable = patient_data and typer.confirm(
+            "O dado identifica o paciente (nome, prontuário, CPF, texto livre, DICOM com "
+            "cabeçalho)?",
+            default=False,
+        )
         min_cell = (
-            typer.prompt("Célula mínima para contagem de pacientes (0 desliga)", default=5)
+            typer.prompt(
+                "Célula mínima para contagem de pacientes (0 desliga; veja se o CEP ou quem "
+                "cedeu o dado exige)",
+                default=default_min_cell(identifiable),
+            )
             if patient_data
             else None
         )
-        options = _project_options(lang, patient_data=patient_data, min_cell=min_cell)
+        options = _project_options(
+            lang, patient_data=patient_data, identifiable=identifiable, min_cell=min_cell
+        )
 
     # 3. git init (apenas se MODE_NEW)
     init_git = False
@@ -405,7 +417,11 @@ def _wizard(console: Console, default_target: str | None = None) -> WizardAnswer
 
 
 def _project_options(
-    lang: str | None, *, patient_data: bool, min_cell: int | None = None
+    lang: str | None,
+    *,
+    patient_data: bool,
+    identifiable: bool = False,
+    min_cell: int | None = None,
 ) -> dict[tuple[str, str], str | bool | int]:
     """Só o que difere do default vira chave gravada: o caminho feliz não toca a config.
 
@@ -417,13 +433,20 @@ def _project_options(
             f"idioma '{lang}' inválido; use um de {sorted(INTERACTION_LANGUAGES)}.",
             param_hint="--lang",
         )
+    if identifiable and not patient_data:
+        raise typer.BadParameter(
+            "--identifiable e --no-patient-data se contradizem; use só um.",
+            param_hint="--identifiable",
+        )
     options: dict[tuple[str, str], str | bool | int] = {}
     if lang == "en-US":
         options[("interaction", "language")] = "en-US"
         options[("paper_extract", "language")] = "en"
     if not patient_data:
         options[("safe_outputs", "patient_data")] = False
-    if min_cell is not None and min_cell != DEFAULTS["safe_outputs"]["min_cell"]:
+    if identifiable:
+        options[("safe_outputs", "identifiable")] = True
+    if min_cell is not None and min_cell != default_min_cell(identifiable):
         options[("safe_outputs", "min_cell")] = min_cell
     return options
 
@@ -503,7 +526,14 @@ def init_command(
         bool,
         typer.Option(
             "--no-patient-data",
-            help="Projeto sem dado de paciente (revisão, dado público): dispensa a célula mínima.",
+            help="Projeto sem dado de paciente (revisão de literatura, dado público).",
+        ),
+    ] = False,
+    identifiable: Annotated[
+        bool,
+        typer.Option(
+            "--identifiable",
+            help="O dado identifica o paciente: liga a célula mínima 5 e proíbe expor linhas.",
         ),
     ] = False,
 ) -> None:
@@ -543,7 +573,9 @@ def init_command(
             console.error("Informe o nome do projeto ou rode em terminal interativo (TTY).")
             raise typer.Exit(code=2)
         target, _ = _validate_project_name(project)
-        options = _project_options(lang, patient_data=not no_patient_data)
+        options = _project_options(
+            lang, patient_data=not no_patient_data, identifiable=identifiable
+        )
         init_git_flag = init_git
         # Sem wizard, ninguém escolhe slug — o template já nasce com
         # `docs/studies/principal/` (default da decisão de layout por escopo).
@@ -779,7 +811,7 @@ def doctor_command(
         )
     # Vínculo gravado conferido pelo pull export (emenda da ADR-0044). Zotero fechado
     # já aparece na linha de dependências; "ok" não precisa de frase.
-    # Célula mínima abaixo do usual com dado de paciente (ADR-0046): escolha do projeto,
+    # Célula mínima abaixo do usual com dado identificável (ADR-0055): escolha do projeto,
     # então aviso. Config inválida já virou issue em `standard_issues`.
     with contextlib.suppress(ConfigError):
         if aviso_celula := low_min_cell_warning(load_project_config(target)):
@@ -887,6 +919,7 @@ def update_command(
         # depois de o AGENTS.md ausente ter voltado do template. A rule só sai com o
         # bloco escrito e o CLAUDE.md importando o AGENTS.md: sem isso o Claude Code
         # ficaria sem a regra de dado de paciente.
+        min_cell_dropped = drops_min_cell(pj_root)
         project_rules = sync_project_rules(pj_root, write=not dry_run)
         claude_import = sync_claude_import(pj_root, write=not dry_run)
         legacy_rule = retire_legacy_rule(pj_root, write=not dry_run)
@@ -905,6 +938,7 @@ def update_command(
                 backup=backup,
                 project_rules=project_rules,
                 legacy_rule=legacy_rule,
+                min_cell_dropped=min_cell_dropped,
                 claude_import=claude_import,
                 notebook_indexes=notebook_indexes,
                 bib_filter=bib_filter,
@@ -922,6 +956,7 @@ def update_command(
                 "legacy_backup": backup,
                 "project_rules": project_rules,
                 "legacy_rule": legacy_rule,
+                "min_cell_dropped": min_cell_dropped,
                 "claude_import": claude_import,
                 "notebook_indexes": notebook_indexes,
                 "bib_filter": bib_filter,
@@ -966,6 +1001,7 @@ def _update_summary(
     backup: str | None = None,
     project_rules: str | None = None,
     legacy_rule: str | None = None,
+    min_cell_dropped: bool = False,
     claude_import: str | None = None,
     notebook_indexes: Sequence[str] = (),
     bib_filter: Sequence[str] = (),
@@ -976,6 +1012,13 @@ def _update_summary(
             "Regras do projeto (idioma, saídas seguras) "
             + ("a regravar" if dry_run else "regravadas")
             + " no AGENTS.md a partir do pj_config.toml. "
+        )
+    if min_cell_dropped:
+        regras += (
+            f"ATENÇÃO: a célula mínima {'sai' if dry_run else 'saiu'} do AGENTS.md, porque o "
+            "padrão agora é dado anonimizado (ADR-0055). Se o dado identifica o paciente, ponha "
+            "`identifiable = true` em [safe_outputs] no .claude/pj_config.toml; se o CEP ou quem "
+            "cedeu o dado exige limiar, ponha `min_cell = 5`. Depois rode `prumo update`. "
         )
     if claude_import:
         regras += (

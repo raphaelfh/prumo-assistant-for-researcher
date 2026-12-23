@@ -99,10 +99,12 @@ nada (o PAR acha o uv em `~/.local/bin`). A primeira vez baixa cerca de 60 MB, u
 
 ## Trilha guiada (um comando por vez, com consentimento)
 
-1. **Projeto:** antes de criar, pergunte duas coisas: em que idioma a pessoa quer conversar
-   (português ou inglês) e se o estudo usa dado de paciente. Depois rode `prumo init pj_<nome>`
+1. **Projeto:** antes de criar, pergunte: em que idioma a pessoa quer conversar (português ou
+   inglês), se o estudo usa dado de paciente e, se usa, se o dado identifica alguém (nome,
+   prontuário, CPF, texto livre, DICOM com cabeçalho) ou já está anonimizado. Depois rode `prumo init pj_<nome>`
    na pasta que ela indicar, com `--lang en-US` se escolheu inglês e `--no-patient-data` se não
-   há dado de paciente (revisão de literatura, dado público, estudo teórico). O projeto já sai
+   há dado de paciente (revisão de literatura, dado público, estudo teórico) ou `--identifiable`
+   se o dado identifica alguém. O projeto já sai
    com a atualização automática do PAR ligada. Para mudar depois: editar `[interaction]` ou
    `[safe_outputs]` em `.claude/pj_config.toml` e rodar `prumo update`.
 2. **Sessão no projeto:** "Abra uma sessão nova com a pasta `pj_<nome>` (app Claude: aba Code →
