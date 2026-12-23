@@ -1,14 +1,15 @@
 ---
 name: protocol
-description: "Protocolo do estudo em qualquer desenho de pesquisa em saúde: fechar e versionar a pergunta do estudo (PICOT, PECO, PCC e outros frameworks, opcionais), gerar o plano de análise e o projeto para CEP/CEUA."
+description: "Protocolo do estudo em qualquer desenho de pesquisa em saúde: achar lacunas e avaliar a pergunta pelo FINER, fechar e versionar a pergunta do estudo (PICOT, PECO, PCC e outros frameworks, opcionais), gerar o plano de análise e o projeto para CEP/CEUA."
 when_to_use: |
-  Modos: cep, picot, question, sap. Frases típicas:
+  Modos: cep, gaps, picot, question, sap. Frases típicas:
   - cep: "gera o projeto CEP"; "preciso submeter pra Plataforma Brasil"
+  - gaps: "quais lacunas existem sobre X"; "quais as tendências de pesquisa em X"; "avalia minha pergunta pelo FINER"; "essa pergunta já foi respondida?"
   - picot: "fecha a PICOT"; "a PICOT mudou"
   - question: "fecha a pergunta do estudo"; "formaliza a pergunta de pesquisa"; "qual o desenho do meu estudo"; "a pergunta do estudo mudou"; "registra o número do registro do estudo"
   - sap: "gera o plano de análise estatística"; "justifica o tamanho amostral"; "planeja as análises de sensibilidade"
-argument-hint: "[cep|picot|question|sap] [argumentos do modo]"
-allowed-tools: Read Write Edit Glob Grep Bash(prumo write *) Bash(cat *) Bash(prumo protocol *) Bash(prumo --version)
+argument-hint: "[cep|gaps|picot|question|sap] [argumentos do modo]"
+allowed-tools: Read Write Edit Glob Grep Bash(prumo write *) Bash(cat *) WebSearch WebFetch Bash(qmd *) Bash(prumo wiki *) Bash(prumo paper find *) Bash(prumo status *) Bash(prumo protocol *) Bash(prumo --version)
 prumo:
   version: 2.0.0
   agent_compat: [claude-code]
@@ -37,6 +38,10 @@ Escolha o modo antes de agir:
 |---|---|
 | "gera o projeto CEP" | `cep` |
 | "preciso submeter pra Plataforma Brasil" | `cep` |
+| "quais lacunas existem sobre X" | `gaps` |
+| "quais as tendências de pesquisa em X" | `gaps` |
+| "avalia minha pergunta pelo FINER" | `gaps` |
+| "essa pergunta já foi respondida?" | `gaps` |
 | "fecha a PICOT" | `picot` |
 | "a PICOT mudou" | `picot` |
 | "fecha a pergunta do estudo" | `question` |

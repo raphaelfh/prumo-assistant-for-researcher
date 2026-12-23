@@ -4,7 +4,7 @@ description: "Fecha, propaga e versiona a pergunta do estudo em qualquer desenho
 argument-hint: "[init | formalize | propagate | diff]"
 allowed-tools: Read Write Edit Glob Grep Bash(cat *) Bash(prumo protocol *)
 prumo:
-  version: 2.1.0
+  version: 2.2.0
   schema: QuestionSpec/v1
   determinism: hybrid
   agent_compat: [claude-code]
@@ -151,7 +151,10 @@ Em `clinical` com PICOT, PICO ou PICOS, `comparison` é obrigatório. Em `predic
 Pré-condição: nenhum `question.toml` nem `picot.toml`, `protocol.md` vazio ou só template.
 
 1. **Contexto.** Invoque `/par:wiki query` (ou leia `docs/_index.md` e `_log.md`) para saber
-   o tema. Sugira a partir do wiki sempre que puder.
+   o tema. Sugira a partir do wiki sempre que puder. Se houver nota de lacunas
+   (`docs/studies/<slug>/notes/lacunas-*.md`), parta da pergunta escolhida nela. Se não houver e a
+   pergunta ainda estiver aberta, ofereça uma vez [`gaps`](gaps.md) (lacunas, tendências e FINER);
+   se ela já sabe a pergunta, siga sem insistir.
 2. **Tipo, em linguagem natural.** Pergunte "o que você vai fazer?" e proponha o `type` (e o
    `design`, como "coorte retrospectiva" ou "revisão de escopo") pela resposta, usando a tabela
    de tipos e a de tipos que se confundem. A pesquisadora confirma; não despeje a lista de 13 tipos.
