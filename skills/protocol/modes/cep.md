@@ -4,7 +4,7 @@ description: "Rascunha projeto pra CEP/CONEP via Plataforma Brasil, ou pra CEUA 
 argument-hint: "[--section NAME] [--into PATH | --out PATH] [--template PATH]"
 allowed-tools: Read Write Edit Glob Grep Bash(prumo write *) Bash(cat *)
 prumo:
-  version: 1.1.0
+  version: 1.2.0
   schema: WriteOutput/v1
   determinism: agentic
   agent_compat: [claude-code]
@@ -113,6 +113,8 @@ Mesmo fluxo do `write manuscript`, com `--kind projeto-cep`:
 
 1. **Carregar inputs** — `prumo write prep --kind projeto-cep --json > /tmp/compose_prep.json`.
    Pergunta do estudo + `protocol.md` obrigatórios (aborta se faltarem).
+   Se `study_card` não for nulo, leia o cartão do tipo: *Protocolo* e *Plano de análise* dizem o que
+   Participantes e Métodos precisam conter neste desenho.
 2. Resolver template `projeto-cep.md` (leia `template_path` do JSON) e ler as guias de `guides` e os arquivos pertinentes do índice `knowledge`, como no passo 2 do `write manuscript`.
 3. Gerar prose por section.
 4. Validar citação strict.

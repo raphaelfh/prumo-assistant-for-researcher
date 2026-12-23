@@ -17,7 +17,7 @@ prumo:
 # par: por onde começar
 
 <!-- prumo:runtime:begin -->
-**PAR 0.72.10** · raiz do plugin: `${CLAUDE_PLUGIN_ROOT}` (se ali aparecer a variável `CLAUDE_PLUGIN_ROOT` em vez de um caminho, você está no Antigravity ou no Codex: a raiz é a pasta que contém o `skills/` ou o `agents/` deste arquivo)
+**PAR 0.72.11** · raiz do plugin: `${CLAUDE_PLUGIN_ROOT}` (se ali aparecer a variável `CLAUDE_PLUGIN_ROOT` em vez de um caminho, você está no Antigravity ou no Codex: a raiz é a pasta que contém o `skills/` ou o `agents/` deste arquivo)
 - CLI: `prumo`. Se `prumo` não existir nesta sessão (fora do Claude, ou hooks bloqueados pela organização), use `sh "${CLAUDE_PLUGIN_ROOT}/shims/prumo"` com a raiz acima: funciona igual, mas cada comando pode pedir permissão. No Antigravity e no Codex esse é o caminho normal: cada comando abre um shell novo, então escreva sempre a raiz por extenso, sem avisar nada sobre hooks. Onde o texto disser `prumo <args>`, rode `sh "<raiz>/shims/prumo" <args>`.
 - Tools MCP do PAR (servidor `prumo`): `mcp__plugin_par_prumo__*` no Claude, `mcp__prumo__*` no Codex; no Antigravity o prefixo é o nome da pasta do plugin, `<pasta>_prumo` (`par_prumo` na pasta `par`; o `prumo doctor` diz qual).
 - Invocação: o texto escreve `/par:<skill>` (Claude); no Codex e no app ChatGPT é `$par:<skill>`, no Antigravity `/<skill>`.
@@ -70,7 +70,10 @@ Você é a porta de entrada E o instalador guiado. Primeiro descubra o estado:
    estiverem no seu inventário, diga: "As ferramentas do PAR não subiram nesta sessão (a 1ª preparação pode ter
    demorado). Abra uma sessão nova." Siga pelo CLI enquanto isso.
 4. **Diagnóstico.** Rode `prumo doctor --json`.
-   - Dentro de um `pj_*` → rode `prumo status --json`. Com `next` preenchido, ofereça em 1 linha
+   - Dentro de um `pj_*` → rode `prumo status --json`. Diga em 1 linha o tipo de estudo
+     (`question.kind`) e, se `question.study_card` existir, leia o cartão: a orientação que você der
+     segue o *Fluxo* dele. Sem tipo (`question.closed` falso), diga que o PAR ainda não sabe que
+     estudo é e que por isso o fluxo sai genérico: o primeiro passo é `/par:protocol question`. Com `next` preenchido, ofereça em 1 linha
      a frase `next.say` (invocação `next.invocation`) e o motivo `next.why`. Sem `next`, ou se a
      pessoa quiser outra coisa, pergunte o que ela quer fazer e roteie (bibliografia → `paper`;
      wiki e estudo → `wiki`; pergunta do estudo (PICOT, PECO, PCC…), plano de análise e CEP/CEUA → `protocol`; escrita → `write`;
@@ -99,9 +102,13 @@ nada (o PAR acha o uv em `~/.local/bin`). A primeira vez baixa cerca de 60 MB, u
 
 ## Trilha guiada (um comando por vez, com consentimento)
 
-1. **Projeto:** antes de criar, pergunte: em que idioma a pessoa quer conversar (português ou
-   inglês), se o estudo usa dado de paciente e, se usa, se o dado identifica alguém (nome,
-   prontuário, CPF, texto livre, DICOM com cabeçalho) ou já está anonimizado. Depois rode `prumo init pj_<nome>`
+1. **Projeto:** antes de criar, pergunte: que estudo ela vai fazer (um ensaio, um
+   estudo observacional, um modelo de predição, uma revisão, outro), em que idioma quer conversar
+   (português ou inglês), se o estudo usa dado de paciente e, se usa, se o dado identifica alguém
+   (nome, prontuário, CPF, texto livre, DICOM com cabeçalho) ou já está anonimizado.
+   O tipo orienta o passo 2: a primeira coisa no projeto novo é fechá-lo em `/par:protocol question`, que grava o tipo e adapta
+   protocolo, plano de análise, escrita e revisão. Revisão não precisa do módulo de código; predição
+   usa `--with code,ml`. Depois rode `prumo init pj_<nome>`
    na pasta que ela indicar, com `--lang en-US` se escolheu inglês e `--no-patient-data` se não
    há dado de paciente (revisão de literatura, dado público, estudo teórico) ou `--identifiable`
    se o dado identifica alguém. O projeto já sai
@@ -160,7 +167,7 @@ pertinente:
 - `/par:protocol cep` — "gera o projeto CEP" — Rascunha projeto pra CEP/CONEP via Plataforma Brasil, ou pra CEUA em pesquisa com animais (não prevê o parecer), a partir da pergunta do estudo, protocol.md e acervo — estrutura formal (Resumo, Pergunta, Justificativa, Hipótese ou Objetivo, Participantes, Métodos, Riscos, TCLE, Cronograma, Orçamento, Conformidade). Diz quando o CEP é dispensável. Citação strict. Linguagem acessível no Resumo.
 - `/par:protocol picot` — "fecha a PICOT" — Apelido de `question` (ADR-0041): a PICOT agora é um dos frameworks opcionais da pergunta do estudo. Leia modes/question.md e siga-o.
 - `/par:protocol question` — "fecha a pergunta do estudo" — Fecha, propaga e versiona a pergunta do estudo em qualquer desenho de pesquisa em saúde (clínico, experimental, observacional, predição, revisão, qualitativo, métodos mistos, econômico, computacional, teórico, metodológico, relato de caso). PICOT, PECO, PCC, PICo, SPIDER e outros entram como estrutura opcional. Grava .claude/question.toml (QuestionSpec/v1), blocos em protocol.md e project_guide.md e ADR append-only quando muda.
-- `/par:protocol sap` — "gera o plano de análise estatística" — Gera Plano de Análise Estatística (PAE) — outcome operacional, sample size justification, métricas primárias/secundárias, sensitivity analyses, splits + anti-leakage. Usa o desfecho e as métricas da pergunta do estudo e protocol.md. Rascunho que referencia TRIPOD+AI/SPIRIT-AI, TRIPOD-LLM quando o pipeline usa LLM e CONSORT 2025/DECIDE-AI conforme o desenho; conformidade final é do estatístico.
+- `/par:protocol sap` — "gera o plano de análise estatística" — Gera Plano de Análise Estatística (PAE) — outcome operacional, sample size justification, métricas primárias/secundárias, sensitivity analyses. As seções seguem o tipo de estudo (ensaio, observacional, predição, revisão...). Usa o desfecho e as métricas da pergunta do estudo e protocol.md. Rascunho que referencia TRIPOD+AI/SPIRIT-AI, TRIPOD-LLM quando o pipeline usa LLM e CONSORT 2025/DECIDE-AI conforme o desenho; conformidade final é do estatístico.
 - `/par:review critique` — "revisa este draft" — Simula revisão crítica de draft acadêmico (paper, capítulo, grant, proposta) produzindo feedback estruturado por seção com forças, fraquezas, claims sem evidência e sugestões acionáveis. Aplica mental model adequado (TRIPOD+AI / TRIPOD-LLM / DECIDE-AI / CLAIM / CONSORT 2025 / PRISMA / STROBE).
 - `/par:review reconcile` — "reconcilia os eventos ambíguos da revisão" — Reconcilia eventos ambíguos do round-trip de revisão (unanchored/ambiguous/non-identity) propondo marcas CriticMarkup pendentes no worklist via prumo — o humano decide com `prumo write review apply`. NUNCA propõe/move/cunha citação (citação é decisão humana).
 - `/par:start` — Porta de entrada do par: instala o que falta e roteia para a skill e o modo certos (paper, wiki, protocol, write, review).
@@ -170,7 +177,7 @@ pertinente:
 - `/par:wiki study` — "me ensina X" — Conduz sessão Socrática de estudo em 5 steps (Recall → Anchor → Connect → Apply → Reflect) ancorada nas fontes do projeto (wiki + acervo). Sessão curta (15-25 min) com citação strict. Log estruturado em docs/studies/<slug>/notes/. No Reflect, oferece arquivar insight como finding.
 - `/par:write disclosure` — "gera a declaração de uso de IA" — Gera a declaração de uso de IA do projeto a partir da proveniência gravada nos artefatos (determinístico, pt ou en).
 - `/par:write export` — "exporta o docx para o coautor revisar" — Gera o docx do manuscrito com citações vivas do Zotero: travado para a rodada de revisão do coautor, ou final para editar no Word com o Zotero.
-- `/par:write manuscript` — "escreve um draft do meu paper" — Gera draft de paper IMRaD venue-aware a partir da pergunta do estudo, callouts _extract.md, protocol.md e project_guide.md, com citação strict do acervo ([REF FALTANTE] quando ausente).
+- `/par:write manuscript` — "escreve um draft do meu paper" — Gera draft de paper venue-aware, com a estrutura do tipo de estudo (CONSORT, STROBE, TRIPOD+AI, PRISMA...), a partir da pergunta do estudo, callouts _extract.md, protocol.md e project_guide.md, com citação strict do acervo ([REF FALTANTE] quando ausente).
 - `/par:write section` — "escreve essa seção" — Gera prose acadêmica genérica quando o usuário tem texto-base ou só uma seção isolada e não cabe em paper/CEP/statistics. Aceita --seed, --section, --template. Citação strict do acervo.
 - `/par:write style` — "aplica as convenções de escrita científica" — Aplica convenções editoriais de escrita científica em drafts Markdown/Quarto/Pandoc, em pt-BR ou inglês americano (idioma resolvido por cascata, default en-US) — citação sempre imediatamente antes do ponto final, múltiplas citações num único colchete ([@a; @b]), pontuação sem travessão/dois-pontos/ponto-e-vírgula em texto corrido, remoção de superlativo, economia lexical, coesão entre períodos. Mexe na forma, não na substância; o diff confere as citações, o sentido fica para o autor revisar.
 <!-- prumo:skills-catalog:end -->

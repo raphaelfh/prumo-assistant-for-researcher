@@ -183,6 +183,10 @@ class QuestionSpec(BaseModel):
         default=None, description="Subdesenho livre: 'coorte retrospectiva', 'revisão de escopo'."
     )
     objective: str | None = Field(default=None, description="Objetivo geral do estudo.")
+    registration: str | None = Field(
+        default=None,
+        description="Registro público: 'PROSPERO CRD...', 'ReBEC RBR-...' ou 'não se aplica: ...'.",
+    )
     created_at: str = Field(..., description="ISO date YYYY-MM-DD da primeira escrita.")
     last_updated: str = Field(..., description="ISO date YYYY-MM-DD da última escrita.")
     version: int = Field(..., ge=1, description="Bump em mudança estrutural.")

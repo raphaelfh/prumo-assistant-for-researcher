@@ -14,6 +14,7 @@ Mental model por gênero do draft; não cite a checklist no review final salvo s
 | Imaging AI | **CLAIM 2024 Update** (44 itens); **MI-CLAIM** para modelagem clínica |
 | Revisão sistemática | **PRISMA 2020** |
 | Revisão de escopo | **PRISMA-ScR** |
+| Observacional que emula um ensaio-alvo | **TARGET** (2025), além do STROBE |
 | Estudo observacional | **STROBE** (dado rotineiro: **RECORD**) |
 | Acurácia diagnóstica | **STARD 2015** (teste com IA: **STARD-AI**, 2025) |
 | Experimento com animais | **ARRIVE 2.0** |
@@ -28,6 +29,7 @@ O `type` da pergunta do estudo (`.claude/question.toml`) indica o gênero: `clin
 `review` → PRISMA ou PRISMA-ScR; `qualitative` → COREQ/SRQR; `mixed_methods` → GRAMMS;
 `economic` → CHEERS; `case_report` → CARE. `computational`, `theoretical` e
 `methodological` não têm checklist única: critique pela clareza da contribuição.
+Os erros típicos de cada desenho estão no cartão do tipo (`protocol/references/study-types/`).
 
 ## TRIPOD-LLM (Nature Medicine, jan/2025)
 

@@ -35,7 +35,7 @@ from par.domains.paper.link import read_link, select_uri
 from par.domains.paper.schemas.v1 import ZoteroLink
 from par.domains.paper.selection import selection_mismatch
 from par.domains.paper.sync import read_nota_yaml
-from par.domains.protocol.question_io import read_question
+from par.domains.protocol.question_io import read_question, study_card_path
 from par.domains.write.export import EXT_BY_FORMAT, slugify
 from par.domains.write.review import (
     EVENT_KIND_AMBIGUOUS_ANCHOR,
@@ -93,6 +93,9 @@ class PicotStatus:
     #: ``type`` e ``framework`` da pergunta fechada (resumo da etapa "Pergunta").
     kind: str | None = None
     framework: str | None = None
+    #: Registro público do estudo e cartão de fluxo do tipo (ADR-0054).
+    registration: str | None = None
+    study_card: str | None = None
 
 
 @dataclass(frozen=True)
@@ -199,7 +202,14 @@ def _picot(pj_root: Path) -> PicotStatus:
     except ValueError as exc:  # ValidationError e TOMLDecodeError são ValueError
         first = str(exc).strip().splitlines()
         return PicotStatus(closed=False, error=first[0] if first else type(exc).__name__)
-    return PicotStatus(closed=True, kind=spec.type, framework=spec.framework)
+    card = study_card_path(spec.type)
+    return PicotStatus(
+        closed=True,
+        kind=spec.type,
+        framework=spec.framework,
+        registration=spec.registration,
+        study_card=str(card) if card else None,
+    )
 
 
 def _drafts(scope: Path, not_drafts: frozenset[str]) -> tuple[str, ...]:
@@ -300,6 +310,36 @@ def _question_check(picot: PicotStatus, registry: SkillRegistry | None) -> _Chec
     return _Check("question", "Pergunta", picot.closed, summary, step)
 
 
+#: Tipos em que o registro público prévio é a regra, e onde ele costuma ser feito.
+_REGISTRIES: dict[str, str] = {
+    "clinical": "ReBEC ou ClinicalTrials.gov, antes do primeiro participante",
+    "review": "PROSPERO, ou OSF se for revisão de escopo, antes da triagem",
+}
+
+
+def _registration_check(picot: PicotStatus, registry: SkillRegistry | None) -> _Check | None:
+    """Etapa "Registro", só nos tipos que o exigem. É aviso: não bloqueia as seguintes."""
+    where = _REGISTRIES.get(picot.kind or "")
+    if where is None:
+        return None
+    step = replace(
+        _step(
+            SkillRef("protocol", "question"),
+            f"o estudo ainda não tem número de registro ({where})",
+            registry,
+        ),
+        say="registra o número do registro do estudo",
+    )
+    return _Check(
+        "registration",
+        "Registro",
+        True,
+        picot.registration or f"sem número: {where}",
+        step,
+        attention=None if picot.registration else step,
+    )
+
+
 def _library_check(library: LibraryStatus, registry: SkillRegistry | None) -> _Check:
     done = not library.placeholder and library.entries > 0
     if done:
@@ -344,20 +384,34 @@ _PROTOCOL_STEPS: tuple[tuple[str, SkillRef], ...] = (
 )
 
 
-def _protocol_check(pj_root: Path, scope: Path, registry: SkillRegistry | None) -> _Check | None:
+_PROTOCOL_LABELS = {"sap": "plano de análise", "cep": "projeto CEP"}
+
+#: Tipos em que o documento não se aplica: o esqueleto do módulo não vira pendência.
+#: Na dúvida sobre o CEP (dado secundário, simulação), a etapa continua cobrando.
+_NOT_APPLICABLE: dict[str, frozenset[str]] = {
+    "sap": frozenset({"qualitative", "theoretical", "case_report"}),
+    "cep": frozenset({"review", "theoretical"}),
+}
+
+
+def _protocol_check(
+    pj_root: Path, scope: Path, kind: str | None, registry: SkillRegistry | None
+) -> _Check | None:
     writing = pj_layout.writing_dir(scope)
     if not (writing / "protocol.md").is_file():
         return None
+    steps = [(n, ref) for n, ref in _PROTOCOL_STEPS if kind not in _NOT_APPLICABLE[ref.mode]]
+    if not steps:
+        return None
     pending = [
         (name, ref)
-        for name, ref in _PROTOCOL_STEPS
+        for name, ref in steps
         if (writing / name).is_file()
         and is_pristine(pj_root, (writing / name).relative_to(pj_root))
     ]
     names = ", ".join(name for name, _ in pending)
-    summary = (
-        f"ainda esqueleto: {names}" if pending else "plano de análise e projeto CEP preenchidos"
-    )
+    filled = " e ".join(_PROTOCOL_LABELS[ref.mode] for _, ref in steps)
+    summary = f"ainda esqueleto: {names}" if pending else f"pronto: {filled}"
     ref = pending[0][1] if pending else SkillRef("protocol", "sap")
     why = f"no escopo '{scope.name}', ainda são esqueleto: {names}"
     step = _step(ref, why, registry, scope.name)
@@ -476,13 +530,15 @@ def project_status(
         ScopeStatus(slug=s.name, drafts=_drafts(s, not_drafts), reviews=_reviews(pj_root, s.name))
         for s in scope_paths
     )
+    registration = _registration_check(picot, registry)
     checks = [
         _question_check(picot, registry),
+        *([registration] if registration else []),
         _library_check(library, registry),
         _reading_check(extracts, registry),
     ]
     for scope_path, scope_status in zip(scope_paths, scopes, strict=True):
-        protocol = _protocol_check(pj_root, scope_path, registry)
+        protocol = _protocol_check(pj_root, scope_path, picot.kind, registry)
         if protocol is not None:
             checks.append(protocol)
         checks.extend(_scope_checks(pj_root, scope_status, registry))

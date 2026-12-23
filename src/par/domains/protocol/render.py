@@ -86,6 +86,8 @@ def render_protocol_block(spec: QuestionSpec, *, hash8: str) -> str:
     ]
     if spec.objective:
         lines += [f"**Objetivo.** {spec.objective}", ""]
+    if spec.registration:
+        lines += [f"**Registro.** {spec.registration}", ""]
     if spec.framework and spec.elements:
         lines += [f"**Estrutura ({spec.framework}).**", ""]
         lines += [f"- **{element_label(spec, k)}.** {v}" for k, v in spec.elements.items()]
