@@ -7,6 +7,16 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+### Alterado
+
+- **⚠ Dado de paciente passa a ser anonimizado por padrão (ADR-0055).** Célula mínima e proibição de
+  linha ou ponto individual só valem em projeto com `[safe_outputs].identifiable = true`; nome,
+  prontuário e outros identificadores continuam proibidos em todos. Projeto que tinha a célula
+  mínima 5 só por default a perde no próximo `prumo update`, que avisa e diz como mantê-la:
+  `identifiable = true` ou `min_cell = 5` (exigência do CEP ou de quem cedeu o dado).
+- `prumo init` pergunta se o dado identifica o paciente; sem wizard, use `--identifiable`.
+- O aviso `[celula_minima_baixa]` do `prumo doctor` só aparece com dado identificável.
+
 ## [0.72.11] - 2026-12-23
 
 ### Adicionado

@@ -315,7 +315,26 @@ def test_init_traz_regras_no_agents_e_nao_cria_rule(tmp_path: Path) -> None:
     agents = (target / "AGENTS.md").read_text(encoding="utf-8")
     assert "<!-- prumo:project-rules:begin -->" in agents
     assert "Idioma de **interação**: pt-BR" in agents
-    assert "Célula mínima = 5" in agents and ".prumo/" in agents
+    assert "**anonimizado**" in agents and "Célula mínima" not in agents
+    assert ".prumo/" in agents
+
+
+def test_init_com_dado_identificavel(tmp_path: Path) -> None:
+    from par.core.config import load_project_config
+
+    target = tmp_path / "pj_exemplo"
+    result = runner.invoke(app, ["init", str(target), "--identifiable", "--json"])
+    assert result.exit_code == 0, result.output
+    safe = load_project_config(target)["safe_outputs"]
+    assert (safe["identifiable"], safe["min_cell"]) == (True, 5)
+    assert "Célula mínima = 5" in (target / "AGENTS.md").read_text(encoding="utf-8")
+
+
+def test_init_recusa_identificavel_sem_dado_de_paciente(tmp_path: Path) -> None:
+    target = tmp_path / "pj_exemplo"
+    result = runner.invoke(app, ["init", str(target), "--identifiable", "--no-patient-data"])
+    assert result.exit_code == 2
+    assert not target.exists()
 
 
 def test_init_com_lang_e_sem_dado_de_paciente(tmp_path: Path) -> None:
@@ -358,7 +377,10 @@ def test_opcoes_do_projeto_so_gravam_o_que_difere_do_default() -> None:
     """O wizard e as flags passam por aqui; o caminho feliz não toca a config (ADR-0046)."""
     from par.cli import _project_options
 
-    assert _project_options("pt-BR", patient_data=True, min_cell=5) == {}
+    assert _project_options("pt-BR", patient_data=True, min_cell=0) == {}
+    assert _project_options(None, patient_data=True, identifiable=True, min_cell=5) == {
+        ("safe_outputs", "identifiable"): True
+    }
     assert _project_options(None, patient_data=True) == {}
     assert _project_options("en-US", patient_data=True, min_cell=10) == {
         ("interaction", "language"): "en-US",

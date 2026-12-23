@@ -62,4 +62,5 @@ Formato [MADR 4.0](https://adr.github.io/madr/) minimal: Contexto / Decisão / C
 - [[adr/adr-0052-feedback-e-submissions]] — `feedback/` e `submissions/` no escopo · aceito
 - [[adr/adr-0053-repo-publico-gerado]] — Repositório público gerado como fatia do privado · proposto
 - [[adr/adr-0054-fluxo-por-tipo-de-estudo]] — O fluxo segue o tipo de estudo, por um cartão por tipo · proposto
+- [[adr/adr-0055-dado-identificavel-por-escolha]] — Restrição de exposição só com dado identificável, por escolha do projeto · proposto
 <!-- prumo:adr-index:end -->

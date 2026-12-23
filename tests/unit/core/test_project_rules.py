@@ -31,14 +31,28 @@ def _pj(tmp_path: Path, agents: str, toml: str = "") -> Path:
     return pj
 
 
-def test_bloco_default_traz_idioma_e_as_tres_instrucoes() -> None:
+def test_bloco_default_e_de_dado_anonimizado() -> None:
     out = pr.render_project_rules(_cfg())
     assert out.startswith(pr.BLOCK_BEGIN) and out.endswith(pr.BLOCK_END)
     assert "Idioma de **interação**: pt-BR" in out
     assert "en-US (`[writing].language`)" in out
-    assert "Mínimo necessário" in out
-    assert "Célula mínima = 5" in out and "entre 1 e 4" in out
-    assert "Dado fora do git" in out
+    assert "**anonimizado**" in out and "ponto individual podem aparecer" in out
+    assert "Identificador nunca" in out and "Dado fora do git" in out
+    assert "élula mínima" not in out and "élula pequena" not in out
+    assert "Mínimo necessário" not in out
+
+
+def test_bloco_de_dado_identificavel_traz_as_restricoes() -> None:
+    out = pr.render_project_rules(_cfg(safe_outputs__identifiable=True, safe_outputs__min_cell=5))
+    assert "**identificável**" in out and "Five Safes" in out
+    assert "Mínimo necessário" in out and "ponto por paciente" in out
+    assert "Célula mínima = 5" in out and "entre 1 e 4" in out and "figura" in out
+    assert "Dado fora do git" in out and "anonimizado" not in out
+
+
+def test_bloco_anonimizado_com_limiar_exigido_por_contrato() -> None:
+    out = pr.render_project_rules(_cfg(safe_outputs__min_cell=5))
+    assert "**anonimizado**" in out and "Célula mínima = 5" in out
 
 
 def test_bloco_com_limiar_do_projeto_e_idioma_ingles() -> None:
@@ -48,7 +62,7 @@ def test_bloco_com_limiar_do_projeto_e_idioma_ingles() -> None:
 
 
 def test_bloco_com_supressao_desligada() -> None:
-    out = pr.render_project_rules(_cfg(safe_outputs__min_cell=0))
+    out = pr.render_project_rules(_cfg(safe_outputs__identifiable=True, safe_outputs__min_cell=0))
     assert "Célula mínima" not in out
     assert "supressão de célula pequena está desligada" in out
     assert "Mínimo necessário" in out and "Dado fora do git" in out
@@ -69,7 +83,7 @@ def test_template_do_pj_base_traz_o_bloco_dos_defaults() -> None:
 
 
 def test_sync_atualiza_bloco_e_preserva_texto_humano(tmp_path: Path) -> None:
-    antigo = pr.render_project_rules(_cfg())
+    antigo = pr.render_project_rules(_cfg(safe_outputs__min_cell=5))
     pj = _pj(
         tmp_path,
         f"# Persona\n\nminha nota\n\n{antigo}\n\n## Como operar\n\ntexto meu\n",
@@ -143,16 +157,36 @@ def test_rule_antiga_intacta_sai_e_editada_fica(tmp_path: Path) -> None:
 
 def test_aviso_de_celula_minima_baixa() -> None:
     assert pr.low_min_cell_warning(_cfg()) is None
-    assert pr.low_min_cell_warning(_cfg(safe_outputs__min_cell=10)) is None
-    assert (
-        pr.low_min_cell_warning(_cfg(safe_outputs__min_cell=3, safe_outputs__patient_data=False))
-        is None
-    )
-    aviso = pr.low_min_cell_warning(_cfg(safe_outputs__min_cell=3))
+    assert pr.low_min_cell_warning(_cfg(safe_outputs__min_cell=3)) is None  # anonimizado
+
+    def aviso_com(min_cell: int) -> str | None:
+        return pr.low_min_cell_warning(
+            _cfg(safe_outputs__identifiable=True, safe_outputs__min_cell=min_cell)
+        )
+
+    assert aviso_com(10) is None
+    aviso = aviso_com(3)
     assert aviso is not None and "[celula_minima_baixa]" in aviso and "min_cell = 5" in aviso
-    assert "[celula_minima_baixa]" in (
-        pr.low_min_cell_warning(_cfg(safe_outputs__min_cell=0)) or ""
-    )
+    assert "[celula_minima_baixa]" in (aviso_com(0) or "")
+
+
+@pytest.mark.parametrize(
+    ("toml", "esperado"),
+    [
+        ("", True),
+        ("[safe_outputs]\nidentifiable = true\n", False),
+        ("[safe_outputs]\nmin_cell = 5\n", False),
+        ("[safe_outputs]\npatient_data = false\n", False),
+    ],
+)
+def test_drops_min_cell_so_quando_o_default_novo_tira_a_regra(
+    tmp_path: Path, toml: str, esperado: bool
+) -> None:
+    antigo = pr.render_project_rules(_cfg(safe_outputs__min_cell=5))
+    pj = _pj(tmp_path, f"# Guia\n\n{antigo}\n", toml)
+    assert pr.drops_min_cell(pj) is esperado
+    pr.sync_project_rules(pj)
+    assert pr.drops_min_cell(pj) is False  # avisa uma vez só
 
 
 def test_claude_stub_e_o_do_template() -> None:

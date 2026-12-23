@@ -408,14 +408,14 @@ def test_doctor_acusa_bloco_de_regras_desatualizado(tmp_path: Path) -> None:
 def test_doctor_avisa_celula_minima_baixa_sem_reprovar(tmp_path: Path) -> None:
     pj = _project(tmp_path)
     (pj / ".claude" / "pj_config.toml").write_text(
-        "[safe_outputs]\nmin_cell = 3\n", encoding="utf-8"
+        "[safe_outputs]\nidentifiable = true\nmin_cell = 3\n", encoding="utf-8"
     )
     out = _doctor(pj)
     assert [w for w in out["warnings"] if "[celula_minima_baixa]" in w]
     assert not [i for i in out["issues"] if "celula_minima" in i]
 
     (pj / ".claude" / "pj_config.toml").write_text(
-        "[safe_outputs]\nmin_cell = 3\npatient_data = false\n", encoding="utf-8"
+        "[safe_outputs]\nmin_cell = 3\n", encoding="utf-8"
     )
     assert not [w for w in _doctor(pj)["warnings"] if "[celula_minima_baixa]" in w]
 

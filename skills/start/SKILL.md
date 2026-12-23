@@ -102,14 +102,16 @@ nada (o PAR acha o uv em `~/.local/bin`). A primeira vez baixa cerca de 60 MB, u
 
 ## Trilha guiada (um comando por vez, com consentimento)
 
-1. **Projeto:** antes de criar, pergunte três coisas: que estudo ela vai fazer (um ensaio, um
+1. **Projeto:** antes de criar, pergunte: que estudo ela vai fazer (um ensaio, um
    estudo observacional, um modelo de predição, uma revisão, outro), em que idioma quer conversar
-   (português ou inglês) e se o estudo usa dado de paciente. O tipo orienta o passo 2: a primeira
-   coisa no projeto novo é fechá-lo em `/par:protocol question`, que grava o tipo e adapta
+   (português ou inglês), se o estudo usa dado de paciente e, se usa, se o dado identifica alguém
+   (nome, prontuário, CPF, texto livre, DICOM com cabeçalho) ou já está anonimizado.
+   O tipo orienta o passo 2: a primeira coisa no projeto novo é fechá-lo em `/par:protocol question`, que grava o tipo e adapta
    protocolo, plano de análise, escrita e revisão. Revisão não precisa do módulo de código; predição
    usa `--with code,ml`. Depois rode `prumo init pj_<nome>`
    na pasta que ela indicar, com `--lang en-US` se escolheu inglês e `--no-patient-data` se não
-   há dado de paciente (revisão de literatura, dado público, estudo teórico). O projeto já sai
+   há dado de paciente (revisão de literatura, dado público, estudo teórico) ou `--identifiable`
+   se o dado identifica alguém. O projeto já sai
    com a atualização automática do PAR ligada. Para mudar depois: editar `[interaction]` ou
    `[safe_outputs]` em `.claude/pj_config.toml` e rodar `prumo update`.
 2. **Sessão no projeto:** "Abra uma sessão nova com a pasta `pj_<nome>` (app Claude: aba Code →
