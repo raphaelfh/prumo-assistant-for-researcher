@@ -4,7 +4,7 @@ description: "Fecha, propaga e versiona a pergunta do estudo em qualquer desenho
 argument-hint: "[init | formalize | propagate | diff]"
 allowed-tools: Read Write Edit Glob Grep Bash(cat *) Bash(prumo protocol *)
 prumo:
-  version: 2.0.0
+  version: 2.1.0
   schema: QuestionSpec/v1
   determinism: hybrid
   agent_compat: [claude-code]
@@ -18,6 +18,7 @@ prumo:
     - "formaliza a pergunta de pesquisa"
     - "qual o desenho do meu estudo"
     - "a pergunta do estudo mudou"
+    - "registra o número do registro do estudo"
   legacy: [formulate-picot]
 ---
 
@@ -92,6 +93,38 @@ A saída (`init` / `formalize` / `propagate` / `diff`) define a operação. Para
 | `case_report` | relato ou série de casos | objetivo | nenhum | CARE |
 | `other` | o que não couber acima | objetivo ou hipótese | livre | — |
 
+### Tipos que se confundem
+
+O tipo sai do **alvo da pergunta**, não da origem do dado. "Tem paciente" não faz o estudo ser
+`clinical`; "é retrospectivo" não faz ser `observational`.
+
+| A pesquisadora quer | `type` |
+|---|---|
+| Decidir quem recebe a intervenção e medir o efeito | `clinical` |
+| Comparar tratamentos ou exposições que já aconteceram, ou medir frequência | `observational` |
+| Estimar o risco ou o diagnóstico de cada indivíduo (modelo, escore, teste), mesmo com coorte retrospectiva | `prediction` |
+| Testar em ensaio se **usar** o modelo melhora o cuidado | `clinical` |
+| Resumir estudos já publicados, inclusive sobre modelos | `review` |
+
+Na dúvida entre `observational` e `prediction`, pergunte: "o resultado principal é o efeito de um
+fator ou o acerto da previsão?". Projeto com `picot.toml` antigo só tinha três tipos: confirme o
+tipo antes de seguir, porque uma coorte ou um modelo pode ter sido gravado como `clinical`.
+
+### Cartão do tipo
+
+Cada tipo da lista abaixo tem um cartão com o fluxo, o que entra no protocolo, no plano de análise
+e no manuscrito, e o que **não cabe**. Leia o do tipo confirmado: ele manda no resto do trabalho.
+
+[`clinical`](../references/study-types/clinical.md) ·
+[`observational`](../references/study-types/observational.md) ·
+[`prediction`](../references/study-types/prediction.md) ·
+[`review`](../references/study-types/review.md) ·
+[`experimental`](../references/study-types/experimental.md) ·
+[`qualitative`](../references/study-types/qualitative.md) ·
+[`mixed_methods`](../references/study-types/mixed_methods.md) ·
+[`economic`](../references/study-types/economic.md) ·
+[`case_report`](../references/study-types/case_report.md)
+
 "Objetivo ou hipótese" quer dizer ao menos um dos dois; estudo descritivo usa objetivo.
 
 ## Frameworks (opcionais)
@@ -121,7 +154,7 @@ Pré-condição: nenhum `question.toml` nem `picot.toml`, `protocol.md` vazio ou
    o tema. Sugira a partir do wiki sempre que puder.
 2. **Tipo, em linguagem natural.** Pergunte "o que você vai fazer?" e proponha o `type` (e o
    `design`, como "coorte retrospectiva" ou "revisão de escopo") pela resposta, usando a tabela
-   de tipos. A pesquisadora confirma; não despeje a lista de 13 tipos.
+   de tipos e a de tipos que se confundem. A pesquisadora confirma; não despeje a lista de 13 tipos.
 3. **A pergunta em uma frase.** É o único conteúdo sempre obrigatório. Ajude a deixá-la
    respondível: quem, o quê, comparado a quê (se houver), medido como, em que prazo.
    Ex.: "Em adultos com DM2 na APS, o início de iSGLT2 está associado a menor incidência de
@@ -172,8 +205,9 @@ Pré-condição: nenhum `question.toml` nem `picot.toml`, `protocol.md` vazio ou
    cria `adr-NNNN-question-v1-versao-inicial.md`. A última linha de stdout é JSON
    `{"propagate": ..., "adr_path": ...}`. Erro de validação traz o campo que falta: corrija
    com a pesquisadora e rode de novo.
-8. **Reportar**: arquivos criados e blocos atualizados. Se o tipo tem guideline de relato,
-   diga qual vale para o manuscrito (coluna da tabela de tipos).
+8. **Reportar**: arquivos criados e blocos atualizados. Depois, pelo cartão do tipo, diga em até
+   cinco linhas o fluxo deste estudo: a guideline de relato, os próximos passos na ordem e o que
+   não se aplica a ele.
 
 ## Operação 2: `formalize` — extrair de prosa existente
 
@@ -191,6 +225,15 @@ Pré-condição: sem pergunta canônica, mas `protocol.md` ou `project_guide.md`
 
 3. Confirme ou edite campo a campo com a pesquisadora.
 4. Siga os passos 6 a 8 do `init`.
+
+## Registro público do estudo
+
+`clinical` e `review` pedem registro prévio, e o `prumo status` avisa enquanto ele faltar. Quando a
+pesquisadora tiver o número, grave-o em `registration` na tabela `[question]` de
+`.claude/question.toml` (ex.: `registration = "PROSPERO <número>"`) e rode `prumo protocol propagate`. Não muda a versão nem
+gera ADR. Se o registro não couber, grave o motivo (`"não se aplica: ..."`). Projeto só com
+`picot.toml`: feche antes a pergunta no formato novo. Nunca invente o número nem diga que registrou:
+quem registra é ela.
 
 ## Operações 3 e 4: `propagate` e `diff`
 

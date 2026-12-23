@@ -6,44 +6,48 @@ bibliography: ../../../references/_references.bib
 
 # Plano de análise estatística (PAE)
 
-<!-- 2-3 frases sobre escopo do plano (qual estudo, hipótese central). -->
+<!-- 2-3 frases sobre escopo do plano (qual estudo, tipo e desenho, hipótese ou objetivo).
+     As seções abaixo são o núcleo comum. O cartão do tipo de estudo (study_card) diz quais
+     acrescentar, renomear ou apagar. -->
 
-## Definição operacional do outcome
+## Definição operacional do desfecho
 
 <!-- Desfecho da pergunta do estudo (question.elements.outcome) formalizado:
-     - Variável dependente: tipo (binária / contínua / time-to-event)
+     - Variável dependente: tipo (binária / contínua / tempo até evento)
      - Definição operacional
      - Janela de mensuração
-     - Critérios de exclusão por outcome ausente -->
+     - Critérios de exclusão por desfecho ausente -->
 
-## Sample size justification
+## Medida principal
 
-<!-- Cálculo formal:
-     - Métrica primária + threshold (question.hypothesis.metrics)
-     - Effect size esperado
-     - Power (geralmente 0.8)
-     - Alpha (geralmente 0.05)
-     - Cite ≥1 paper metodológico sustentando o cálculo. -->
+<!-- Conforme o tipo: estimando (ensaio), medida de associação ou frequência (observacional),
+     desempenho (predição), medida de efeito combinada (revisão). Com IC 95%. -->
 
-## Métricas primárias e secundárias
+## Tamanho amostral
 
-<!-- Lista detalhada:
-     - Primária: ... (com IC 95% via bootstrap)
-     - Secundárias: ECE, Brier, calibração por subgrupo -->
+<!-- Conforme o cartão: poder, precisão ou critérios para modelo de predição.
+     Efeito esperado, alfa e poder quando couber. Cite >=1 paper metodológico. -->
 
-## Análises de sensibilidade
+## Análise principal
 
-<!-- - Sensitivity to MNAR mechanism
-     - Subgroup analysis
-     - Influence diagnostics -->
+<!-- Modelo e ajuste, como o cartão pede. -->
 
-## Splits e anti-leakage
+## Análises secundárias e subgrupos
 
-<!-- protocol.md § Splits:
-     - Estratégia (GroupKFold/temporal/...)
-     - Seeds reportadas
-     - Validação externa cross-cohort -->
+<!-- Só o pré-especificado; o resto é exploratório e se declara assim. -->
+
+## Dados faltantes e análises de sensibilidade
+
+<!-- Suposição da análise principal e o que a testaria. -->
+
+## Seções próprias do tipo de estudo
+
+<!-- Troque este título pelas seções do cartão, ou apague. Ex.:
+     - ensaio: randomização, análises interinas, multiplicidade
+     - observacional: confundimento e DAG
+     - predição: validação, prevenção de vazamento, calibração, utilidade clínica
+     - revisão: heterogeneidade, viés de publicação, certeza da evidência -->
 
 ## Software e reprodutibilidade
 
-<!-- Bibliotecas + versões; código liberado em <repo>; seeds reportadas. -->
+<!-- Bibliotecas + versões; código liberado em <repo>; seeds reportadas quando houver sorteio. -->

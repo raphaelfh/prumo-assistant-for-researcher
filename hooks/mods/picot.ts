@@ -22,6 +22,8 @@ export function questionSection(file: QuestionFile | null): string | null {
     `Este projeto PAR tem a pergunta do estudo fechada em \`${path}\` (schema \`${schema}\`).`,
     'Use-a como referência ao escrever, revisar ou planejar análises: tipo e desenho do estudo, a pergunta,',
     'o framework opcional (PICOT, PECO, PCC, PICo, SPIDER...) com seus elementos, e o objetivo ou a hipótese formal.',
+    'O fluxo muda com o tipo: antes de planejar, analisar, escrever ou revisar, leia o cartão do tipo',
+    '(`question.study_card` em `prumo status --json`; `study_card` em `prumo write prep --json`).',
     'Não edite o arquivo diretamente: mudanças passam por `/par:protocol question`, que versiona e grava ADR.',
     '',
     '```toml',

@@ -7,6 +7,28 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+## [0.72.11] - 2026-12-23
+
+### Adicionado
+
+- **O fluxo segue o tipo de estudo.** Ensaio clínico, observacional, predição, revisão,
+  experimental, qualitativo, métodos mistos, avaliação econômica e relato de caso têm cada um um
+  cartão com os passos, o que entra no protocolo, no plano de análise e no manuscrito, os erros que
+  a revisão procura e o que não cabe naquele desenho. `protocol`, `write`, `review` e `start` leem o
+  cartão do tipo gravado em `.claude/question.toml` (ADR-0054).
+- **`protocol question` separa os tipos que se confundem:** modelo feito em coorte retrospectiva é
+  predição, não observacional; comparar tratamentos que já aconteceram é observacional, não clínico.
+- **Etapa Registro no painel e no `prumo status`**, só em estudo clínico e revisão. Avisa, sem
+  bloquear, até o número entrar em `registration` na pergunta do estudo.
+
+### Alterado
+
+- **O plano de análise e o manuscrito deixam de pedir splits, treino e calibração** fora de estudo
+  de predição.
+- **O `prumo status` não cobra mais** projeto CEP de revisão e estudo teórico, nem plano estatístico
+  de estudo qualitativo, teórico e relato de caso.
+- **A crítica aceita ARRIVE, COREQ, SRQR, GRAMMS, CHEERS e CARE** como diretriz aplicada.
+
 ## [0.72.10] - 2026-12-21
 
 ### Corrigido
@@ -1943,7 +1965,8 @@ filtro dentro desse CLI.
 - 2 agents: `ml-theory-expert`, `stack-docs-researcher`.
 - MCP `qmd` (busca BM25 + vector + rerank local no wiki).
 
-[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.10...HEAD
+[Não publicado]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.11...HEAD
+[0.72.11]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.10...v0.72.11
 [0.72.10]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.9...v0.72.10
 [0.72.9]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.8...v0.72.9
 [0.72.8]: https://github.com/raphaelfh/prumo-assistant-for-researcher/compare/v0.72.7...v0.72.8

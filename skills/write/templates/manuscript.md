@@ -28,18 +28,20 @@ bibliography: ../../../references/_references.bib
 
 # Methods
 
-<!-- Subsections:
-     - Design (question.type + question.design; siga a guideline de relato do tipo)
-     - Population (elements.population + protocol.md § Coorte)
-     - Data (datasets, protocol.md § Modalidades)
-     - Intervention, exposure or model (elements.intervention ou elements.exposure)
-     - Training
+<!-- As subseções seguem o cartão do tipo de estudo (study_card, seção Manuscrito).
+     Núcleo comum:
+     - Design (question.type + question.design; nomeie a guideline de relato)
+     - Participants, sample or sources (elements + protocol.md)
+     - Intervention, exposure, predictors or phenomenon (o que couber ao tipo)
      - Outcomes (elements.outcome + métricas da hipótese)
-     - Statistical analysis (protocol.md § Splits) -->
+     - Statistical analysis (o plano de análise do escopo, se houver)
+     - Ethics and registration (question.registration)
+     Treino, validação e calibração só em estudo de predição. -->
 
 # Results
 
-<!-- Placeholders [RESULTADO ...] se ainda em desenho.
+<!-- Primeira figura e primeira tabela conforme o cartão do tipo (fluxograma CONSORT,
+     STROBE, PRISMA...). Placeholders [RESULTADO ...] se ainda em desenho.
      Caso já tenha valores em notes/ (type: finding), reutilizar. -->
 
 # Discussion

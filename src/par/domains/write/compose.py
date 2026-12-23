@@ -77,6 +77,8 @@ class WritePrep:
     guides: tuple[Path, ...] = ()
     #: Índice da parte livre da pasta do usuário; a skill escolhe o que ler.
     knowledge: tuple[KnowledgeEntry, ...] = ()
+    #: Cartão de fluxo do tipo de estudo (ADR-0054); ``None`` sem pergunta ou sem cartão.
+    study_card: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -161,15 +163,26 @@ def prep(scope: Path, *, kind: WriteKind, lang: str | None = None) -> WritePrep:
     pj_path = pj_layout.find_pj_root(scope)
     language, language_source = resolve_language(pj_path, kind=kind, lang=lang)
     template_source, template_path = _winning_template(pj_path=pj_path, kind=kind)
+    inputs = read_inputs(scope)
     return WritePrep(
-        inputs=read_inputs(scope),
+        inputs=inputs,
         template_path=template_path,
         language=language,
         language_source=language_source,
         template_source=template_source,
         guides=guide_paths(kind),
         knowledge=knowledge_index(),
+        study_card=_study_card(inputs),
     )
+
+
+def _study_card(inputs: ComposeInputs) -> Path | None:
+    """Cartão do ``type`` da pergunta do estudo; ``None`` sem pergunta fechada."""
+    try:
+        from par.domains.protocol.question_io import study_card_path
+    except ImportError:
+        return None
+    return study_card_path(inputs.question.type) if inputs.question else None
 
 
 def _read_question(pj_path: Path):  # type: ignore[no-untyped-def]

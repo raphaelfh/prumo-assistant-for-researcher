@@ -356,6 +356,7 @@ def prep_command(
                 "template_path": str(result.template_path),
                 "template_source": result.template_source,
                 "guides": [str(g) for g in result.guides],
+                "study_card": str(result.study_card) if result.study_card else None,
                 "knowledge": [{"path": str(e.path), "title": e.title} for e in result.knowledge],
                 "language": result.language,
                 "language_source": result.language_source,

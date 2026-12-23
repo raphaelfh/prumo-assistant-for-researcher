@@ -16,6 +16,7 @@ from typing import Any
 
 import tomli_w
 
+from par.core.paths import find_resource
 from par.domains.protocol.picot_io import picot_path, read_picot
 from par.domains.protocol.schemas.v1 import QuestionSpec, question_from_picot
 
@@ -23,6 +24,18 @@ from par.domains.protocol.schemas.v1 import QuestionSpec, question_from_picot
 def question_path(pj_path: Path) -> Path:
     """Retorna ``<pj>/.claude/question.toml``."""
     return pj_path / ".claude" / "question.toml"
+
+
+def study_card_path(question_type: str) -> Path | None:
+    """Cartão de fluxo do tipo de estudo (ADR-0054), ou ``None`` se o tipo não tem um.
+
+    O nome do arquivo é o próprio ``type``: não há mapa em Python para dessincronizar.
+    """
+    skills = find_resource("skills")
+    if skills is None:
+        return None
+    card = skills / "protocol" / "references" / "study-types" / f"{question_type}.md"
+    return card if card.is_file() else None
 
 
 def current_question_file(pj_path: Path) -> Path | None:
