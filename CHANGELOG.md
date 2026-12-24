@@ -7,6 +7,13 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ## [Não publicado]
 
+### Adicionado
+
+- **`/par:protocol gaps`: lacunas, tendências e FINER antes de fechar a pergunta.** Busca o que já se
+  sabe e o que está em andamento, diz por que cada lacuna existe e compara de 2 a 4 perguntas pelo
+  FINER (factível, interessante, nova, ética, relevante). A síntese vira uma nota do estudo, com a
+  busca registrada. Orienta e não bloqueia: `protocol question` a oferece uma vez (ADR-0056).
+
 ## [0.72.11] - 2026-12-23
 
 ### Adicionado

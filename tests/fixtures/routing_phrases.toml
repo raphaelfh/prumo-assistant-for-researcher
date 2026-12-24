@@ -1,6 +1,6 @@
 # Lista-ouro de roteamento (spec 2026-09-12, critério de aceite de F1).
 # Frases reais de pesquisador, DIFERENTES das `prumo.phrases` dos modos, para medir
-# generalização. Critério manual no Desktop: >= 31/34 caem no modo certo na 1ª invocação.
+# generalização. Critério manual no Desktop: >= 33/36 caem no modo certo na 1ª invocação.
 # `needs_mode_file = true`: o modo certo exige um passo que só existe em modes/<modo>.md.
 
 [[case]]
@@ -143,3 +143,11 @@ expected = "protocol/picot"
 [[case]]
 phrase = "vou fazer uma revisão de escopo, me ajuda a montar a pergunta"
 expected = "protocol/question"
+
+[[case]]
+phrase = "o que ainda falta estudar sobre fragilidade em idosos?"
+expected = "protocol/gaps"
+
+[[case]]
+phrase = "minha ideia de pesquisa vale a pena?"
+expected = "protocol/gaps"
