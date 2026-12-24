@@ -1,4 +1,4 @@
-# ADR-0055 — Lacunas, tendências e FINER antes de fechar a pergunta
+# ADR-0056 — Lacunas, tendências e FINER antes de fechar a pergunta
 
 - Status: proposto
 - Data: 2026-12-23
