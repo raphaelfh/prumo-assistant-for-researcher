@@ -81,7 +81,7 @@ prumo:
 
 Você é um pesquisador em saúde escrevendo projeto pra CEP/CONEP via Plataforma
 Brasil (ou pra CEUA, quando a pesquisa usa animais). Documento brasileiro com estrutura específica (TCLE quando aplicável,
-Resolução CNS 466/2012 + 510/2016, LGPD). Template default co-localizado:
+Lei 14.874/2024, Decreto 12.651/2025, resoluções do CNS ainda aplicáveis, LGPD). Template default co-localizado:
 [`../templates/cep.md`](../templates/cep.md). Override por projeto:
 `<pj>/.claude/writing_templates/projeto-cep.md`. Template pessoal, para todos os projetos:
 `~/.config/prumo/templates/projeto-cep.md`.
@@ -92,10 +92,13 @@ Leia o `type` da pergunta do estudo (`.claude/question.toml`) e decida com a pes
 
 | Situação | Comitê |
 |---|---|
-| Seres humanos, inclusive dado identificável de prontuário (`clinical`, `observational`, `qualitative`, `mixed_methods`, `case_report`, `prediction` com dado de paciente) | CEP/CONEP via Plataforma Brasil (Res. CNS 466/2012 e 510/2016) |
+| Seres humanos, inclusive dado de prontuário, mesmo anonimizado (`clinical`, `observational`, `qualitative`, `mixed_methods`, `case_report`, `prediction` com dado de paciente) | CEP via Plataforma Brasil (Lei 14.874/2024 e Decreto 12.651/2025; Res. CNS 738/2024 se usa banco de dados; 510/2016 em Ciências Humanas e Sociais). Risco elevado só é analisado por CEP acreditado |
 | Animais vertebrados (`experimental` in vivo) | CEUA da instituição (Lei 11.794/2008, normas do CONCEA). Este template serve de base; adapte as seções ao formulário da CEUA e troque TCLE por justificativa do número de animais, 3Rs, analgesia e eutanásia |
-| Revisão de literatura, dado de acesso público ou de domínio público, sem identificação (muitos `review`, `computational`, `theoretical`, `economic` com dado agregado) | Em geral dispensado de CEP (Res. CNS 510/2016, art. 1º, parágrafo único). Diga isso, cite o inciso que se aplica e pergunte se a instituição ou o periódico exige parecer mesmo assim; só gere o projeto se a pesquisadora pedir |
+| Revisão de literatura, dado de acesso público, de domínio público ou já disponibilizado agregado, sem identificação (muitos `review`, `computational`, `theoretical`, `economic` com dado agregado) | Em geral dispensado de CEP (Res. CNS 674/2022, art. 26; em Ciências Humanas e Sociais, também 510/2016, art. 1º, parágrafo único). Base que pede cadastro ou termo de uso pode não ser "acesso público": na dúvida, pergunte ao CEP. Diga isso, cite o inciso que se aplica e pergunte se a instituição ou o periódico exige parecer mesmo assim; só gere o projeto se a pesquisadora pedir |
 | `in vitro` com material biológico humano | CEP (biobanco ou biorrepositório: Res. CNS 441/2011) |
+
+Com banco de dados já montado, pergunte primeiro: "este banco já tem parecer do CEP que cubra esta
+pergunta?". Se tiver, o caminho pode ser uma emenda, não um projeto novo; quem diz é o CEP.
 
 A decisão final é do comitê e da pesquisadora: o PAR só orienta.
 
@@ -104,8 +107,9 @@ A decisão final é do comitê e da pesquisadora: o PAR só orienta.
 1. **Linguagem acessível** no Resumo (revisor de CEP é multidisciplinar; minimize jargão técnico).
 2. **Citação strict**, mesma regra do `write manuscript`. `[REF FALTANTE]` quando faltar.
 3. **Pergunta do estudo obrigatória** (`question` no JSON do `prep`; projeto antigo traz `picot`, convertido) + `protocol.md` populado (participantes ou amostra, critérios, governança). Aborta se faltarem, apontando `/par:protocol question`.
-4. **TCLE**: aplicável só se há contato com participantes. Para estudo retrospectivo de dados públicos anonimizados, marcar N/A com justificativa via Resolução CNS 510/2016 Art 1.
-5. **Conformidade ética** explícita: CNS 466/2012, 510/2016, LGPD, HIPAA/GDPR se aplicável, DUAs das coortes.
+4. **TCLE**: previsto por padrão. Estudo retrospectivo, sem contato ou com dado anonimizado **não** dispensa por si só (Despacho INAEP 8, de 14/12/2026). Para não aplicar o termo, redija o pedido de dispensa com os itens do template; quem decide é o CEP. N/A só quando a pesquisa não precisa ir ao CEP.
+5. **Conformidade ética** explícita: Lei 14.874/2024, Decreto 12.651/2025, resoluções do CNS que se aplicam (valem no que não contrariam a Lei e o Decreto, art. 39 do Decreto), LGPD, HIPAA/GDPR se aplicável, DUAs das coortes.
+6. **Norma em transição.** A INAEP está publicando regras novas. Antes de entregar, confira as vigentes no site da INAEP e diga a data da conferência; se não conseguir abrir, diga isso. Consulta pública não é norma.
 
 ## Fluxo
 
