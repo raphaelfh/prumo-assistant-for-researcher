@@ -39,21 +39,13 @@ bibliography: ../../../references/_references.bib
 
 # Riscos e benefícios
 
-<!-- - Risco proposto (baixo, moderado ou elevado) e por quê; o CEP decide.
-       Em dado secundário: reidentificação, acesso indevido e vazamento
+<!-- - Riscos previstos
      - Benefícios (acadêmicos + indiretos pra paciente futuro)
      - Mitigações dos riscos -->
 
 # TCLE (Termo de Consentimento Livre e Esclarecido)
 
-<!-- Com TCLE: como, quando e por quem será obtido.
-     Pedido de dispensa (Despacho INAEP 8/2026; retrospectivo ou anonimizado não basta):
-     1. o que impede obter o consentimento e o TCLE, com evidência
-     2. alternativas consideradas e por que não servem
-     3. justificativa científica para usar os dados
-     4. riscos, inclusive o de usar dado sem consentimento específico
-     5. proteção: minimização, anonimização, acesso, guarda e descarte
-     6. se houver contato posterior, como o participante será informado -->
+<!-- Texto da pesquisadora, conforme a orientação do comitê. -->
 
 # Cronograma
 
@@ -67,12 +59,8 @@ bibliography: ../../../references/_references.bib
 
 # Conformidade ética
 
-<!-- - Lei 14.874/2024 e Decreto 12.651/2025; resoluções do CNS que se aplicam
-     - Banco de dados de fora da pesquisa (Res. CNS 738/2024, art. 27): autorização do
-       controlador, termo de compromisso de uso de dados, anuência institucional
-     - LGPD (Lei 13.709/2018)
-     - HIPAA / GDPR se aplicável
-     - DUAs (Data Use Agreements) das coortes
+<!-- - Normas aplicáveis, conforme a orientação do comitê
+     - Autorizações de uso dos dados, se houver
      - Conflitos de interesse -->
 
 # Referências

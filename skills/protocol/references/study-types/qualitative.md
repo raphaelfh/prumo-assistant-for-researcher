@@ -6,7 +6,7 @@ Relato: COREQ (entrevista e grupo focal) ou SRQR (qualquer abordagem).
 
 1. Pergunta em PICo ou SPIDER, com objetivo e sem hipótese.
 2. Abordagem (temática, fenomenologia, teoria fundamentada, etnografia) e referencial teórico.
-3. Roteiro com piloto; CEP com TCLE que cubra gravação e uso de falas.
+3. Roteiro com piloto; CEP.
 4. Coleta e análise em paralelo, até o critério de parada.
 5. Manuscrito.
 

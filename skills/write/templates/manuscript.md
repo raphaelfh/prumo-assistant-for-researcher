@@ -59,7 +59,7 @@ bibliography: ../../../references/_references.bib
 <!-- O que a revista pedir. Pergunte o que faltar; nunca invente.
      - Data availability (inclusive "restrito", com o motivo e como pedir)
      - Code availability (e modelo, em predição)
-     - Ethics approval and consent (CAAE e parecer; dispensa de TCLE, se concedida)
+     - Ethics approval and consent (CAAE e parecer, se houver)
      - Author contributions (CRediT)
      - Funding and competing interests -->
 

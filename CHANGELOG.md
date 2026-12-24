@@ -18,18 +18,23 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
 
 ### Alterado
 
+- **O PAR deixa de orientar sobre ética em pesquisa.** Saem as regras de quando o CEP ou o TCLE é
+  dispensável, algumas erradas. `protocol cep` só organiza o documento com o que a pesquisadora
+  informar.
 - **O registro de estudo de predição passou de opcional a recomendado** no cartão do tipo.
 
 ### Corrigido
 
-- **Projeto CEP segue a Lei 14.874/2024 e o Decreto 12.651/2025.** O PAR dizia que estudo
-  retrospectivo ou sem contato dispensava o TCLE. Não dispensa por si só: o template agora traz os
-  itens do pedido de dispensa (Despacho INAEP 8/2026), e quem decide é o CEP.
+- **O painel "Projeto" não se abre mais sozinho.** Voltava a cada sessão, retomada e reload, mesmo
+  depois de fechado. Agora só o `/projeto` abre; a etapa atual segue na linha de status.
+- **`write export` avisa quando o pandoc é anterior a 3.8.2.** O erro culpava a legenda da tabela, e
+  o docx podia sair com citações que o Zotero não lê, sem aviso.
+- **Plano de análise e projeto CEP não contam mais como draft do manuscrito** no `prumo status`.
 - **O esqueleto do plano estatístico não fixa mais caso completo como análise primária** nem manda
   excluir seguimento curto contra viés de tempo imortal, o que podia criar viés. Projeto já criado
   guarda o texto antigo: revise os itens 0.4 e S2 do plano.
-- **O plano gerado por `protocol sap` conta no `prumo status`** e passa a ser lido na escrita e no
-  ajuste de modelo.
+- **O plano gerado por `protocol sap` e o projeto de `protocol cep` contam no `prumo status`**, e o
+  plano passa a ser lido na escrita e no ajuste de modelo.
 - **Os modos deixam de recusar o WSL2**, que é suportado desde a ADR-0051.
 
 ## [0.72.11] - 2026-12-23
