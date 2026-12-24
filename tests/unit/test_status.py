@@ -438,6 +438,12 @@ def test_plano_gerado_pelo_sap_tira_o_esqueleto_da_pendencia(tmp_path: Path) -> 
     assert "statistical_analysis_plan_skeleton.md" not in protocol.summary
     assert "projeto-cep.md" in protocol.summary
 
+    (writing / "projeto-cep-2026-12-24-x.md").write_text("# Projeto\n", encoding="utf-8")
+    stages = {s.id: s for s in project_status(pj).stages}
+    assert stages["protocol"].state == "done"
+    # documento de protocolo não é draft do manuscrito
+    assert stages["writing"].summary == "sem draft"
+
 
 def test_sem_modulo_protocol_nao_ha_etapa_protocol(tmp_path: Path) -> None:
     st = project_status(_init(tmp_path))

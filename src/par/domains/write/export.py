@@ -52,6 +52,7 @@ from par.core.deps import (
     SANDBOX_EXCLUDE_HINT,
     bbt_rpc_url,
     in_claude_sandbox,
+    pandoc_floor_hint,
     pandoc_path,
     zotero_base,
 )
@@ -139,8 +140,8 @@ def _project_language(project_root: Path) -> str:
 def _check_pandoc() -> str:
     """pandoc do PATH ou o do Zettlr.app (:func:`par.core.deps.pandoc_path`).
 
-    O export **não** checa a versão: o piso 3.8.2 é avisado pelo ``prumo doctor``
-    (ADR-0037).
+    Versão abaixo do piso 3.8.2 (ADR-0037) não bloqueia: o export avisa, e o erro
+    do pandoc sai com a causa (:func:`_run_pandoc_checked`).
     """
     pandoc = pandoc_path()
     if not pandoc:
@@ -445,8 +446,12 @@ def _run_pandoc_checked(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     """
     proc = subprocess.run(cmd, text=True, capture_output=True)
     if proc.returncode != 0:
+        # Num pandoc antigo o filtro culpa o texto ("@tbl:x não tem alvo") com a
+        # legenda certa: a causa é a versão, e o erro precisa dizer isso.
+        old = pandoc_floor_hint(cmd[0])
         raise PandocFailedError(
             f"pandoc falhou (exit {proc.returncode}):\n{proc.stderr.strip()[-2000:]}"
+            + (f"\n{old}" if old else "")
         )
     _assert_no_missing_resource(proc.stderr)
     return proc
@@ -1038,6 +1043,8 @@ def export(
     project_root = project_root or detect_project_root(page)
 
     pandoc_bin = _check_pandoc()
+    if old := pandoc_floor_hint(pandoc_bin):
+        (on_warning or logger.warning)(old)
     if to == "pdf":
         _check_typst()
     csl = resolve_csl(style)
@@ -1200,6 +1207,8 @@ def compose(
     out.parent.mkdir(parents=True, exist_ok=True)
 
     pandoc_bin = _check_pandoc()
+    if old := pandoc_floor_hint(pandoc_bin):
+        (on_warning or logger.warning)(old)
     if to == "pdf":
         _check_typst()
     csl = resolve_csl(style)
