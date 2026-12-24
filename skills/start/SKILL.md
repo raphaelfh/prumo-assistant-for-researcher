@@ -106,7 +106,8 @@ nada (o PAR acha o uv em `~/.local/bin`). A primeira vez baixa cerca de 60 MB, u
    estudo observacional, um modelo de predição, uma revisão, outro), em que idioma quer conversar
    (português ou inglês) e se o estudo usa dado de paciente. O tipo orienta o passo 2: a primeira
    coisa no projeto novo é fechá-lo em `/par:protocol question`, que grava o tipo e adapta
-   protocolo, plano de análise, escrita e revisão. Revisão não precisa do módulo de código; predição
+   protocolo, plano de análise, escrita e revisão. Se ela ainda não sabe que estudo vai
+   fazer, não insista: crie o projeto e comece por `/par:protocol gaps`. Revisão não precisa do módulo de código; predição
    usa `--with code,ml`. Depois rode `prumo init pj_<nome>`
    na pasta que ela indicar, com `--lang en-US` se escolheu inglês e `--no-patient-data` se não
    há dado de paciente (revisão de literatura, dado público, estudo teórico). O projeto já sai
