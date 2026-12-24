@@ -13,7 +13,7 @@ O painel "Revisão do manuscrito" (ADR-0039, item 3) contava as marcas CriticMar
 1. **Etapas no Python.** `src/par/status.py` deriva do disco sete etapas: Pergunta, Bibliografia, Leitura, Protocolo (só com o módulo `protocol`; acompanha o SAP e o projeto CEP), Escrita, Revisão (só com `reviews/`) e Entrega (docx pela regra de nome default do `write export`). Cada uma é `done`, `current`, `attention` ou `todo`. A primeira não feita é a atual, e o `next` do status é o dela: CLI, skill `start` e painel concordam por construção.
 2. **Schema.** `ProjectStatus/v1` só ganha chaves: `stages`, e `kind`/`framework` na pergunta (Princípio IV).
 3. **Tool MCP `project_status(pj_path)`**, só leitura (ADR-0017).
-4. **Painel "Projeto"** (`hooks/mods/project.tsx`, comando `/projeto`) no lugar do painel de revisão e do `/revisao`. Uma chamada MCP por atualização (início da sessão, fim de cada turno, botão). Uma linha por etapa e um botão que só preenche o prompt com a frase do próximo passo; a etapa atual vai também para a linha de status. Abre sozinho só dentro de um `pj_*`.
+4. **Painel "Projeto"** (`hooks/mods/project.tsx`, comando `/projeto`) no lugar do painel de revisão e do `/revisao`. Uma chamada MCP por atualização (início da sessão, fim de cada turno, botão). Uma linha por etapa e um botão que só preenche o prompt com a frase do próximo passo; a etapa atual vai também para a linha de status. Nunca abre sozinho: só o `/projeto` abre (a versão que se abria no início da sessão voltava a cada retomada e reload).
 5. **Ordem.** A pergunta do estudo vem antes da bibliografia: em pesquisa em saúde ela orienta a busca.
 
 ## Consequências

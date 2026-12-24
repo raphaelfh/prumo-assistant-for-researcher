@@ -17,8 +17,6 @@ A unidade de análise é o estudo, não o paciente.
 4. Deduplicação, triagem e extração por duas pessoas, com regra para desacordo.
 5. Risco de viés, síntese, certeza da evidência, manuscrito.
 
-Dado publicado em geral dispensa CEP: confira em `/par:protocol cep`.
-
 ## Protocolo
 
 - Bases, datas, idiomas, literatura cinzenta e a string de busca de cada base.

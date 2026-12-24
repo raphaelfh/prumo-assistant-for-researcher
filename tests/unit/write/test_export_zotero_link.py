@@ -16,7 +16,7 @@ from typing import Any, cast
 
 import pytest
 
-from par.core.deps import pandoc_path, zotero_base
+from par.core.deps import pandoc_floor_hint, pandoc_path, zotero_base
 from par.domains.write import export as export_mod
 from par.domains.write.export import (
     BbtLookup,
@@ -36,7 +36,8 @@ from tests.unit.write.test_export_docx_validation import (
 _PANDOC = pandoc_path()
 
 requires_pandoc = pytest.mark.skipif(
-    _PANDOC is None, reason="pandoc ausente (nem no PATH nem no Zettlr.app)"
+    _PANDOC is None or pandoc_floor_hint(_PANDOC) is not None,
+    reason="pandoc ausente ou anterior ao piso 3.8.2 (ADR-0037)",
 )
 
 
@@ -661,6 +662,18 @@ def test_check_pandoc_e7_without_pandoc(monkeypatch: pytest.MonkeyPatch) -> None
         export_mod._check_pandoc()
     assert "3.8.2" in str(exc.value)
     assert "prumo doctor" in str(exc.value)
+
+
+def test_pandoc_antigo_explica_a_versao_no_erro(monkeypatch: pytest.MonkeyPatch) -> None:
+    failed = subprocess.CompletedProcess(["pandoc"], 83, "", "crossref: @tbl:a não tem alvo")
+    monkeypatch.setattr("subprocess.run", lambda *a, **k: failed)
+    monkeypatch.setattr("par.core.deps._pandoc_version", lambda path, timeout=5.0: "3.1.3")
+    with pytest.raises(export_mod.PandocFailedError, match=r"pandoc 3\.1\.3 é anterior a 3\.8\.2"):
+        export_mod._run_pandoc_checked(["pandoc"])
+    monkeypatch.setattr("par.core.deps._pandoc_version", lambda path, timeout=5.0: "3.8.2")
+    with pytest.raises(export_mod.PandocFailedError) as exc:
+        export_mod._run_pandoc_checked(["pandoc"])
+    assert "anterior" not in str(exc.value)
 
 
 def test_check_pandoc_uses_zettlr_binary(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

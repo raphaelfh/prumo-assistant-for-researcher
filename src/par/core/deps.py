@@ -152,17 +152,26 @@ _PANDOC_ABSENT_HINT = (
     "(o do apt costuma ser antigo). Depois rode: prumo doctor"
 )
 _PANDOC_OLD_HINT = (
-    "O pandoc {v} é anterior a 3.8.2: tabelas numeradas (`{{#tbl:…}}`) falham no export. "
+    "O pandoc {v} é anterior a 3.8.2: tabelas numeradas (`{{#tbl:…}}`) falham no "
+    "export e as citações do docx podem sair ilegíveis para o Zotero. "
     "Atualize (macOS: `brew upgrade pandoc`; Linux: pacote oficial em "
     "https://github.com/jgm/pandoc/releases) e rode: prumo doctor"
 )
+
+
+def pandoc_floor_hint(path: str) -> str | None:
+    """Aviso de pandoc abaixo do piso; ``None`` se serve ou se a versão não foi detectada."""
+    version = _pandoc_version(path)
+    if version is None or tuple(int(p) for p in re.findall(r"\d+", version)) >= _PANDOC_FLOOR:
+        return None
+    return _PANDOC_OLD_HINT.format(v=version)
 
 
 def _pandoc_status() -> DepStatus:
     """Linha ``pandoc`` do doctor: presença e piso 3.8.2 (ADR-0037).
 
     Versão não detectada conta como presente — o mesmo fail-safe da linha
-    ``zotero``. O export não checa versão; quem avisa é o doctor.
+    ``zotero``. O export usa a mesma regra para avisar (:func:`pandoc_floor_hint`).
     """
     required_by = ["write export", "write compose"]
     path = pandoc_path()
@@ -184,13 +193,13 @@ def _pandoc_status() -> DepStatus:
             detail=f"pandoc {where} (versão não detectada)",
             hint="",
         )
-    below_floor = tuple(int(p) for p in re.findall(r"\d+", version)) < _PANDOC_FLOOR
+    old_hint = pandoc_floor_hint(path)
     return DepStatus(
         name="pandoc",
-        present=not below_floor,
+        present=old_hint is None,
         required_by=required_by,
         detail=f"pandoc {version} {where}",
-        hint=_PANDOC_OLD_HINT.format(v=version) if below_floor else "",
+        hint=old_hint or "",
         version=version,
     )
 

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from par.core.deps import pandoc_path
+from par.core.deps import pandoc_floor_hint, pandoc_path
 from par.domains.write import export as export_mod
 from par.domains.write.export import (
     PandocFailedError,
@@ -30,7 +30,8 @@ _PNG_1PX = base64.b64decode(
 _PANDOC = pandoc_path()
 
 requires_pandoc = pytest.mark.skipif(
-    _PANDOC is None, reason="pandoc ausente (nem no PATH nem no Zettlr.app)"
+    _PANDOC is None or pandoc_floor_hint(_PANDOC) is not None,
+    reason="pandoc ausente ou anterior ao piso 3.8.2 (ADR-0037)",
 )
 
 

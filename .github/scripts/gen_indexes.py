@@ -206,9 +206,9 @@ _PREFLIGHT_HEADER = "> **Preflight — antes de qualquer operação deste modo:*
 # raiz do plugin, instalar o uv) mora só no passo 2 do `/par:start`. Reconhece as
 # falhas pela linha `PAR:`, nunca pelo exit 127 (ambíguo entre shells).
 _PF_CLI = """\
-**Superfície e CLI:** fora de um agente com terminal no seu Mac ou Linux (Claude Code
+**Superfície e CLI:** fora de um agente com terminal no seu Mac, Linux ou WSL2 (Claude Code
 no app ou no terminal, Antigravity, Codex no app ChatGPT ou no terminal), isto é, numa
-tarefa do Cowork, num chat web, numa sessão SSH, no Windows ou no WSL, diga em uma frase
+tarefa do Cowork, num chat web, numa sessão SSH ou no Windows fora do WSL2, diga em uma frase
 que este modo não roda aqui e pare. Senão, rode `prumo --version`
 (sem `prumo`, a forma `sh … --version` do bloco PAR; cada comando pedirá permissão). O
 esperado é `prumo <versão do bloco PAR da porta>`.

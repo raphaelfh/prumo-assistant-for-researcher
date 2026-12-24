@@ -7,7 +7,7 @@ Relato: CHEERS 2022. Intervenção com IA: CHEERS-AI.
 1. Pergunta em PICO/PICOT, com **perspectiva** (SUS, saúde suplementar, sociedade) e horizonte.
 2. Tipo: custo-efetividade, custo-utilidade, custo-benefício, minimização ou impacto orçamentário.
 3. Plano de análise antes de rodar o modelo; fonte de cada parâmetro registrada.
-4. CEP se usar dado individual; dado agregado e público em geral dispensa.
+4. CEP, se o estudo passar por comitê.
 5. Modelo, validação, sensibilidade, manuscrito.
 
 ## Protocolo

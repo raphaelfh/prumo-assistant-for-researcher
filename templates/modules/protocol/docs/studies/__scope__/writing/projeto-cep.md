@@ -1,7 +1,7 @@
 ---
 title: ""
 authors: []
-ciaap: ""             # CAAE quando aprovado
+caae: ""              # CAAE quando aprovado
 plataforma_brasil: "" # link ou ID
 ---
 
@@ -38,15 +38,13 @@ plataforma_brasil: "" # link ou ID
 
 # Riscos e benefícios
 
-<!-- - Riscos (mínimos pra estudo retrospectivo de dados públicos)
+<!-- - Riscos previstos
      - Benefícios (acadêmicos + indiretos pra paciente futuro)
      - Mitigações dos riscos -->
 
 # TCLE (Termo de Consentimento Livre e Esclarecido)
 
-<!-- Aplicável apenas se há contato com participantes.
-     Para estudo retrospectivo com dados anonimizados públicos:
-     marcar como N/A com justificativa via Resolução CNS 510/2016 Art 1. -->
+<!-- Texto da pesquisadora, conforme a orientação do comitê. -->
 
 # Cronograma
 
@@ -60,8 +58,6 @@ plataforma_brasil: "" # link ou ID
 
 # Conformidade ética
 
-<!-- - Resolução CNS 466/2012, 510/2016
-     - LGPD (Lei 13.709/2018)
-     - HIPAA / GDPR se aplicável
-     - DUAs (Data Use Agreements) das coortes
+<!-- - Normas aplicáveis, conforme a orientação do comitê
+     - Autorizações de uso dos dados, se houver
      - Conflitos de interesse -->

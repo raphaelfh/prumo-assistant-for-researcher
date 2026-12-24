@@ -45,15 +45,14 @@ preencher:
    ```
 
    O resultado preserva fontes, espaçamento, cabeçalhos e tabelas no
-   formato esperado pelo CEP/CONEP via Plataforma Brasil.
+   formato esperado pelo CEP via Plataforma Brasil.
 
 ## Por que estes 5 templates?
 
 Os cinco artefatos cobrem o **ciclo mínimo de governança** de qualquer
 estudo observacional em saúde:
 
-- **Submissão CEP** (.docx + .md) → autorização ética prévia obrigatória
-  (Resolução CNS 466/2012)
+- **Submissão CEP** (.docx + .md) → documento para o comitê de ética
 - **Dicionário de dados** (.md + .csv) → reprodutibilidade do dataset
   analítico (RECORD item 6c). Camada 1 (extração) endereça a equipe de
   TI do fornecedor; Camada 2 (engineered features) endereça o analista

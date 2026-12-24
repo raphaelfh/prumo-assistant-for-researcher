@@ -212,6 +212,11 @@ def _picot(pj_root: Path) -> PicotStatus:
     )
 
 
+#: Saídas de ``protocol sap`` e ``protocol cep`` (``write draft --kind``): documento de
+#: protocolo, não manuscrito; não fecham a etapa Escrita.
+_PROTOCOL_DRAFTS = {"sap": "statistics-", "cep": "projeto-cep-"}
+
+
 def _drafts(scope: Path, not_drafts: frozenset[str]) -> tuple[str, ...]:
     """Drafts de manuscrito do escopo: ``writing/*.md`` menos os esqueletos de módulo."""
     writing = pj_layout.writing_dir(scope)
@@ -221,7 +226,8 @@ def _drafts(scope: Path, not_drafts: frozenset[str]) -> tuple[str, ...]:
         sorted(
             p.name
             for p in writing.glob("*.md")
-            if p.name not in not_drafts and not p.name.startswith((".", "_"))
+            if p.name not in not_drafts
+            and not p.name.startswith((".", "_", *_PROTOCOL_DRAFTS.values()))
         )
     )
 
@@ -403,10 +409,13 @@ def _protocol_check(
     steps = [(n, ref) for n, ref in _PROTOCOL_STEPS if kind not in _NOT_APPLICABLE[ref.mode]]
     if not steps:
         return None
+    # `protocol sap` e `protocol cep` gravam ao lado do esqueleto, que segue intocado.
+    done = {mode for mode, prefix in _PROTOCOL_DRAFTS.items() if any(writing.glob(f"{prefix}*.md"))}
     pending = [
         (name, ref)
         for name, ref in steps
         if (writing / name).is_file()
+        and ref.mode not in done
         and is_pristine(pj_root, (writing / name).relative_to(pj_root))
     ]
     names = ", ".join(name for name, _ in pending)

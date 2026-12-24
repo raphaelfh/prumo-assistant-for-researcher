@@ -7,7 +7,7 @@ O pesquisador observa, não atribui a exposição. O alvo é uma associação, u
 1. Pergunta em PECO/PECOT (associação) ou CoCoPop (prevalência). Diga se o objetivo é **descritivo** ou **causal**.
 2. Desenho: coorte, caso-controle, transversal ou ecológico.
 3. DAG e lista de confundidores **antes** de olhar o desfecho por exposição.
-4. Plano de análise datado; CEP (dispensa de TCLE se o dado é retrospectivo). Registro é opcional (OSF).
+4. Plano de análise datado; CEP. Registro é opcional (OSF).
 5. Montagem da amostra com fluxograma, análise, manuscrito (STROBE).
 
 ## Protocolo

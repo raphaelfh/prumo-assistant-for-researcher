@@ -32,9 +32,9 @@ prumo:
 <!-- prumo:preflight:begin -->
 > **Preflight — antes de qualquer operação deste modo:**
 >
-> 1. **Superfície e CLI:** fora de um agente com terminal no seu Mac ou Linux (Claude Code
+> 1. **Superfície e CLI:** fora de um agente com terminal no seu Mac, Linux ou WSL2 (Claude Code
 >    no app ou no terminal, Antigravity, Codex no app ChatGPT ou no terminal), isto é, numa
->    tarefa do Cowork, num chat web, numa sessão SSH, no Windows ou no WSL, diga em uma frase
+>    tarefa do Cowork, num chat web, numa sessão SSH ou no Windows fora do WSL2, diga em uma frase
 >    que este modo não roda aqui e pare. Senão, rode `prumo --version`
 >    (sem `prumo`, a forma `sh … --version` do bloco PAR; cada comando pedirá permissão). O
 >    esperado é `prumo <versão do bloco PAR da porta>`.
@@ -116,6 +116,8 @@ Ler o JSON; os inputs estruturados estão sob a chave `inputs`. Identificar:
 - `inputs.papers` (citekey → metadata + extract_content)
 - `inputs.protocol`, `inputs.project` (raw text)
 - `inputs.findings` (insights consolidados)
+
+Leia também o plano de análise do escopo, que não vem no JSON: o `statistics-*.md` mais recente em `docs/studies/<slug>/writing/` ou, sem ele, o `statistical_analysis_plan*.md` preenchido. Methods segue o plano; desvio é declarado, com o motivo.
 
 ### 2. Resolver template
 
