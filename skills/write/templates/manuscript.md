@@ -54,6 +54,15 @@ bibliography: ../../../references/_references.bib
 
 <!-- Lista numerada, derivada de protocol.md ou ADRs. -->
 
+# Declarations
+
+<!-- O que a revista pedir. Pergunte o que faltar; nunca invente.
+     - Data availability (inclusive "restrito", com o motivo e como pedir)
+     - Code availability (e modelo, em predição)
+     - Ethics approval and consent (CAAE e parecer; dispensa de TCLE, se concedida)
+     - Author contributions (CRediT)
+     - Funding and competing interests -->
+
 # References
 
 <!-- NÃO gerar a lista à mão — o export (Pandoc + CSL) materializa aqui. -->

@@ -403,10 +403,13 @@ def _protocol_check(
     steps = [(n, ref) for n, ref in _PROTOCOL_STEPS if kind not in _NOT_APPLICABLE[ref.mode]]
     if not steps:
         return None
+    # O `protocol sap` grava o plano ao lado do esqueleto, que segue intocado.
+    has_plan = any(writing.glob("statistics-*.md"))
     pending = [
         (name, ref)
         for name, ref in steps
         if (writing / name).is_file()
+        and not (ref.mode == "sap" and has_plan)
         and is_pristine(pj_root, (writing / name).relative_to(pj_root))
     ]
     names = ", ".join(name for name, _ in pending)

@@ -429,6 +429,16 @@ def test_protocol_preenchido_fica_feito(tmp_path: Path) -> None:
     assert _states(st)["writing:principal"] == "current"
 
 
+def test_plano_gerado_pelo_sap_tira_o_esqueleto_da_pendencia(tmp_path: Path) -> None:
+    pj = _init_protocol(tmp_path)
+    _ready_for_writing(pj)
+    writing = pj / "docs" / "studies" / "principal" / "writing"
+    (writing / "statistics-2026-12-24-x.md").write_text("# Plano\n", encoding="utf-8")
+    protocol = next(s for s in project_status(pj).stages if s.id == "protocol")
+    assert "statistical_analysis_plan_skeleton.md" not in protocol.summary
+    assert "projeto-cep.md" in protocol.summary
+
+
 def test_sem_modulo_protocol_nao_ha_etapa_protocol(tmp_path: Path) -> None:
     st = project_status(_init(tmp_path))
     assert all(s.id != "protocol" for s in st.stages)

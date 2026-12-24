@@ -14,7 +14,7 @@ Imagem: + CLAIM. LLM: TRIPOD-LLM. Avaliação clínica inicial em uso real: DECI
 1. Pergunta em PICOT (`time` = horizonte) ou PIRD. Defina o **momento da predição** e quem usa o resultado.
 2. Só entram preditores disponíveis nesse momento.
 3. Tamanho amostral e plano de validação fechados antes de treinar.
-4. CEP (dado de paciente); registro opcional (OSF).
+4. CEP (dado de paciente); registro recomendado antes de analisar (OSF).
 5. Desenvolvimento, validação interna, validação externa, manuscrito.
 
 ## Protocolo

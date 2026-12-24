@@ -13,6 +13,24 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) — política de quando b
   sabe e o que está em andamento, diz por que cada lacuna existe e compara de 2 a 4 perguntas pelo
   FINER (factível, interessante, nova, ética, relevante). A síntese vira uma nota do estudo, com a
   busca registrada. Orienta e não bloqueia: `protocol question` a oferece uma vez (ADR-0055).
+- **O manuscrito ganhou uma seção de declarações:** disponibilidade de dados e de código, ética,
+  contribuição dos autores, financiamento e conflitos.
+
+### Alterado
+
+- **O registro de estudo de predição passou de opcional a recomendado** no cartão do tipo.
+
+### Corrigido
+
+- **Projeto CEP segue a Lei 14.874/2024 e o Decreto 12.651/2025.** O PAR dizia que estudo
+  retrospectivo ou sem contato dispensava o TCLE. Não dispensa por si só: o template agora traz os
+  itens do pedido de dispensa (Despacho INAEP 8/2026), e quem decide é o CEP.
+- **O esqueleto do plano estatístico não fixa mais caso completo como análise primária** nem manda
+  excluir seguimento curto contra viés de tempo imortal, o que podia criar viés. Projeto já criado
+  guarda o texto antigo: revise os itens 0.4 e S2 do plano.
+- **O plano gerado por `protocol sap` conta no `prumo status`** e passa a ser lido na escrita e no
+  ajuste de modelo.
+- **Os modos deixam de recusar o WSL2**, que é suportado desde a ADR-0051.
 
 ## [0.72.11] - 2026-12-23
 

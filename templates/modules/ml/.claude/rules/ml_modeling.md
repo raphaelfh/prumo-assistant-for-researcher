@@ -11,7 +11,8 @@ Checklist de todo ajuste que pode informar uma decisão do estudo. Notebook de a
 novo nasce com ele pronto: `prumo add notebook <nome> --kind model`.
 
 1. **Plano primeiro.** A análise segue o plano de análise do estudo
-   (`docs/studies/<slug>/writing/statistical_analysis_plan*.md`, módulo `protocol`).
+   (`docs/studies/<slug>/writing/statistics-*.md`, o mais recente, gerado por `protocol sap`;
+   sem ele, o `statistical_analysis_plan*.md` preenchido à mão).
    Desvio do plano é registrado no resumo da rodada, com o motivo.
 2. **Referência simples antes.** Regressão logística (ou linear) é a primeira rodada;
    modelo complexo só entra comparado a ela.

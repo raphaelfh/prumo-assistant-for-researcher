@@ -6,7 +6,7 @@ aliases: ["SAP skeleton", "Plano Estatístico (modelo)"]
 # Statistical Analysis Plan (SAP) — _(nome do estudo)_
 
 > Versão 0.1 — _(YYYY-MM-DD)_
-> Alinhado a STROBE e RECORD (quando applicável também a CONSORT, SPIRIT, TRIPOD-AI).
+> Alinhado a STROBE e RECORD (quando applicável também a CONSORT 2025, SPIRIT 2025, TRIPOD+AI).
 > Estudo: _(coorte / caso-controle / corte transversal / ensaio)_ — [[protocol]].
 
 ## 0. Princípios
@@ -14,7 +14,7 @@ aliases: ["SAP skeleton", "Plano Estatístico (modelo)"]
 1. **Tipo de estudo.** _(descritivo / explicativo / preditivo)_. Toda análise multivariável que não derive diretamente da hipótese pré-especificada deve ser rotulada como **exploratória/geradora de hipóteses**.
 2. **Pré-especificação.** Toda análise, subgrupo, sumarização e sensitivity check listada aqui é considerada pré-especificada; alterações posteriores devem ser registradas em `decisions/` (deste escopo) com data e justificativa (ADR).
 3. **Bootstrap para IC.** ICs por bootstrap não-paramétrico (`n_boot = 2000`) com BCa para proporções e medianas; paramétricos (Poisson, Wald, Wilson) onde apropriado.
-4. **Missing data.** Reportar n disponível para cada análise. Imputação **não** será usada como análise primária; análise de complete-case é a primária. Multiple imputation por chained equations (MICE, `n_imp = 20`) **apenas** como análise de sensibilidade.
+4. **Missing data.** Reportar n disponível para cada análise. A análise primária _(caso completo ou imputação múltipla)_ é escolhida pelo mecanismo provável da perda, com a justificativa; a sensibilidade testa a suposição contrária. Em predição, diga também como o dado faltante será tratado no uso real.
 5. **Software.** _(Python 3.12+ / R / SAS)_. Versionamento de ambiente via `pyproject.toml` ou `renv.lock`. Seeds fixadas em `42`.
 
 ## 1. Tamanho amostral e poder
@@ -44,7 +44,7 @@ Por toda a coorte e estratificada por _(exposição / fase / status / etc.)_.
 | Categóricas | _(listar)_ | n (%), IC95% Wilson |
 
 > [!warning] Sem comparações inferenciais na Tabela 1
-> NÃO incluir p-valores na Tabela 1 (consenso CONSORT 2010 / SPIRIT). Diferenças entre estratos são descritas, não testadas.
+> NÃO incluir p-valores na Tabela 1 (em ensaio, CONSORT; em observacional, descreva a diferença padronizada). Diferenças entre estratos são descritas, não testadas.
 
 ### 3.2 Objetivo primário
 
@@ -82,9 +82,9 @@ _(Listar cada objetivo e a análise correspondente.)_
 | # | Análise | Objetivo |
 |---|---|---|
 | S1 | _(definição alternativa de exposição/desfecho)_ | Robustez à classificação |
-| S2 | Excluir pacientes com seguimento <12m | Imortal time bias |
+| S2 | Alinhar elegibilidade, exposição e tempo zero (ou exposição dependente do tempo) | Viés de tempo imortal. Não exclua por seguimento curto: isso seleciona pelo futuro |
 | S3 | Lookback estendido | Definição mais conservadora |
-| S4 | Multiple imputation (MICE, n=20) para variáveis com missing 5–40% | Robustez ao MAR |
+| S4 | Suposição alternativa para os dados faltantes | Robustez ao mecanismo da perda |
 | S5 | Restrição a um período específico (ex.: pós-mudança de cuidado) | Mudança de padrão |
 | S6 | Definição alternativa do índice | Sensibilidade da escolha de índice |
 
@@ -135,7 +135,7 @@ Para **cada subgrupo**, reportar Tabela 1 reduzida + análise principal + taxa p
 - **STROBE** (cohort/case-control/cross-sectional) — anexar ao manuscrito
 - **RECORD** — quando dados de rotina coletados eletronicamente
 - **RECORD-PE** — se análise de exposição a fármacos for primária
-- **TRIPOD-AI** — quando houver modelo preditivo
+- **TRIPOD+AI** — quando houver modelo preditivo
 - Registro prospectivo em **OSF** ou **EU PAS Register**
 
 ## 12. Histórico de mudanças

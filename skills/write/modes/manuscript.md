@@ -117,6 +117,8 @@ Ler o JSON; os inputs estruturados estão sob a chave `inputs`. Identificar:
 - `inputs.protocol`, `inputs.project` (raw text)
 - `inputs.findings` (insights consolidados)
 
+Leia também o plano de análise do escopo, que não vem no JSON: o `statistics-*.md` mais recente em `docs/studies/<slug>/writing/` ou, sem ele, o `statistical_analysis_plan*.md` preenchido. Methods segue o plano; desvio é declarado, com o motivo.
+
 ### 2. Resolver template
 
 Ler `template_path` do JSON gerado no passo 1 (`/tmp/compose_prep.json`). Usar a ferramenta `Read` nesse caminho para carregar o conteúdo do template. Identificar sections (cabeçalhos `#`). Se `template_source` for `user_dir`, diga ao usuário que o template veio da pasta pessoal dele, não do projeto.
