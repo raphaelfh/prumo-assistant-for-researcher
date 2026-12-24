@@ -149,12 +149,9 @@ export function registerProject(on: On): void {
       description: 'Abre o painel com as etapas do estudo e o próximo passo',
     })
     const result = await next(e)
-    // Abre sozinho dentro de um pj_* ou numa pasta com vários deles.
-    void refresh($)
-      .then(snapshot =>
-        snapshot.status !== null || snapshot.projects.length > 1 ? $.ui.open({ id: PANE, title: TITLE }) : undefined,
-      )
-      .catch(() => undefined)
+    // Só a linha de status: `session.start` roda a cada sessão, retomada e reload,
+    // e um painel que se abre aí volta sempre que a pesquisadora o fecha. Quem abre é o /projeto.
+    void refresh($).catch(() => undefined)
     return result
   })
 

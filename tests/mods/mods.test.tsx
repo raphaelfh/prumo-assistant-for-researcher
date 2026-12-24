@@ -164,6 +164,35 @@ test('o painel desenha uma linha por etapa e um botão no próximo passo, em tod
   expect(calls).toBe(2)
 })
 
+test('dentro de um pj_* iniciar e retomar a sessão só escreve a linha de status; /projeto abre', async ($, on) => {
+  let opened = 0
+  const lines: (string | undefined)[] = []
+  on('command.register', () => ({ value: { command: 'projeto' } }))
+  on('ui.open', () => {
+    opened += 1
+    return { value: { isPlaced: true } }
+  })
+  on('ui.status', (_, e) => {
+    lines.push(e.text)
+    return { value: undefined }
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.cwd', () => ({ value: '/pj' }))
+  on('mcp.connect', () => ({ value: { isConnected: true, server: 'plugin:par:prumo' } }))
+  on('mcp.call', inPj)
+
+  await $.session.start({ cwd: '/pj', surface: 'desktop', isInteractive: true })
+  await $.session.start({ cwd: '/pj', surface: 'desktop', isInteractive: true })
+  // monta o painel para dar tempo à leitura disparada no session.start
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.unmount()
+  expect(opened).toBe(0)
+  expect(lines.at(-1)).toBe('Etapa 3/4 · Leitura')
+
+  await $.command.run(PROJETO)
+  expect(opened).toBe(1)
+})
+
 test('fora de um pj_* o painel não abre sozinho, não chama project_status e /projeto explica', async ($, on) => {
   let opened = 0
   const tools: string[] = []
@@ -265,8 +294,8 @@ test('pasta com vários pj_*: o painel pede para escolher e lembra a escolha', a
   expect(await ui.find({ type: 'Text', text: /2 projetos/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /Raiz de projeto/ })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /Leitura/ })).toBeUndefined()
-  // abriu sozinho no session.start, sem /projeto
-  expect(opened).toBe(1)
+  // o painel não se abre sozinho: só o /projeto abre
+  expect(opened).toBe(0)
 
   await ui.press({ key: 'pick-pj_piloto_a' })
   expect(asked.at(-1)).toBe('/ws/pj_piloto_a')
@@ -276,6 +305,7 @@ test('pasta com vários pj_*: o painel pede para escolher e lembra a escolha', a
 
   // a escolha vale para as próximas atualizações
   await $.command.run(PROJETO)
+  expect(opened).toBe(1)
   expect(asked.at(-1)).toBe('/ws/pj_piloto_a')
 
   await ui.press({ key: 'switch' })
