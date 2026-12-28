@@ -319,7 +319,7 @@ def _pj_with_root(tmp_path: Path) -> tuple[Path, Path]:
 
 def _stub_pandoc_seams(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Mocka só os seams externos (binário, CSL, subprocess) — a guarda de
-    sobrescrita e o resto de `export()`/`compose()` rodam de verdade.
+    sobrescrita e o resto de `export()` rodam de verdade.
     `--to html` evita a validação estrutural do zip docx, mantendo o teste
     focado na guarda."""
     csl = tmp_path / "apa.csl"
@@ -454,96 +454,25 @@ def test_write_export_html_omits_first_use_note(
 
 
 @pytest.mark.parametrize(
-    ("command", "exc"),
-    [
-        ("export", export.CorruptDocxError),
-        ("compose", export.CorruptDocxError),
-        ("compose", export.MissingBibliographyPlaceholderError),
-    ],
-    ids=[
-        "export-corrupt-docx",
-        "compose-corrupt-docx",
-        "compose-missing-refs-placeholder",
-    ],
+    "exc", [export.CorruptDocxError, export.MissingBibliographyPlaceholderError]
 )
 def test_write_error_paths_show_clean_error(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    command: str,
     exc: type[RuntimeError],
 ) -> None:
     """Contrato de erro dos comandos docx: exceção de domínio em `_EXPORT_CATCHES`
-    vira exit 1 + mensagem pt-BR limpa, nunca traceback (era um quarteto de
-    testes quase idênticos — parametrizado no /simplify)."""
-    pj, page = _pj_with_bib(tmp_path)
-    if command == "compose":
-        index = pj / "docs" / "index.md"
-        index.write_text("---\npages: [docs/p.md]\n---\n")
-        args = ["write", "compose", "--index", str(index), "--to", "docx"]
-    else:
-        args = ["write", "export", str(page), "--to", "docx"]
+    vira exit 1 + mensagem pt-BR limpa, nunca traceback."""
+    _pj, page = _pj_with_bib(tmp_path)
 
     def _boom(**kw: object) -> Path:
         raise exc("mensagem teste")
 
-    monkeypatch.setattr(f"par.domains.write.cli.export.{command}", _boom)
-    result = runner.invoke(app, args)
+    monkeypatch.setattr("par.domains.write.cli.export.export", _boom)
+    result = runner.invoke(app, ["write", "export", str(page), "--to", "docx"])
     assert result.exit_code == 1
     assert "mensagem teste" in result.output
     assert "Traceback" not in result.output
-
-
-def test_write_compose_docx_omits_first_use_note(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """E6 sai só no ``export`` (ADR-0037, B4): o ``compose`` não grava
-    citemap, não pode ser ingerido, e a frase de revisão não se aplica."""
-    pj, _page = _pj_with_bib(tmp_path)
-    index = pj / "docs" / "index.md"
-    index.write_text("---\npages: [docs/p.md]\n---\n")
-    fake_out = pj / "build" / "exports" / "index.docx"
-    monkeypatch.setattr("par.domains.write.cli.export.compose", lambda **kw: fake_out)
-    result = runner.invoke(app, ["write", "compose", "--index", str(index), "--to", "docx"])
-    assert result.exit_code == 0, result.output
-    assert "Primeiro uso no Word" not in result.output
-
-
-def test_write_compose_warning_goes_to_console(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    pj, _page = _pj_with_bib(tmp_path)
-    index = pj / "docs" / "index.md"
-    index.write_text("---\npages: [docs/p.md]\n---\n")
-    fake_out = pj / "build" / "exports" / "index.docx"
-
-    def fake(**kw: Any) -> Path:
-        kw["on_warning"]("aviso teste")
-        return fake_out
-
-    monkeypatch.setattr("par.domains.write.cli.export.compose", fake)
-    result = runner.invoke(app, ["write", "compose", "--index", str(index), "--to", "docx"])
-    assert result.exit_code == 0, result.output
-    assert "⚠ aviso teste" in _flat(result.output)
-
-
-def test_write_compose_json_carries_warnings(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    pj, _page = _pj_with_bib(tmp_path)
-    index = pj / "docs" / "index.md"
-    index.write_text("---\npages: [docs/p.md]\n---\n")
-    fake_out = pj / "build" / "exports" / "index.docx"
-
-    def fake(**kw: Any) -> Path:
-        kw["on_warning"]("aviso teste")
-        return fake_out
-
-    monkeypatch.setattr("par.domains.write.cli.export.compose", fake)
-    result = runner.invoke(
-        app, ["write", "compose", "--index", str(index), "--to", "docx", "--json"]
-    )
-    assert result.exit_code == 0, result.output
-    assert json.loads(result.stdout)["warnings"] == ["aviso teste"]
 
 
 def test_write_export_twice_without_force_fails_cleanly(
@@ -579,47 +508,6 @@ def test_write_export_force_overwrites_existing_output(
     _stub_pandoc_seams(monkeypatch, tmp_path)
 
     result = runner.invoke(app, ["write", "export", str(page), "--to", "html", "--force"])
-
-    assert result.exit_code == 0, result.output
-    assert out.read_bytes() == b"<html>ok</html>"
-
-
-def test_write_compose_twice_without_force_fails_cleanly(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """`compose()` tinha o mesmo buraco de `export()` antes desta correção:
-    nenhuma guarda — `compose_command` sobrescrevia em silêncio. Mesma
-    fiação `--force`, mesmo teste ponta a ponta pela consistência."""
-    pj, _page = _pj_with_root(tmp_path)
-    index = pj / "docs" / "index.md"
-    index.write_text("---\npages: [docs/p.md]\n---\n")
-    out = pj / "build" / "exports" / "index.html"
-    out.parent.mkdir(parents=True)
-    out.write_bytes(b"conteudo do coautor")
-    _stub_pandoc_seams(monkeypatch, tmp_path)
-
-    result = runner.invoke(app, ["write", "compose", "--index", str(index), "--to", "html"])
-
-    assert result.exit_code != 0
-    assert "Traceback" not in result.output
-    assert "--force" in result.output
-    assert out.read_bytes() == b"conteudo do coautor"
-
-
-def test_write_compose_force_overwrites_existing_output(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    pj, _page = _pj_with_root(tmp_path)
-    index = pj / "docs" / "index.md"
-    index.write_text("---\npages: [docs/p.md]\n---\n")
-    out = pj / "build" / "exports" / "index.html"
-    out.parent.mkdir(parents=True)
-    out.write_bytes(b"conteudo antigo")
-    _stub_pandoc_seams(monkeypatch, tmp_path)
-
-    result = runner.invoke(
-        app, ["write", "compose", "--index", str(index), "--to", "html", "--force"]
-    )
 
     assert result.exit_code == 0, result.output
     assert out.read_bytes() == b"<html>ok</html>"

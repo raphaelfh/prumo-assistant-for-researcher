@@ -1,39 +1,19 @@
-"""Motor de `prumo paper connect <coleção>` (Fase 4 do zero-friction, escopo A emendado).
+"""Motor de `prumo paper connect <coleção>`.
 
 Resolve uma coleção do Zotero (com biblioteca e cadeia de pais) e liga o
-``references/_references.bib`` do projeto a ela via ``autoexport.add`` do
-Better BibTeX (BBT), eliminando a dor #1 do piloto: montar esse fio à mão.
+``_references.bib`` do projeto a ela via ``autoexport.add`` do Better BibTeX (BBT).
 
-**RISCO central (comprovado por grounding em BBT)**: o método JSON-RPC
-``autoexport.add`` **cria** a coleção no Zotero se o ``bbt_path`` informado
-não existir — ele não falha, não avisa, apenas materializa uma coleção
-fantasma (e a cadeia de pais inteira junto). Por isso a resolução prévia
-(que só lê, via ``user.groups``) tem que confirmar a existência da coleção
-**antes** de qualquer chamada que mute o estado do Zotero.
+**Risco central**: ``autoexport.add`` CRIA a coleção se o ``bbt_path`` não existir, com a
+cadeia de pais inteira e sem avisar. Por isso nenhum caminho chega nele sem passar por
+``plan_connection``, que só lê o Zotero. Criar é opt-in (``create=True``, ADR-0028), e o
+``ConnectPlan`` diz antes QUAIS segmentos nascerão; sem isso, ``CollectionNotFoundError``.
 
-ADR-0028 emenda o ADR-0020 e promove esse efeito colateral a capacidade
-**opt-in explícito**: com ``create=True`` (a flag ``--create`` do CLI), uma
-coleção inexistente passa a ser criada de propósito, e ``ConnectPlan`` diz
-de antemão QUAIS segmentos do caminho já existem e quais nascerão — para
-que um typo não vire coleção fantasma silenciosa. Sem ``create=True`` nada
-muda: ``CollectionNotFoundError`` com sugestões e a garantia "NADA foi
-criado". Nenhum caminho de código chega em ``autoexport.add`` sem passar
-por ``plan_connection`` — e nenhum teste deste módulo chama o Zotero real:
-o seam ``_http_post_json`` abaixo é sempre mockado (o Zotero real do dono
-da máquina roda em ``127.0.0.1:23119``).
+Criar e conectar são a mesma chamada: não há "criar coleção vazia" neste canal. E não há
+desfazer: o BBT não expõe ``autoexport.remove``/``list`` e a API local do Zotero recusa
+``DELETE`` de coleção; remover é manual, na UI do Zotero.
 
-Criar é **efeito colateral** de ``autoexport.add``, não API dedicada: não
-existe "criar coleção vazia" neste canal, criar e conectar são a mesma
-chamada. Por isso a capacidade vive aqui e não vira um ``prumo paper
-new-collection``. E não há desfazer: o BBT desta versão não expõe
-``autoexport.remove`` nem ``autoexport.list`` (``-32601 Method not found``),
-e a API local do Zotero recusa ``DELETE`` de coleção (``501``) — remover é
-manual, na UI do Zotero.
-
-O seam de transporte é ``_http_post_json`` (JSON-RPC do BBT em
-``core.deps.bbt_rpc_url()``, sem autenticação, ``urllib`` da stdlib —
-ADR-0007); os testes fazem
-``monkeypatch.setattr("par.domains.paper.connect._http_post_json", ...)``.
+Todo o transporte passa por ``_http_post_json`` (``urllib``, ADR-0007), sempre mockado em
+teste: o Zotero real da máquina escuta na mesma porta.
 """
 
 from __future__ import annotations
@@ -54,12 +34,10 @@ from par.core.bib import parse_bib
 from par.core.deps import (
     SANDBOX_EXCLUDE_HINT,
     ZOTERO_NO_BBT_HINT,
-    ZOTERO_WSL_HINT,
     bbt_rpc_url,
     in_claude_sandbox,
     zotero_base,
 )
-from par.core.wsl import distro_name, posix_to_windows, wsl_version
 from par.domains.paper.errors import PaperError
 from par.domains.paper.link import PERSONAL_LIBRARY_ID, write_link
 from par.domains.paper.schemas.v1 import ZoteroLink
@@ -70,8 +48,8 @@ BETTER_BIBLATEX_GUID = "f895aa0d-f28e-47fe-b247-2ea77c6ed583"
 # (`monkeypatch.setattr(".../connect._sleep", lambda _s: None)`).
 _sleep = time.sleep
 
-#: Dica de ``exported=False`` (E17, Spec B §Erros): o BBT agendou o export,
-#: mas o ``.bib`` ainda não apareceu dentro do poll.
+# Dica de ``exported=False``: o BBT agendou o export, mas o ``.bib`` ainda não
+# apareceu dentro do poll.
 EXPORT_PENDING_HINT = (
     "O Better BibTeX ainda não gravou o .bib (pode levar alguns segundos). Se ele não "
     "aparecer, atualize o Better BibTeX para 9.0.65 ou mais novo (Tools → Plugins; as "
@@ -81,11 +59,10 @@ EXPORT_PENDING_HINT = (
 
 
 def _offline_msg() -> str:
-    """Mensagem de Zotero inalcançável (E15), pela causa real.
+    """Mensagem de Zotero inalcançável, pela causa real.
 
-    Dentro do sandbox do Bash do Claude Code o Zotero do host nunca responde,
-    esteja aberto ou não: a mensagem ensina a sair do sandbox em vez de mandar
-    abrir um Zotero que provavelmente já está aberto.
+    Dentro do sandbox do Bash do Claude Code o Zotero do host nunca responde, esteja
+    aberto ou não: a mensagem ensina a sair do sandbox.
     """
     base = zotero_base()
     if in_claude_sandbox():
@@ -94,8 +71,6 @@ def _offline_msg() -> str:
             f"Zotero em {base}. Peça para repetir o comando fora do sandbox (o Claude "
             f"pede permissão). {SANDBOX_EXCLUDE_HINT}"
         )
-    if wsl_version() == 2:
-        return f"O Zotero não respondeu em {base}. {ZOTERO_WSL_HINT}, e repita o comando."
     return (
         f"O Zotero não respondeu em {base}. Abra o Zotero (com o Better BibTeX), "
         f"confira com `prumo doctor` e repita o comando."
@@ -105,8 +80,7 @@ def _offline_msg() -> str:
 def _http_error_msg(code: int) -> str:
     """Mensagem de Zotero que respondeu, mas com erro HTTP no JSON-RPC do BBT.
 
-    404 é o caso E12 do doctor (Zotero aberto, Better BibTeX ausente ou ainda
-    iniciando) e reusa a mesma dica; outro código pede reiniciar o Zotero.
+    404 é Better BibTeX ausente ou ainda iniciando; outro código pede reiniciar o Zotero.
     """
     base = zotero_base()
     if code == 404:
@@ -657,21 +631,6 @@ def _ensure_placeholder(pj_path: Path) -> None:
         )
 
 
-def bbt_target(bib: Path) -> str:
-    """Caminho do ``.bib`` como o Better BibTeX o grava.
-
-    No WSL2 o Zotero roda no Windows, que não enxerga ``/home/...``: o destino vai
-    como UNC do distro (``\\\\wsl.localhost\\<distro>\\home\\...``) ou, para
-    projeto num disco do Windows, como ``C:\\...`` (ADR-0051). Zotero instalado
-    dentro do próprio WSL não é suportado.
-    """
-    resolved = bib.resolve()
-    distro = distro_name()
-    if wsl_version() == 2 and distro:
-        return posix_to_windows(resolved, distro)
-    return str(resolved)
-
-
 def _add_and_link(
     pj_path: Path,
     ref: CollectionRef,
@@ -682,7 +641,7 @@ def _add_and_link(
 ) -> ConnectResult:
     """``autoexport.add`` + poll de cortesia + ``.claude/zotero.toml``. Só depois das guardas."""
     bib = pj_layout.bib_path(pj_path)
-    resp = _rpc("autoexport.add", [ref.bbt_path, BETTER_BIBLATEX_GUID, bbt_target(bib)])
+    resp = _rpc("autoexport.add", [ref.bbt_path, BETTER_BIBLATEX_GUID, str(bib.resolve())])
     if "error" in resp:
         raise ZoteroOfflineError(
             f"Better BibTeX recusou o autoexport: {resp['error']}. Confira no Zotero: "

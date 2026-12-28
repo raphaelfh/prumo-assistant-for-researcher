@@ -90,7 +90,7 @@ def diff_command(
                     f"  • {c.field}: {c.before!r} → {c.after!r} "
                     f"({'estrutural' if c.structural else 'cosmético'})"
                 )
-        if json_mode:  # modo texto já disse tudo nas linhas acima (Princípio VIII)
+        if json_mode:  # modo texto já disse tudo nas linhas acima
             console.emit(
                 {
                     "changes": [_change_to_dict(c) for c in diff.changes],

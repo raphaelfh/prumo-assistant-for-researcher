@@ -1,49 +1,11 @@
-"""Servidor MCP local (stdio) do prumo — `prumo`.
+"""Servidor MCP local (stdio) do PAR, `prumo`: revisão, bibliografia e status do projeto.
 
-Task 1 da Fase 3 da ponte docx↔CriticMarkup
-(`docs/superpowers/plans/2026-07-24-ponte-fase3-mcp-reconciliador.md`):
-expõe o ciclo de revisão (`reviews/<slug>/{review.md,events.yaml,
-review-comments.yaml}`, produzidos por `domains.write.review.ingest`) para
-agentes (Claude Code/Desktop) via `mcp` (SDK oficial, FastMCP —
-`mcp==1.28.1`, ADR-0017 a registrar na Task 5).
+Vive no topo do pacote porque importa vários domínios (ADR-0017). Cada tool delega ao
+domínio e devolve dado plano, nunca objeto de domínio; nenhuma lógica mora aqui.
 
-Vive no TOPO do pacote (não em `domains/`) porque é a própria fachada do
-protocolo — importa domínios livremente (`domains/write/review.py`, os
-leitores read-side e a proposta de edição), nunca o contrário; `core/`
-permanece intocado (regra deste plano — "Global Constraints").
-
-Fachada fina sobre o domínio: nenhuma lógica de revisão mora aqui. Cada
-tool delega ao leitor de domínio correspondente (`review.status`/
-`read_events_file`/`read_worklist` — resolução de caminho, validação de
-schema, agregação de contagens e mensagens pt-BR moram lá, fonte única;
-consolidação do achado do /simplify 2026-07-25, que encontrou a fachada
-re-implementando essas leituras com wording divergente) e devolve dado
-plano (`dict`/`list[dict]`/`str`) — nunca um objeto de domínio. A única
-adaptação local é de contrato de erro: FastMCP serializa qualquer exceção
-do corpo da tool como erro de protocolo (nunca um traceback cru chega ao
-agent-host), mas só `ValueError` com mensagem pt-BR + comando dá ao agente
-algo acionável — então `_domain_read` re-levanta o `FileNotFoundError`
-pt-BR do domínio (sidecar ausente ou raiz de projeto não localizada) como
-`ValueError`, unificando o contrato de erro das tools; `ValueError` de
-sidecar corrompido já sai pronto do domínio.
-
-Desde 2026-08-23 o servidor cobre também o domínio `paper` (6 tools, uma
-delas mutante — ver `MUTATING_TOOLS`); desde 2026-11-15, `project_status`
-(só leitura: as etapas do estudo, ADR-0043) e `project_list` (os `pj_*` de
-uma pasta, para o painel escolher), e por isso deixou de se chamar
-`prumo-review`: o nome é o prefixo das tools no agent-host —
-`mcp__plugin_par_prumo__paper_find` quando servido pelo plugin (ADR-0037,
-B8); `mcp__prumo__*` só no `.mcp.json` de projeto deste repo. ADR emendando
-a 0017.
-
-Task 1 entrega as 3 tools READ-ONLY (`review_status`, `review_events`,
-`review_worklist`) + `run_stdio()` (chamado por `prumo mcp serve`,
-`cli.py`). Task 2 acrescenta a única tool de ESCRITA (`propose_prose_edit`)
-— fachada fina sobre `domains.write.review.propose_prose_edit` (lógica e
-guardas I1/I3b moram no domínio; ver docstring de lá). A tradução de
-`pydantic.ValidationError` pra `ValueError` pt-BR+comando (sidecar
-corrompido/fora do schema — achado da review da Task 1) mora hoje nos
-leitores de domínio, não mais aqui.
+Contrato de erro: o FastMCP transforma qualquer exceção em erro de protocolo, mas só um
+`ValueError` com mensagem pt-BR e comando de correção é acionável pelo agente. Por isso
+`_domain_read` e `_paper_call` traduzem os erros do domínio para `ValueError`.
 """
 
 from __future__ import annotations
@@ -126,22 +88,15 @@ def propose_prose_edit(
     author: str = "agente",
 ) -> dict[str, Any]:
     """Insere uma marca CriticMarkup PENDENTE no worklist (`review.md`) de
-    `page`, proposta por um agente — a ÚNICA tool de ESCRITA deste servidor.
+    `page`, proposta por um agente.
 
-    Fachada fina sobre `domains.write.review.propose_prose_edit`: zero
-    lógica de revisão aqui, só tradução `str` (protocolo MCP) -> `Path`
-    (domínio) e de volta a dado plano. A proposta NUNCA aplica nada
-    sozinha — vira marca pendente que um humano decide via `prumo write
-    review apply --by-author agente` (ou `apply_review(by_author="agente",
-    ...)`); as guardas I1/I3b (payload de citação, âncora que toca
-    citação (`[@key]` ou `@key`)) e a validação de `anchor_excerpt`/`position` moram no
-    domínio e chegam aqui como `ValueError` pt-BR já pronto — esta tool só
-    traduz `FileNotFoundError` (raiz do projeto ou worklist ausente, mesmo
-    padrão das 3 tools read-only acima) para o mesmo tipo.
+    A proposta NUNCA aplica nada sozinha: vira marca pendente que um humano decide via
+    `prumo write review apply --by-author agente`. Payload com citação, âncora que toca
+    citação (`[@key]` ou `@key`) e `anchor_excerpt`/`position` inválidos são recusados com a
+    mensagem do que corrigir.
 
-    Devolve `{"review_md": <caminho>, "inserted_mark_index": <índice>}` —
-    dado plano (nunca o `ProposalResult` de domínio), mesma disciplina das
-    outras tools deste módulo."""
+    Devolve `{"review_md": <caminho>, "inserted_mark_index": <índice>}`.
+    """
     try:
         result = review.propose_prose_edit(
             Path(page),

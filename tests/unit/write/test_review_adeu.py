@@ -1,5 +1,5 @@
 """Seam do adeu pinado (`_run_adeu_extract`) + parser de marcas com autoria
-(`parse_adeu_markdown`) — Task 4 da ponte Fase 2.
+(`parse_adeu_markdown`).
 
 `_run_adeu_extract` roda o adeu 1.29.0, travado no uv.lock, por
 `sys.executable -I -m adeu.cli extract --json <docx> -o -`; subprocess
@@ -79,7 +79,7 @@ def test_parse_adeu_markdown_golden_clean_text_strips_annotations_and_footer() -
 
 
 def test_parse_adeu_markdown_golden_offsets_index_into_clean_text() -> None:
-    """DECISÃO da Task 4: offsets de `ReviewMark` são no `clean_text` (pós
+    """DECISÃO da offsets de `ReviewMark` são no `clean_text` (pós
     remoção de anotações/rodapé) — reconstruir cada marca via
     `criticmarkup.emit` a partir de `clean_text[start:end]` precisa bater
     exatamente com a marca original (mesmo kind/a/b)."""
@@ -330,7 +330,7 @@ def test_check_adeu_available_com_adeu(monkeypatch: pytest.MonkeyPatch) -> None:
     review._check_adeu_available()
 
 
-# --- Task 5: coleta de comentários (ReviewCommentsFile) ----------------------
+# --- coleta de comentários (ReviewCommentsFile) ----------------------
 
 
 def _docx_with_one_comment(path: Path) -> Path:

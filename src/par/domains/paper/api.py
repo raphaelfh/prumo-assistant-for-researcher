@@ -1,12 +1,4 @@
-"""Python API pra ``paper`` — gateway pra notebooks.
-
-Re-exports puros dos módulos de domínio. Mantém superfície estável (SemVer)
-sem boilerplate de wrappers passthrough::
-
-    from par import api
-    api.paper.sync(pj_path)
-    api.paper.find(pj_path, "risk prediction")
-"""
+"""Operações de ``paper`` que o servidor MCP (``par.mcp_server``) expõe."""
 
 from __future__ import annotations
 

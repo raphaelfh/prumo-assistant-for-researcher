@@ -1,8 +1,7 @@
-"""CriticMarkup — parse/emit/accept/reject das 5 marcas.
+"""CriticMarkup: parse/emit/accept/reject das 5 marcas.
 
-Substrato da ponte docx↔CriticMarkup (spec 2026-07-05): a camada de revisão
-vive inline no ``.md`` como marcas planas (nunca aninhadas). Nível-formato
-puro — este módulo NÃO importa de ``domains/``.
+Substrato da ponte docx↔CriticMarkup: a revisão vive inline no ``.md`` como marcas
+planas, nunca aninhadas. Não importa de ``domains/``.
 
 Marcas: ``{++ins++}`` ``{--del--}`` ``{~~a~>b~~}`` ``{==destaque==}``
 ``{>>comentário<<}``.
@@ -45,11 +44,7 @@ class Mark:
 
 
 def parse(text: str) -> list[Mark]:
-    """Extrai as marcas planas de ``text``.
-
-    Marcas aninhadas ou não fechadas são erro (o transplante nunca as
-    produz — spec: "o parser só vê marcas planas").
-    """
+    """Extrai as marcas planas de ``text``; marca aninhada ou não fechada é erro."""
     marks: list[Mark] = []
     pos = 0
     while True:

@@ -98,7 +98,7 @@ def test_core_is_minimal_and_modules_rebuild(tmp_path: Path) -> None:
         "docs/protocol.md",
         "docs/templates/README.md",
         ".claude/rules/ml_stack.md",
-        ".claude/rules/coding_style.md",
+        ".claude/rules/ml_modeling.md",
         "docs/concepts",
         "docs/findings",
         "pyproject.toml",

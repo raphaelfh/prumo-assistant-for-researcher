@@ -4,33 +4,19 @@ Decisão arquitetural (DRY):
 ``SKILL.md`` é a **única** fonte de metadata por skill. Não temos ``manifest.yaml``
 separado. Tudo que precisa ser declarado vai no frontmatter YAML, sob a chave
 ``prumo:`` pra não conflitar com convenções universais (``name``, ``description``)
-que outros agent-hosts (Cursor, Codex, Gemini) já consomem.
+que os outros hosts já consomem.
 
-Exemplo mínimo (campos obrigatórios em **bold**):
-
-    ---
-    name: paper                      # **obrigatório** — id único
-    description: Extrai PDF → callout estruturado.   # **obrigatório**
-    prumo:
-      version: 1.0.0                 # default "0.0.0" se omitido
-      schema: PaperCallout/v1        # contrato de saída versionado
-      determinism: agentic           # agentic | deterministic | hybrid
-      agent_compat: [claude-code]    # hosts onde foi validada
-      cost_estimate: ~4k tokens      # informativo
-      inputs:
-        citekey: required
-    ---
-
-    # Paper Extract — corpo Markdown/Jinja2 que vira o prompt
+Chaves lidas: ``name``, ``description`` e ``allowed-tools``; sob ``prumo:``, ``phrases``
+(obrigatória em modo), ``legacy``, ``write_kind``, ``disclosure_task``, ``locale_lock`` e
+``guidelines_reviewed``. O resto é ignorado.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
-from typing import Any
 
 import yaml
 
@@ -38,9 +24,6 @@ from par import ManifestError
 from par.core.config import WRITING_LANGUAGES
 
 _FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n?", re.DOTALL)
-
-VALID_DETERMINISM = frozenset({"agentic", "deterministic", "hybrid"})
-VALID_REQUIRES = frozenset({"cli", "qmd", "zotero"})
 
 # Token de ``allowed-tools``: ``Bash(prumo paper *)`` tem espaço dentro do
 # parêntese e precisa sair inteiro; o resto é separado por espaço.
@@ -92,33 +75,18 @@ class SkillManifest:
     body: str
     path: Path
 
-    version: str = "0.0.0"
-    schema: str | None = None
-    determinism: str = "agentic"
-    agent_compat: tuple[str, ...] = ()
-    cost_estimate: str | None = None
     guidelines_reviewed: str | None = None
-    inputs: dict[str, str] = field(default_factory=dict)
-    requires: tuple[str, ...] = ()
-    prose: bool = False
     locale_lock: str | None = None
-    # Superfície por domínio (spec 2026-09-12): campos de modo.
     phrases: tuple[str, ...] = ()
     legacy: tuple[str, ...] = ()
     write_kind: str | None = None
     disclosure_task: str | None = None
     allowed_tools: tuple[str, ...] = ()
-    argument_hint: str | None = None
     modes: tuple[SkillManifest, ...] = ()
-
-    extra: dict[str, Any] = field(default_factory=dict)
 
 
 def parse_skill_file(path: Path) -> SkillManifest:
-    """Lê e valida um ``SKILL.md``. Levanta ``ManifestError`` em qualquer falha.
-
-    O parser preserva campos desconhecidos sob ``extra`` pra forward-compatibility.
-    """
+    """Lê e valida um ``SKILL.md``. Levanta ``ManifestError`` em qualquer falha."""
     if not path.is_file():
         raise ManifestError(f"SKILL.md não encontrado: {path}")
     text = path.read_text(encoding="utf-8")
@@ -148,50 +116,6 @@ def parse_skill_file(path: Path) -> SkillManifest:
     if not isinstance(prumo_block, dict):
         raise ManifestError(f"{path}: bloco 'prumo:' deve ser um mapping.")
 
-    determinism = str(prumo_block.get("determinism", "agentic"))
-    if determinism not in VALID_DETERMINISM:
-        raise ManifestError(
-            f"{path}: prumo.determinism='{determinism}' inválido; use {sorted(VALID_DETERMINISM)}"
-        )
-
-    agent_compat_raw = prumo_block.get("agent_compat")
-    if agent_compat_raw is None:
-        agent_compat: tuple[str, ...] = ()
-    elif isinstance(agent_compat_raw, str):
-        agent_compat = (agent_compat_raw,)
-    elif isinstance(agent_compat_raw, list):
-        agent_compat = tuple(str(x) for x in agent_compat_raw)
-    else:
-        raise ManifestError(f"{path}: prumo.agent_compat deve ser string ou lista.")
-
-    inputs_raw = prumo_block.get("inputs") or {}
-    if not isinstance(inputs_raw, dict):
-        raise ManifestError(f"{path}: prumo.inputs deve ser um mapping.")
-    inputs = {str(k): str(v) for k, v in inputs_raw.items()}
-
-    requires_raw = prumo_block.get("requires")
-    if requires_raw is None:
-        requires: tuple[str, ...] = ()
-    elif isinstance(requires_raw, str):
-        requires = (requires_raw,)
-    elif isinstance(requires_raw, list):
-        requires = tuple(str(x) for x in requires_raw)
-    else:
-        raise ManifestError(f"{path}: prumo.requires deve ser string ou lista.")
-    invalid = [r for r in requires if r not in VALID_REQUIRES]
-    if invalid:
-        raise ManifestError(
-            f"{path}: prumo.requires inválido {invalid}; use {sorted(VALID_REQUIRES)}"
-        )
-    # dedup preservando ordem (emenda pós-review T1: o campo dirige GERAÇÃO —
-    # duplicata silenciosa viraria bloco de preflight duplicado).
-    requires = tuple(dict.fromkeys(requires))
-
-    prose_raw = prumo_block.get("prose", False)
-    if not isinstance(prose_raw, bool):
-        raise ManifestError(f"{path}: prumo.prose deve ser booleano (true/false).")
-    prose = prose_raw
-
     locale_lock_raw = prumo_block.get("locale_lock")
     locale_lock: str | None = None
     if locale_lock_raw is not None:
@@ -200,11 +124,6 @@ def parse_skill_file(path: Path) -> SkillManifest:
             raise ManifestError(
                 f"{path}: prumo.locale_lock='{locale_lock}' inválido; "
                 f"use um de {sorted(WRITING_LANGUAGES)}"
-            )
-        if not prose:
-            raise ManifestError(
-                f"{path}: prumo.locale_lock só faz sentido com prumo.prose: true "
-                "(a trava dirige o bloco de prosa gerado)."
             )
 
     allowed_raw = meta.get("allowed-tools")
@@ -216,46 +135,17 @@ def parse_skill_file(path: Path) -> SkillManifest:
         allowed_tools = tuple(dict.fromkeys(str(x) for x in allowed_raw))
     else:
         raise ManifestError(f"{path}: allowed-tools deve ser string ou lista.")
-    argument_hint_raw = meta.get("argument-hint")
-
-    extra_keys = set(prumo_block) - {
-        "version",
-        "schema",
-        "determinism",
-        "agent_compat",
-        "cost_estimate",
-        "guidelines_reviewed",
-        "inputs",
-        "requires",
-        "prose",
-        "locale_lock",
-        "phrases",
-        "legacy",
-        "write_kind",
-        "disclosure_task",
-    }
-    extra = {k: prumo_block[k] for k in extra_keys}
 
     return SkillManifest(
         name=name.strip(),
         description=description.strip(),
         body=body,
         path=path,
-        version=str(prumo_block.get("version", "0.0.0")),
-        schema=(str(prumo_block["schema"]) if prumo_block.get("schema") else None),
-        determinism=determinism,
-        agent_compat=agent_compat,
-        cost_estimate=(
-            str(prumo_block["cost_estimate"]) if prumo_block.get("cost_estimate") else None
-        ),
         guidelines_reviewed=(
             str(prumo_block["guidelines_reviewed"])
             if prumo_block.get("guidelines_reviewed")
             else None
         ),
-        inputs=inputs,
-        requires=requires,
-        prose=prose,
         locale_lock=locale_lock,
         phrases=_str_tuple(prumo_block.get("phrases"), field_name="prumo.phrases", path=path),
         legacy=_str_tuple(prumo_block.get("legacy"), field_name="prumo.legacy", path=path),
@@ -264,8 +154,6 @@ def parse_skill_file(path: Path) -> SkillManifest:
             str(prumo_block["disclosure_task"]) if prumo_block.get("disclosure_task") else None
         ),
         allowed_tools=allowed_tools,
-        argument_hint=(str(argument_hint_raw) if argument_hint_raw else None),
-        extra=extra,
     )
 
 
@@ -409,7 +297,7 @@ def stale_guideline_warnings(
     """Avisos para skills cujo ``guidelines_reviewed`` está velho ou inválido.
 
     Só considera skills que **declaram** o campo — é opt-in por skill. Mantém o
-    julgamento de validade fora do LLM (Princípio II): living guidelines como
+    julgamento de validade fora do LLM: living guidelines como
     TRIPOD-LLM mudam a cada ~3 meses; sem revisão a prose envelhece em silêncio.
     """
     out: list[str] = []

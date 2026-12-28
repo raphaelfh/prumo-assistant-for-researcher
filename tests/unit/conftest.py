@@ -75,12 +75,9 @@ def _outside_claude_sandbox(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _outside_wsl(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """A suíte roda igual dentro e fora do WSL (ADR-0051): sem distro no ambiente e com
-    um kernel inexistente. Os testes de WSL definem os dois."""
-    monkeypatch.delenv("WSL_DISTRO_NAME", raising=False)
+def _default_zotero_base(monkeypatch: pytest.MonkeyPatch) -> None:
+    """O endereço do Zotero de quem roda a suíte não vaza para os testes."""
     monkeypatch.delenv("PRUMO_ZOTERO_BASE", raising=False)
-    monkeypatch.setattr("par.core.wsl._osrelease_path", tmp_path / "_sem_osrelease")
 
 
 @pytest.fixture(autouse=True)

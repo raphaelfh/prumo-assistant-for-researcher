@@ -103,8 +103,8 @@ class CiteMapFile(BaseModel):
     bib_sha256: str
     docx_sha256: str
     occurrences: list[CiteOccurrence]
-    # Proveniência (Princípio V); gravado como ``_meta`` no JSON. Opcional: citemap
-    # antigo sem o bloco continua válido.
+    # Proveniência; gravado como ``_meta`` no JSON. Opcional: citemap antigo sem o bloco
+    # continua válido.
     meta: dict[str, Any] | None = Field(default=None, alias="_meta")
 
 
@@ -185,12 +185,9 @@ class ReviewEventsFile(BaseModel):
 class ReviewStatus(BaseModel):
     """Contagens agregadas do ciclo de revisão de uma página.
 
-    Diferente dos demais schemas deste módulo, NÃO é um arquivo sidecar: é o
-    retorno de :func:`domains.write.review.status`, consumido pela tool MCP
-    ``review_status``. Ganha ``schema_version`` porque atravessa a fronteira
-    de protocolo — um agent-host precisa detectar mudança de contrato sem
-    inferir pelo shape ([ADR-0017](../../adr/adr-0017-prumo-mcp-reconciliador.md),
-    dívida quitada em 2026-08-23).
+    NÃO é um arquivo sidecar: é o retorno de :func:`domains.write.review.status`, consumido
+    pela tool MCP ``review_status``. Tem ``schema_version`` porque atravessa a fronteira de
+    protocolo (ADR-0017).
     """
 
     schema_version: Literal["ReviewStatus/v1"] = "ReviewStatus/v1"
@@ -202,7 +199,7 @@ class ReviewStatus(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# PeerReviewReport/v1 — contrato do modo `review critique` (spec 2026-09-12, D3)
+# PeerReviewReport/v1: contrato do modo `review critique`
 # ---------------------------------------------------------------------------
 
 DraftGenre = Literal[
@@ -279,7 +276,7 @@ _ACCUSATIONS = frozenset({"partial", "contradicts", "not_found"})
 
 
 class CitationCheck(BaseModel):
-    """Triagem de uma fonte citada pelo draft (spec citation-grounding).
+    """Triagem de uma fonte citada pelo draft.
 
     O extract é resumo de LLM: libera (``supports``), nunca acusa. Acusação exige
     abstract ou texto completo e trecho literal da fonte.

@@ -62,7 +62,7 @@ def test_bloco_sem_dado_de_paciente_so_mantem_dado_fora_do_git() -> None:
 
 
 def test_template_do_pj_base_traz_o_bloco_dos_defaults() -> None:
-    """O AGENTS.md empacotado não pode divergir do renderizador (Princípio VII)."""
+    """O AGENTS.md empacotado não pode divergir do renderizador."""
     agents = (resolve_resource("templates") / "pj_base" / "AGENTS.md").read_text(encoding="utf-8")
     assert pr.render_project_rules(_cfg()) in agents
     assert "Idioma de **interação**: pt-BR. Idioma" not in agents.split(pr.BLOCK_BEGIN)[0]

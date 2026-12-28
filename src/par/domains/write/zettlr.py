@@ -1,24 +1,14 @@
 """Geração do perfil de export do Zettlr (Pandoc defaults file).
 
-O Zettlr exporta via perfis — defaults files com ``reader`` e ``writer``
-obrigatórios (exigência do assets manager dele). Este módulo gera o
-``docs/templates/prumo-docx.yaml`` do projeto replicando o que dá para
-reproduzir do ``prumo write export --to docx`` sem Python: a cadeia
-``citeproc`` ANTES do ``zotero_live_docx.lua``. O citeproc entra como
-item da lista ``filters`` porque só a ordem DENTRO de ``filters:`` é
-garantida pelo manual do Pandoc ("Filters are run in the order
-specified"). ``citeproc: true`` não oferece controle de ordem — na
-prática é prependado à cadeia (verificado com filtro-sonda em pandoc
-3.9.0.2: o Lua recebe ``(Autor 2001)``, ou seja o citeproc já rodou),
-mas isso é detalhe de implementação não documentado. NUNCA declarar os
-dois juntos: o citeproc roda duas vezes e a bibliografia sai
-duplicada.
+Gera o ``docs/templates/prumo-docx.yaml`` do projeto com o que dá para reproduzir do
+``prumo write export --to docx`` sem Python: a cadeia ``citeproc`` ANTES do
+``zotero_live_docx.lua``. O citeproc entra como item de ``filters`` porque só ali o manual
+do Pandoc garante a ordem. NUNCA declarar também ``citeproc: true``: ele rodaria duas
+vezes e a bibliografia sairia duplicada.
 
-Fica de fora por design (spec 2026-07-22): lookup BBT (URIs de relink)
-e guardas pós-export — exclusivos do caminho canônico ``prumo write
-export``. O perfil é gerado por máquina (cópia do filtro no projeto,
-caminho estável entre versões) — nunca commitado: o
-``zettlr-profile`` garante a linha do perfil no ``.gitignore`` do pj.
+Ficam de fora o vínculo com o Zotero e as guardas pós-export, exclusivos do ``prumo write
+export``. O perfil tem caminhos desta máquina e nunca é commitado: o ``zettlr-profile``
+garante a linha no ``.gitignore`` do pj.
 """
 
 from __future__ import annotations

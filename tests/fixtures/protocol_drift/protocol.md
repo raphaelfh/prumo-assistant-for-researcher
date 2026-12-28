@@ -1,11 +1,11 @@
 # Protocolo — excerto
 
-**Janela temporal.** um corte transversal sem seguimento, com coleta on-line entre março e agosto de 2023
+**Janela temporal.** um corte transversal sem seguimento, com coleta on-line entre abril e outubro de 2030
 
-- Janela de coleta: **março a agosto de 2023**.
+- Janela de coleta: **abril a outubro de 2030**.
 
-- n=48 responderam ao módulo sociodemográfico.
-- n=31 completaram o questionário do estudo — **base analítica principal**.
+- n=180 responderam ao módulo sociodemográfico.
+- n=150 completaram o questionário do estudo — **base analítica principal**.
 
 **Comparações (exploratórias).**
 
@@ -14,3 +14,5 @@
 - Quantitativas: Mann–Whitney.
 
 **Estratificações exploratórias pré-declaradas**
+
+<!-- Sintético: população, n e datas inventados. -->

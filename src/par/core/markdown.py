@@ -1,10 +1,6 @@
 """Normalizador do Markdown do wiki (wikilink, embed, callout, block ID) → Pandoc Markdown.
 
-Citação é gramática Pandoc pura (``[@key]``/``@key`` — ver
-``core/citations``); este módulo não tem nenhuma regra de citação, só o
-wikilink de página e os demais átomos de wiki abaixo (spec 2026-07-22,
-retirada do legado ``[[@key]]``). Regras (ver spec sec. 4.2 do export
-pipeline):
+Citação é gramática Pandoc pura (``core/citations``); aqui não há regra de citação.
 
 - ``[[file]]`` → ``file`` (texto plano)
 - ``[[file|alias]]`` → ``alias``
@@ -15,8 +11,7 @@ pipeline):
   (``^1^``, ``R^2^``) passa intacto
 - Code blocks, footnotes, tags: passthrough.
 
-``normalize_markdown_with_map`` roda um motor de edits (coleta única sobre o
-texto-fonte) e devolve, junto do texto normalizado, um span-map lossless
+``normalize_markdown_with_map`` devolve, junto do texto, um span-map lossless
 norm↔source (``SpanFragment``); ``normalize_markdown`` é o wrapper textual.
 """
 
@@ -66,21 +61,10 @@ def split_frontmatter(text: str) -> tuple[dict[str, Any], str]:
 
 
 def split_frontmatter_raw(text: str) -> tuple[str, str]:
-    """Separa o BLOCO de frontmatter VERBATIM (delimitadores ``---`` inclusos)
-    do corpo — sem passar por ``yaml.safe_load``/``yaml.safe_dump``.
+    """Separa o frontmatter VERBATIM (delimitadores ``---`` inclusos) do corpo.
 
-    Diferente de :func:`split_frontmatter` (que parseia o YAML e portanto
-    perde comentários e formatação num eventual re-dump), esta função devolve
-    ``raw_block`` byte a byte tal como aparece na fonte — usada pela ponte
-    docx↔CriticMarkup (``domains/write/review.py``) para write-back
-    byte-fiel de frontmatter (Fix pós-review da Fase 2/Task 9, achado
-    Crítico 1: reserializar via ``yaml.safe_dump`` deletava comentários YAML
-    e reformatava o bloco).
-
-    Retorna ``(raw_block, body)``; ``("", text)`` se não houver frontmatter
-    — ``raw_block + body == text`` sempre (round-trip exato), pela mesma
-    razão que ``split_frontmatter`` reusa: ``text[match.end():]`` é o
-    complemento exato de ``match.group(0)``.
+    Para quem reescreve o arquivo: parsear e serializar o YAML apagaria comentários e
+    formatação. Retorna ``(raw_block, body)``, com ``raw_block + body == text`` sempre.
     """
     match = _FRONTMATTER_RE.match(text)
     if not match:

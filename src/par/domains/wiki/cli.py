@@ -13,12 +13,12 @@ from par.core import pj_layout
 from par.core.cli_io import parse_json_list, read_stdin_json, read_stdin_text
 from par.core.cli_op import cli_run
 from par.core.note_paths import slugify
-from par.domains.wiki import findings, index, lint, stats, study
+from par.domains.wiki import findings, index, lint, study
 from par.domains.wiki.schemas.v1 import StepLog
 
 wiki_app = typer.Typer(
     name="wiki",
-    help="Conhecimento: lint, index, stats. Skills agênticas (ingest/query) vivem no host.",
+    help="Conhecimento: lint, index. Skills agênticas (ingest/query) vivem no host.",
     no_args_is_help=True,
 )
 
@@ -63,16 +63,6 @@ def index_command(
         console.emit(report)
         if not report["ok"]:
             raise typer.Exit(code=1)
-
-
-@wiki_app.command("stats")
-def stats_command(
-    path: Annotated[Path, typer.Argument(help="Diretório do pj_*.")] = Path("."),
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """Contagem de páginas por tipo + total."""
-    with cli_run(json_mode=json_mode) as console:
-        console.emit(stats.stats(path.resolve()))
 
 
 @wiki_app.command("study-start")

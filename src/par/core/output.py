@@ -1,6 +1,6 @@
 """Console output — Rich quando interativo, JSON quando ``--json``, plain quando piped.
 
-Princípio: comando único deve servir 3 audiências sem código duplicado:
+Um comando serve 3 audiências:
 
 1. Pesquisador no terminal interativo → tabelas/cores/ícones via Rich.
 2. Notebook ou script → ``--json`` pra parse downstream.
@@ -22,15 +22,8 @@ from rich.console import Console as RichConsole
 class Console:
     """Fachada fina sobre ``rich.Console`` com modo JSON e detecção de TTY.
 
-    Todo ``self._rich.print(...)`` desta classe passa ``markup=False`` (Fix
-    pós-review, Crítico #2): conteúdo de domínio (detail de evento de
-    review, citekey, texto de manuscrito) chega aqui como ``str`` arbitrária
-    e NUNCA deve ser reinterpretada como marcação Rich — sem o
-    ``markup=False``, um detail contendo ``[[@smith2020]]`` era silenciosamente
-    corrompido para ``[]`` (colchete duplo lido como par de tags Rich vazias),
-    achado do review da Fase 3. Estilo (cor/ícone) agora vem sempre do
-    parâmetro ``style=``, nunca de tags ``[cor]...[/cor]`` embutidas na
-    string — a ÚNICA forma de dar estilo sem reabrir a mesma classe de bug.
+    Todo ``print`` passa ``markup=False``: o conteúdo é arbitrário, e o Rich leria
+    ``[[@smith2020]]`` como tag e o apagaria. Estilo vem só do parâmetro ``style=``.
     """
 
     def __init__(self, *, json_mode: bool = False, force_terminal: bool | None = None) -> None:
@@ -70,16 +63,8 @@ class Console:
     def result(self, message: str, payload: Any) -> None:
         """Desfecho do comando: frase em modo texto, payload em modo JSON.
 
-        Existe porque ``success(...)`` seguido de ``emit(...)`` — o padrão
-        que estava espalhado por dez subcomandos — imprime a MESMA informação
-        duas vezes em modo texto: a frase, e depois o dict linha a linha via
-        :meth:`_render_dict`. Em ``prumo add study`` isso saía como o caminho
-        absoluto repetido, o segundo quebrado no wrap do Rich, com cara de
-        erro num comando que funcionou.
-
-        As duas audiências continuam servidas sem duplicar código (Princípio
-        I): humano lê a frase, script lê o payload. Princípio VIII — toda
-        saída diz cada coisa uma vez.
+        Use no lugar de ``success(...)`` seguido de ``emit(...)``, que em modo texto
+        imprime a mesma informação duas vezes.
         """
         if self._json:
             self.emit(payload)

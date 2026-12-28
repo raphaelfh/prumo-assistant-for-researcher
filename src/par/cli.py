@@ -1,21 +1,7 @@
-"""``prumo`` — entry point CLI (Typer).
+"""``prumo``: ponto de entrada do CLI (Typer).
 
-Filosofia: este arquivo é a **fina fachada** que costura os comandos do CLI.
-Lógica real fica em ``core/`` (transversal) e ``domains/`` (a entrar nos PR1+).
-Aqui só tem: parsing de args, chamada da função certa, formatação de saída.
-
-Comandos disponíveis no PR0 (fundação):
-
-- ``prumo --version`` — mostra a versão
-- ``prumo init [project]`` — cria estrutura de ``pj_*`` a partir do template
-  (wizard interativo se ``project`` for omitido)
-- ``prumo doctor [path]`` — health-check do projeto e das skills instaladas
-- ``prumo status [path]`` — onde o estudo está e a próxima frase (só lê o disco)
-- ``prumo validate <schema>`` — valida o JSON de um subagent contra o contrato
-
-Subcomandos por domínio (``prumo paper ...``, ``prumo wiki ...``, ...) entram
-nos PR1-2. O ``cli.py`` apenas registra esses sub-apps quando os domínios
-forem implementados.
+Fachada fina: parsing de args, chamada da função certa e formatação de saída. A lógica
+mora em ``core/`` (transversal) e ``domains/``, que registra aqui os seus sub-apps.
 """
 
 from __future__ import annotations
@@ -36,12 +22,11 @@ from rich.text import Text
 
 from par import (
     ConfigError,
-    ManifestError,
     PrumoError,
     __version__,
 )
 from par.contracts import validate_contract
-from par.core import notebooks, pj_layout, wsl
+from par.core import notebooks, pj_layout
 from par.core.bib_filter import bib_filter_issues, install_bib_filter
 from par.core.cli_io import read_stdin_json
 from par.core.cli_op import cli_run
@@ -91,7 +76,6 @@ from par.core.skill_refs import (
     scan_skill_refs,
 )
 from par.core.skills import SkillRef, bundled_skill_registry, load_skill_registry
-from par.domains.capture.cli import capture_command
 from par.domains.paper.cli import paper_app
 from par.domains.paper.connect import bib_is_placeholder
 from par.domains.paper.linkcheck import check_link
@@ -115,9 +99,6 @@ app.add_typer(paper_app)
 app.add_typer(protocol_app)
 app.add_typer(wiki_app)
 app.add_typer(write_app)
-app.command(
-    "capture", help="Classifica input (URL, DOI, arXiv, PDF, citekey) e sugere próximo passo."
-)(capture_command)
 
 # Referência ao stdin capturada na importação. Usada para decidir se um comando
 # roda em modo interativo. Capturamos o objeto (em vez de ler ``sys.stdin``
@@ -187,7 +168,7 @@ def _legacy_skill_map() -> dict[str, SkillRef]:
 
 
 def _plugin_skill_names() -> set[str]:
-    """Nomes de skill do PAR, atuais e antigos (vazio sem bundle) — A11."""
+    """Nomes de skill do PAR, atuais e antigos (vazio sem bundle)."""
     registry = bundled_skill_registry()
     if registry is None:
         return set()
@@ -195,7 +176,7 @@ def _plugin_skill_names() -> set[str]:
 
 
 def _plugin_agent_files() -> set[str]:
-    """Arquivos ``agents/*.md`` do plugin (vazio sem o diretório) — A11."""
+    """Arquivos ``agents/*.md`` do plugin (vazio sem o diretório)."""
     agents_dir = find_resource("agents")
     if agents_dir is None:
         return set()
@@ -203,12 +184,12 @@ def _plugin_agent_files() -> set[str]:
 
 
 def _plugin_copies(pj_root: Path) -> list[str]:
-    """Cópias do que o plugin provê, deixadas no pj por versões antigas do PAR (A11)."""
+    """Cópias do que o plugin provê, deixadas no pj por versões antigas do PAR."""
     return plugin_copies(pj_root, _plugin_skill_names(), _plugin_agent_files())
 
 
 def _group_paths(rels: list[str]) -> str:
-    """``a/x, a/y, b/z`` vira ``a/{x, y}, b/z``: cada diretório é dito uma vez (Princípio VIII)."""
+    """``a/x, a/y, b/z`` vira ``a/{x, y}, b/z``: cada diretório é dito uma vez."""
     groups: dict[str, list[str]] = {}
     for rel in rels:
         parent, _, name = rel.rpartition("/")
@@ -656,9 +637,8 @@ def init_command(
         verb = {MODE_NEW: "criado", MODE_MERGE: "mesclado", MODE_FORCE: "recriado"}[mode]
         console.success(f"Projeto {verb} em {target}")
         if mode == MODE_MERGE and not json_mode:
-            # Sem marcação Rich embutida (Fix pós-review, Crítico #2 do
-            # Console: `info()` agora sempre `markup=False`) — a tag `[dim]`
-            # apareceria literal na saída em vez de ser interpretada.
+            # Sem marcação Rich embutida: `info()` imprime com `markup=False`, e a tag
+            # `[dim]` apareceria literal.
             console.info(
                 f"  {len(copied)} arquivo(s) novo(s), {len(skipped)} já existiam (preservados)."
             )
@@ -698,15 +678,13 @@ def doctor_command(
         if not (target / name).is_dir():
             issues.append(f"Diretório esperado ausente: {name}/")
 
-    # Prosa: layout legado + drift do template, numa issue só. Os três
-    # sintomas (ADR-0022/0025, núcleo ausente, rule vendorizada velha) têm o
-    # MESMO remédio, e remédio igual é mensagem única (Princípio VIII).
+    # Prosa: layout legado + drift do template têm o MESMO remédio, então saem
+    # numa issue só.
     issues.extend(standard_issues(target, _resolve_template_dir()))
 
-    # Superfície por domínio (ADR-0032, A11): cópias antigas do que o plugin provê
-    # (skills, agents, scripts do CLI antigo, espelhos do Codex) e invocações antigas
-    # no projeto. Remédio único → issue única (Princípio VIII). A invocação DENTRO de
-    # uma cópia não conta: a cópia vai ser movida, não reescrita.
+    # Cópias antigas do que o plugin provê e invocações antigas: remédio único,
+    # issue única. A invocação DENTRO de uma cópia não conta: a cópia vai ser
+    # movida, não reescrita.
     copias = _plugin_copies(target)
     legacy = _legacy_skill_map()
     antigos = [c.path for c in exclude_paths(scan_skill_refs(target, legacy), copias)]
@@ -753,7 +731,7 @@ def doctor_command(
     # Perfil de export do Zettlr (se existir) aponta pra arquivos vivos?
     issues.extend(zettlr_profile_issues(target))
 
-    # Staleness das checklists clínicas (Princípio II: validade sem LLM).
+    # Checklists clínicas vencidas.
     skills_dir = _resolve_skills_dir()
     if skills_dir is not None:
         from par.core.skills import stale_guideline_warnings
@@ -771,7 +749,6 @@ def doctor_command(
     warnings: list[str] = obsolete_ref_warnings(target, legacy)
     warnings.extend(nb_warnings)
     warnings.extend(legacy_feedback_warnings(target))
-    warnings.extend(wsl.project_warnings(target))
     if not issues and bib_is_placeholder(target):
         warnings.append(
             "docs/references/_references.bib ainda é o placeholder do scaffold — "
@@ -849,17 +826,12 @@ def update_command(
 ) -> None:
     """Traz o ``pj_base`` de volta a um projeto que ficou para trás.
 
-    O ``init`` é overlay de uma vez só: sem este comando, o template nunca
-    voltava a fluir para um projeto vivo, e uma rule vendorizada podia
-    ensinar layout obsoleto ao agente por meses sem que nada reclamasse.
-
     Arquivo AUSENTE é adição pura e entra direto. Arquivo que existe e DIFERE
-    do template só é tocado com confirmação — o pesquisador pode ter
-    customizado a rule, e sobrescrever em silêncio seria pior que o drift.
+    do template só é tocado com confirmação: o pesquisador pode ter
+    customizado a rule.
 
-    A comparação é feita ao vivo contra o template instalado; nada de hash
-    gravado no ``pj_config.toml``, que seria uma terceira fonte de verdade
-    livre para dessincronizar (Princípio VIII).
+    A comparação é feita ao vivo contra o template instalado; nenhum hash é
+    gravado no ``pj_config.toml``.
     """
     with cli_run(json_mode=json_mode) as console:
         pj_root = pj_layout.find_pj_root(path.resolve())
@@ -871,8 +843,8 @@ def update_command(
         migrated: str | None = None
         backup: str | None = None
         legacy = _legacy_skill_map()
-        # A11: as cópias do PAR saem de .claude/ SEMPRE (sem depender de --yes nem
-        # de TTY) e ANTES da reescrita, para o backup guardar a cópia como estava.
+        # As cópias do PAR saem de .claude/ SEMPRE (sem depender de --yes nem de TTY)
+        # e ANTES da reescrita, para o backup guardar a cópia como estava.
         copias = _plugin_copies(pj_root)
         if dry_run:
             skill_refs = exclude_paths(scan_skill_refs(pj_root, legacy), copias)
@@ -1098,44 +1070,6 @@ def validate_command(
 
 
 # ---------------------------------------------------------------------------
-# prumo skills (descoberta)
-# ---------------------------------------------------------------------------
-
-
-@app.command("skills")
-def skills_command(
-    json_mode: Annotated[bool, typer.Option("--json", help="Saída JSON.")] = False,
-) -> None:
-    """Lista skills disponíveis no plugin (descoberta, não instalação)."""
-    console = Console(json_mode=json_mode)
-    skills_dir = _resolve_skills_dir()
-    if skills_dir is None:
-        console.warn("Diretório de skills não encontrado.")
-        console.emit({"skills": []})
-        return
-    try:
-        registry, warnings = load_skill_registry(skills_dir, strict=False)
-    except ManifestError as e:
-        console.error(str(e))
-        raise typer.Exit(code=1) from e
-    for w in warnings:
-        console.warn(f"skill ignorada: {w}")
-    payload = {
-        "skills": [
-            {
-                "name": s.name,
-                "version": s.version,
-                "schema": s.schema,
-                "determinism": s.determinism,
-                "description": s.description,
-            }
-            for s in (registry.get(n) for n in registry.names())
-        ]
-    }
-    console.emit(payload)
-
-
-# ---------------------------------------------------------------------------
 # prumo add (módulos opcionais via overlay não-destrutivo)
 # ---------------------------------------------------------------------------
 
@@ -1346,10 +1280,9 @@ def _resolve_module_scope(target: Path, module: str, requested: str | None) -> s
 
 
 def _add_study(console: Console, *, target: Path, slug: str | None) -> None:
-    """``prumo add study <slug>`` — cria só a pasta irmã do escopo novo.
+    """``prumo add study <slug>``: cria só a pasta irmã do escopo novo.
 
-    Não move nada, não reescreve link nenhum, não grava manifesto (decisão do
-    plano de layout por escopo). Recusa se o slug já existir.
+    Não move nada nem reescreve link. Recusa se o slug já existir.
     """
     try:
         if not slug:

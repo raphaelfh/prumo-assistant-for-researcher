@@ -1,15 +1,10 @@
-"""Path helpers para layout α de notas de paper.
+"""Caminhos das notas de paper, uma pasta por ``docs/references/papers/<citekey>/``:
 
-Layout α: cada paper tem uma pasta `docs/references/papers/<citekey>/` contendo:
-
-- `_meta.md` — gerado por `prumo paper sync` (YAML CSL-JSON + body humano)
-- `_extract.md` — gerado por `/par:paper extract` (callout estruturado)
-- `_annotations.md` — legado: só o `prumo paper migrate-layout` grava, ao separar o bloco
+- `_meta.md`: gerado por `prumo paper sync` (YAML CSL-JSON + corpo humano)
+- `_extract.md`: gerado por `/par:paper extract` (callout estruturado)
+- `_annotations.md`: legado, só o `prumo paper migrate-layout` grava, ao separar o bloco
   de anotações de uma nota plana antiga
-- `note__*.md` — legado, só leitura
-
-Centralizar a montagem de path aqui evita drift entre módulos. Spec:
-docs/superpowers/specs/2026-05-03-zotero-notes-integration-design.md (superseded pela ADR-0037).
+- `note__*.md`: legado, só leitura
 """
 
 from __future__ import annotations

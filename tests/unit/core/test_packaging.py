@@ -1,6 +1,6 @@
 """Unit tests para core/packaging.py — os checks de empacotamento do doctor.
 
-Todos determinísticos e sem LLM (Princípio II). Ver ADR-0027, D6.
+Todos determinísticos e sem LLM. Ver ADR-0027, D6.
 """
 
 from __future__ import annotations

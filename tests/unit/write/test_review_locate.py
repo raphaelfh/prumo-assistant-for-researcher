@@ -1,4 +1,4 @@
-"""Localizador de âncora única (`locate_marks_in_norm`) — Task 6 da ponte Fase 2.
+"""Localizador de âncora única (`locate_marks_in_norm`).
 
 Fixtures LOCAIS (`_occ`/`_citemap`), não importadas de `test_review_reader.py`:
 o `_occ` de lá fixa `norm_start=0, norm_end=1` (irrelevante para
@@ -9,7 +9,7 @@ então cada teste precisa controlá-los. Mesmo racional de
 quando o formato da fixture diverge).
 
 `ReviewMark`s são construídas DIRETO (dataclass), sem rodar
-`parse_adeu_markdown` — per brief da Task 6: o que importa aqui é o
+`parse_adeu_markdown` — per brief da o que importa aqui é o
 contrato de `locate_marks_in_norm` (offsets em `clean_text`), não o parser
 da Task 4 (já coberto em `test_review_adeu.py`). `clean_text`/`norm_text`
 são montados por CONCATENAÇÃO de variáveis Python (nunca índices contados à
@@ -79,7 +79,7 @@ def _citemap(occurrences: list[CiteOccurrence]) -> CiteMapFile:
 
 def _deleted(*, occ_id: str, citekeys: list[str], formatted: str) -> DocxCitation:
     """`DocxCitation` no estado `deleted` — mesma forma que
-    `check_conservation` (Task 2) devolve na lista `deleted`."""
+    `check_conservation` devolve na lista `deleted`."""
     return DocxCitation(
         occ_id=occ_id,
         citation_id=occ_id,
@@ -281,7 +281,7 @@ def test_citation_deletion_matches_deleted_without_duplicate_event() -> None:
     located, events = locate_marks_in_norm(clean_text, [mark], norm_text, _citemap([occ]), deleted)
 
     assert located == []
-    assert events == []  # consumida silenciosamente — drop é evento da conservação (Task 2/8)
+    assert events == []  # consumida silenciosamente — drop é evento da conservação
 
 
 # --- 6. citação no MEIO da âncora → localiza via sentinela -------------------
@@ -459,7 +459,7 @@ def test_zero_matches_emits_unanchored_mark() -> None:
     assert events[0].author == "Coautor"
 
 
-# --- Fix após review (Fase 2/Task 6): achados Crítico + Importante -----------
+# --- Fix após review: achados Crítico + Importante -----------
 #
 # CRÍTICO: `_find_citation_spans_by_search` pareava citemap<->plain_text por
 # ORDEM DE LISTA do citemap com cursor sequencial; o lado norm já reordenava
@@ -720,7 +720,7 @@ def test_double_space_in_norm_still_locates() -> None:
     assert norm_text[loc.norm_start : loc.norm_end] == target
 
 
-# --- Task 7: transplante para o source + Guarda B (`transplant_to_source`) --
+# --- transplante para o source + Guarda B (`transplant_to_source`) --
 #
 # 1. ins/del/sub transplantados no lugar certo do source, com wikilink e
 #    citação AO REDOR intactos byte a byte ------------------------------------
@@ -904,9 +904,9 @@ def test_multiple_marks_preserve_offsets_when_applied_back_to_front() -> None:
     assert criticmarkup.reject(source_with_marks) == source_body
 
 
-# --- self-review (Task 7): 2 edge cases próprios — fronteira exata do `ins` -
+# --- self-review: 2 edge cases próprios — fronteira exata do `ins` -
 #
-# Nuance documentada na Task 7: um ponto de `ins`/`comment` (`norm_start ==
+# Nuance documentada na um ponto de `ins`/`comment` (`norm_start ==
 # norm_end`) que cai EXATAMENTE na fronteira entre dois fragments (norm_end
 # de um == norm_start do outro) resolve deterministicamente para o fragment
 # que TERMINA ali se ele é `identity`; senão, para o que COMEÇA ali. Os 2
@@ -961,7 +961,7 @@ def test_ins_point_at_boundary_falls_back_to_starting_identity_fragment() -> Non
     assert source_with_marks == expected
 
 
-# --- Fix após review (Fase 2/Task 7): achados Importante + Menor #1 ---------
+# --- Fix após review: achados Importante + Menor #1 ---------
 #
 # IMPORTANTE: `_owning_fragment_for_point` travava `starting` no PRIMEIRO
 # fragment cujo `norm_start == point` — cego a fragments ZERO-WIDTH em norm

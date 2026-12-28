@@ -17,7 +17,7 @@ from par.domains.write.schemas.v1 import WriteKind, WriteMode
 
 write_app = typer.Typer(
     name="write",
-    help="Escrita: export Pandoc/Typst, composição multi-página, extração de comentários.",
+    help="Escrita: export Pandoc/Typst, extração de comentários.",
     no_args_is_help=True,
 )
 
@@ -42,11 +42,7 @@ FINAL_DOCX_NOTE = (
 
 
 def _truncate_detail(detail: str, limit: int = 80) -> str:
-    """Trunca ``detail`` em ``limit`` caracteres pro modo lista/checklist do
-    comando ``events`` — reticências (``…``) só aparecem quando o corte de
-    fato remove conteúdo (Minor do review da Fase 3: ``detail[:80]`` cru
-    cortava sem sinalizar, indistinguível de um detail que coubesse
-    inteiro)."""
+    """Trunca ``detail`` em ``limit`` caracteres; ``…`` só aparece quando há corte."""
     return detail if len(detail) <= limit else f"{detail[:limit]}…"
 
 
@@ -119,77 +115,9 @@ def export_command(
             "format": to,
         }
         if json_mode:
-            # Só no JSON: em modo texto o `console.warn` acima já mostrou cada
-            # aviso, e o dict não deve repeti-los (Princípio VIII).
+            # Só no JSON: em modo texto o `console.warn` acima já mostrou cada aviso.
             payload["warnings"] = avisos
         console.emit(payload)
-
-
-@write_app.command("compose")
-def compose_command(
-    index: Annotated[Path, typer.Option("--index", help="Index file com pages: [...]")],
-    to: Annotated[str, typer.Option("--to")] = "docx",
-    style: Annotated[str | None, typer.Option("--style")] = None,
-    bib: Annotated[Path | None, typer.Option("--bib")] = None,
-    out_dir: Annotated[Path | None, typer.Option("--out-dir")] = None,
-    template: Annotated[
-        Path | None,
-        typer.Option("--template", help="Template para typst/pdf (ignorado em docx)."),
-    ] = None,
-    reference_doc: Annotated[
-        Path | None,
-        typer.Option(
-            "--reference-doc",
-            help="Template .docx (estilos/cabeçalho/rodapé) — somente formato docx.",
-        ),
-    ] = None,
-    force: Annotated[
-        bool,
-        typer.Option("--force", help="Sobrescreve a saída se já existir."),
-    ] = False,
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """Compõe múltiplas páginas (frontmatter ``pages: [...]``) em um documento único."""
-    with cli_run(json_mode=json_mode, catches=(FileNotFoundError, ValueError)) as console:
-        index_resolved = index.resolve()
-
-        avisos: list[str] = []
-        result = export.compose(
-            index=index_resolved,
-            to=to,
-            style=style,
-            out_dir=out_dir.resolve() if out_dir else None,
-            bib=bib.resolve() if bib else None,
-            template=template.resolve() if template else None,
-            reference_doc=reference_doc.resolve() if reference_doc else None,
-            force=force,
-            on_warning=avisos.append,
-        )
-        console.success(f"composto: {result}")
-        for aviso in avisos:
-            console.warn(aviso)
-        # Sem FIRST_USE_DOCX_NOTE: o compose não grava citemap e não pode ser
-        # ingerido, então a frase de revisão não se aplica (ADR-0037).
-        payload: dict[str, object] = {
-            "index": str(index_resolved),
-            "output": str(result),
-            "format": to,
-        }
-        if json_mode:
-            payload["warnings"] = avisos
-        console.emit(payload)
-
-
-@write_app.command("list-styles")
-def list_styles_command(
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """Lista CSLs disponíveis em ``~/Zotero/styles/``."""
-    with cli_run(json_mode=json_mode) as console:
-        styles = export.list_styles()
-        if not styles:
-            console.warn("Nenhum estilo CSL em ~/Zotero/styles/.")
-        console.emit({"styles": styles})
 
 
 @write_app.command("zettlr-profile")
@@ -485,10 +413,8 @@ def review_events_command(
         if json_mode:
             console.emit(events_file.model_dump(mode="json"))
         elif checklist:
-            # Checklist numerado pt-BR com AÇÃO por kind — as constantes
-            # EVENT_KIND_* de `review.py` são a fonte única do vocabulário
-            # (o mapeamento hardcoded antigo shipou comparando kinds que
-            # nunca são gravados — Fix pós-review da Fase 3, Crítico #1).
+            # Checklist numerado com AÇÃO por kind; o vocabulário é o das constantes
+            # EVENT_KIND_* de `review.py`.
             lines = []
             for i, event in enumerate(events_file.events, start=1):
                 lines.append(f"{i}. {event.kind}: {_truncate_detail(event.detail)}")

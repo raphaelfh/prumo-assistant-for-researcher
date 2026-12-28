@@ -1,9 +1,8 @@
-"""Verificação de referências do ``_references.bib`` — Fase 4 da ponte.
+"""Verificação de referências do ``_references.bib``.
 
-Camada NATIVA determinística: existência do DOI no Crossref, retração via
-Crossref ``filter=updates:`` e PubMed ``pubtype``, identidade de título. É o
-único gate (achado ``error`` → exit 1 no CLI). Classificação citação-suporte é
-do modo ``paper support`` (LLM sinaliza, nunca bloqueia).
+Camada determinística: existência do DOI no Crossref, retração (Crossref
+``filter=updates:`` e PubMed ``pubtype``) e identidade de título. É o único gate (achado
+``error`` → exit 1); se a citação sustenta a frase é assunto do modo ``paper support``.
 
 Privacidade (ADR-0018): só DOIs/PMIDs saem da máquina.
 Respostas ficam em cache local (TTL 7 dias) em ``default_cache_path()``.
@@ -529,9 +528,8 @@ def verify_refs(
                 )
             )
     else:
-        # dedup por citekey (emenda pós-review T2): uma citekey duplicada não
-        # pode contar 2x no escopo — o achado duplicate-citekey já cobre o
-        # problema uma única vez por citekey, não uma vez por ocorrência no bib.
+        # Uma citekey duplicada conta uma vez no escopo: o achado duplicate-citekey
+        # já cobre o problema.
         scope = list(dict.fromkeys(e.citekey for e in entries))
 
     cache = RefCache(path=cache_path or default_cache_path())

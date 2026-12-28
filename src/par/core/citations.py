@@ -1,24 +1,18 @@
-"""Gramática única de citekey (Pandoc).
+"""Gramática única de citekey (Pandoc): ``@key`` (narrativa) e ``[@key]``/``[@a; @b]``.
 
-Uma citação Pandoc é ``@key`` (narrativa) ou ``[@key]``/``[@a; @b]``
-(bracketed). Este módulo é o ÚNICO lugar do pacote que reconhece citekeys
-em texto (spec 2026-07-22; invariante I7 do spec 2026-07-05): export,
-compose, wiki lint, paper graph, paper verify, write review e capture
-route consomem estas funções ou o ``CITEKEY_BODY`` — nunca regexes
-próprios.
+É o ÚNICO lugar do pacote que reconhece citekeys em texto: os outros módulos consomem
+estas funções ou o ``CITEKEY_BODY``, nunca regexes próprios.
 
 Dois níveis de captura:
 
-- ``iter_citekeys``/``scan_citekeys`` — amplo: qualquer ``@key`` fora
-  de code block. Para pre-fetch e relatórios (falso positivo é barato).
-- ``scan_marked_citekeys`` — conservador: só formas marcadas (dentro de
-  colchetes ``[...]``). Para lint/validação, onde um handle ``@fulano``
-  em prosa não pode virar warning espúrio.
+- ``iter_citekeys``/``scan_citekeys``: qualquer ``@key`` fora de code block. Para
+  pre-fetch e relatórios, onde falso positivo é barato.
+- ``scan_marked_citekeys``: só formas entre colchetes. Para lint e validação, onde um
+  handle ``@fulano`` em prosa não pode virar aviso.
 
-Fora da cobertura (registrado, não implementado): a forma CHAVEADA
-``@{...}`` — recomendada pelo manual do Pandoc para chave com ``://`` —
-exigiria um segundo grupo de captura, e ``CITEKEY_RE.findall`` tem contrato
-de ``list[str]`` com os consumidores de ``domains/write/review.py``.
+Fora da cobertura: a forma chaveada ``@{...}``, que o Pandoc recomenda para chave com
+``://``. Ela exigiria um segundo grupo de captura, e ``CITEKEY_RE.findall`` tem contrato
+de ``list[str]``.
 """
 
 from __future__ import annotations
@@ -26,17 +20,11 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 
-# Corpo do citekey Pandoc, SEM o `@` e sem âncora — compartilhado por quem
-# precisa ancorar de outro jeito (ex.: `domains/capture/route.py`, que casa
-# um token inteiro). Manter ÚNICO: um segundo reconhecedor divergente é
-# exatamente o que o Princípio I7 proíbe.
+# Corpo do citekey Pandoc, SEM o `@` e sem âncora, para quem ancora de outro jeito.
 #
-# Âncora inicial `\w` (Unicode-aware, coerente com o `\w` do resto): o
-# Pandoc aceita citekey iniciada por letra não-ASCII — `@Ünal2024`,
-# `@Иванов2020` — e a versão ASCII-only criava assimetria silenciosa
-# (`@unÜal2024` passava, `@Ünal2024` sumia). Pontuação interna
-# `:.#$%&-+?<>~/` precisa ser seguida de word char, para não engolir o
-# `.` final de `[@key].`.
+# A âncora inicial `\w` é Unicode de propósito: o Pandoc aceita `@Ünal2024`. Pontuação
+# interna `:.#$%&-+?<>~/` precisa ser seguida de word char, para não engolir o `.`
+# final de `[@key].`.
 CITEKEY_BODY = r"\w(?:\w|[:.#$%&+\-?<>~/]\w)*"
 
 # Lookbehind: barra e-mail (`foo@bar`) exigindo que o caractere anterior não

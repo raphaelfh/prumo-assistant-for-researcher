@@ -1,9 +1,7 @@
-"""Leitura de stdin para subcomandos que recebem corpo markdown ou payload-schema.
+"""Leitura de stdin para subcomandos que recebem corpo markdown ou JSON.
 
-O repo não tinha precedente de payload via stdin; o spec do pipeline (Seção 0.5)
-define: corpo markdown vai cru por stdin (heredoc), payload estruturado vai como
-JSON por stdin quando já é schema, metadados via flags. O ``stream`` é injetável
-para teste (seam) — em produção, ``None`` resolve para ``sys.stdin``.
+Corpo markdown vai cru, payload estruturado vai como JSON, metadados vão por flags. O
+``stream`` é injetável em teste; ``None`` é ``sys.stdin``.
 """
 
 from __future__ import annotations

@@ -1,12 +1,4 @@
-"""Sincroniza ``references/_references.bib`` → ``references/notes/<key>/_meta.md`` (layout α).
-
-Migrado de ``monorepo-anterior/.claude/scripts/paper_sync.py``. Comportamento
-preservado; mudanças exclusivamente de packaging:
-
-- Imports relativos (``from par.core.bib import ...``).
-- ``FRONTMATTER_RE``, ``read_nota_yaml``, ``write_nota`` reexportados aqui pois
-  ``graph``, ``find`` e ``callout`` dependem deles.
-"""
+"""Sincroniza ``_references.bib`` → ``docs/references/papers/<citekey>/_meta.md``."""
 
 from __future__ import annotations
 

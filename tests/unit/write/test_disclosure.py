@@ -122,12 +122,6 @@ def test_generate_disclosure_missing_root_raises() -> None:
         generate_disclosure(root=Path("/no/such/dir/xyz123"))
 
 
-def test_reexported() -> None:
-    from par.domains.write.api import generate_disclosure
-
-    assert callable(generate_disclosure)
-
-
 def test_cli_disclosure_json(tmp_path: Path) -> None:
     from typer.testing import CliRunner
 

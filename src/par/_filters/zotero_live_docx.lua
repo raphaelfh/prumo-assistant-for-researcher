@@ -42,7 +42,7 @@ local citation_counter = 0
 local occ_counter = 0
 local references_by_key = {}
 -- `prumo write export --final` manda `prumo_unlocked_citations`: sem trava, o
--- plugin do Zotero consegue reescrever o campo no Refresh (G1, ADR-0037).
+-- plugin do Zotero consegue reescrever o campo no Refresh (ADR-0037).
 local lock_citations = true
 
 local function xmlescape(s)
@@ -114,7 +114,7 @@ local function build_csl_citation(cite)
   for _, c in ipairs(cite.citations) do
     local key = c.id
     local lookup = zotero_lookup[key] or {}
-    -- I1/I2b (spec da ponte): id SEMPRE = citekey (átomo opaco chaveado);
+    -- I1/I2b: id SEMPRE = citekey (átomo opaco chaveado);
     -- o id numérico do Zotero viaja em zoteroItemID.
     local item = { id = key }
     -- `type()` e não truthiness: `pandoc.json` decodifica `null` como userdata truthy.
@@ -142,7 +142,7 @@ local function build_csl_citation(cite)
     end
     table.insert(items, item)
   end
-  -- I2b (spec da ponte): prumoOcc é um contador PRÓPRIO do prumo, distinto
+  -- I2b: prumoOcc é um contador PRÓPRIO do prumo, distinto
   -- de citationID (que o plugin Word/Zotero pode reescrever no Refresh) —
   -- o citemap usa esse contador pra parear ocorrências 1:1 com o texto
   -- normalizado; o Zotero descarta `prumoOcc` no Refresh e no Add/Edit
@@ -175,7 +175,7 @@ local function wrap_cite_in_field(cite)
     '</w:t></w:r>',
     '<w:r><w:fldChar w:fldCharType="end"/></w:r>',
   })
-  -- I4 (spec da ponte): campo travado por content control — o coautor não
+  -- I4: campo travado por content control — o coautor não
   -- redigita a citação; só pode deletar o campo inteiro (evento drop limpo)
   -- ou comentar. sdtContentLocked bloqueia edição do CONTEÚDO do sdt no
   -- Word (bookmark não travaria nada). Bibliografia (wrap_bibliography)

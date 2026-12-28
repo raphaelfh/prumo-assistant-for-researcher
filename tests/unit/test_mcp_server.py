@@ -1,15 +1,13 @@
 """Servidor MCP `prumo` (stdio) — tools de revisão e do domínio paper.
 
-Task 1 da Fase 3 da ponte
-(`docs/superpowers/plans/2026-07-24-ponte-fase3-mcp-reconciliador.md`):
-as fixtures constroem um "ciclo pós-ingest sintético" gravando
+As fixtures constroem um "ciclo pós-ingest sintético" gravando
 `reviews/<slug>/{review.md,events.yaml,review-comments.yaml}` à mão via
 `init_project`/`write_review_artifacts` (fixtures compartilhadas de
 `tests/unit/conftest.py` — simulam a saída de `review.ingest()` sem rodar o
 pipeline docx/adeu de verdade), porque as 3 tools read-only só LEEM esses
 artefatos, nunca o docx original.
 
-Task 2 acrescenta `propose_prose_edit` — a ÚNICA tool de ESCRITA do
+`propose_prose_edit` é a ÚNICA tool de ESCRITA do
 servidor (fachada fina sobre `domains.write.review.propose_prose_edit`; a
 lógica/guardas I1/I3b são testadas em unidade em
 `tests/unit/write/test_review_apply.py` — aqui só a delegação/tradução de

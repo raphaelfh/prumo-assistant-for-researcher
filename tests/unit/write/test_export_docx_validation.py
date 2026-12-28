@@ -267,21 +267,6 @@ def test_export_html_does_not_validate_docx(
     assert len(calls) == 1  # sem retry, sem validação de zip
 
 
-def test_compose_docx_goes_through_validation(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    root, _page = _fake_project(tmp_path)
-    index = root / "docs" / "index.md"
-    index.write_text("---\npages: [docs/page.md]\n---\n")
-    _patch_export_seams(monkeypatch, tmp_path)
-    calls: list[list[str]] = []
-    fake = _fake_run_writing_output_flag([b"lixo 1", b"lixo 2"], calls)
-    monkeypatch.setattr("par.domains.write.export.subprocess.run", fake)
-    with pytest.raises(CorruptDocxError):
-        export_mod.compose(index=index, to="docx", project_root=root)
-    assert len(calls) == 2
-
-
 def test_fingerprint_prefers_doi() -> None:
     entry = "@article{k, title={T}, doi={10.1000/xyz}}"
     assert _fingerprint_for(entry, {"itemID": 1, "uri": "u"}) == "doi:10.1000/xyz"
@@ -305,7 +290,7 @@ def test_bib_entries_by_key_present_and_absent() -> None:
     assert entries.get("nao_existe") is None
 
 
-# --- Task 7: sidecars citemap/span-map (reviews/<slug>/, I2/I8) -----------------
+# --- sidecars citemap/span-map (reviews/<slug>/, I2/I8) -----------------
 
 
 def _instr_text_run(payload: str) -> str:
@@ -593,7 +578,7 @@ def test_export_docx_wiring_mismatch_hard_fails(
         export_mod.export(page=page, to="docx", project_root=root)
 
 
-# --- Task 8: campos travados (w:sdt/sdtContentLocked, I4) ------------------
+# --- campos travados (w:sdt/sdtContentLocked, I4) ------------------
 
 
 def test_fields_locked_with_two_payloads_ok(tmp_path: Path) -> None:
@@ -623,7 +608,7 @@ def test_fields_locked_not_required_without_citations(tmp_path: Path) -> None:
     _assert_fields_locked(_docx_texts(docx)[0])  # não levanta (0 citações, lock irrelevante)
 
 
-# --- Task 8: raiz via pj_layout, --resource-path (figuras), guarda de
+# --- raiz via pj_layout, --resource-path (figuras), guarda de
 # sobrescrita ------------------------------------------------------------
 
 
@@ -781,90 +766,4 @@ def test_export_sobrescreve_com_force(tmp_path: Path, monkeypatch: pytest.Monkey
     result = export_mod.export(page, to="docx", out=out, project_root=root, force=True)
 
     assert result == out
-    assert len(calls) == 1
-
-
-def test_compose_recusa_sobrescrever_sem_force(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """``compose()`` tinha o mesmo buraco: nenhuma guarda de sobrescrita,
-    silenciosa (pior que o crash de ``export()`` — nem avisava). Mesma
-    exceção/mensagem de ``export()`` por consistência dentro do arquivo."""
-    root, _page = _fake_project(tmp_path)
-    index = root / "docs" / "index.md"
-    index.write_text("---\npages: [docs/page.md]\n---\n")
-    _patch_export_seams(monkeypatch, tmp_path)
-    out = root / "build" / "exports" / "index.docx"
-    out.parent.mkdir(parents=True)
-    out.write_bytes(b"conteudo do coautor")
-
-    with pytest.raises(export_mod.OutputExistsError) as exc:
-        export_mod.compose(index=index, to="docx", out=out, project_root=root)
-    assert isinstance(exc.value, WriteError)
-    assert "--force" in str(exc.value)
-    assert out.read_bytes() == b"conteudo do coautor"
-
-
-def test_compose_sobrescreve_com_force(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    root, _page = _fake_project(tmp_path)
-    index = root / "docs" / "index.md"
-    index.write_text("---\npages: [docs/page.md]\n---\n")
-    _patch_export_seams(monkeypatch, tmp_path)
-    out = root / "build" / "exports" / "index.docx"
-    out.parent.mkdir(parents=True)
-    out.write_bytes(b"conteudo antigo")
-    calls: list[list[str]] = []
-    fake = _fake_run_writing_output_flag([_docx_bytes_for_export_wiring(tmp_path, [])], calls)
-    monkeypatch.setattr("par.domains.write.export.subprocess.run", fake)
-
-    result = export_mod.compose(index=index, to="docx", out=out, project_root=root, force=True)
-
-    assert result == out
-
-
-def test_compose_resource_path_multiplos_diretorios_sem_duplicata(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Regressão do fix round 1 da Task 8: ``compose()`` nunca recebeu
-    ``resource_path`` nenhum, mas ficou sob a mesma checagem
-    ``_assert_no_missing_resource`` compartilhada com ``export()`` via
-    ``_run_pandoc_checked`` — qualquer figura em página composta passou a
-    falhar sempre. Prova o conserto: o comando real carrega
-    ``--resource-path`` com o diretório de CADA página combinada (index +
-    ``pages:``), sem duplicata (duas páginas no MESMO diretório — A e A2 —
-    só contam uma vez), na ordem estável em que entram no ``combined``."""
-    root, _page = _fake_project(tmp_path)
-    index = root / "docs" / "index.md"
-    index.write_text(
-        "---\npages: [docs/estudoA/pagA.md, docs/estudoA/pagA2.md, docs/estudoB/pagB.md]\n---\n"
-    )
-
-    page_a = root / "docs" / "estudoA" / "pagA.md"
-    page_a.parent.mkdir(parents=True)
-    (page_a.parent / "figures").mkdir()
-    (page_a.parent / "figures" / "a.png").write_bytes(b"\x89PNG\r\n\x1a\n")
-    page_a.write_text("Página A\n\n![Fig A](figures/a.png)\n")
-
-    page_a2 = root / "docs" / "estudoA" / "pagA2.md"
-    page_a2.write_text("Página A2, mesmo diretório de A.\n")
-
-    page_b = root / "docs" / "estudoB" / "pagB.md"
-    page_b.parent.mkdir(parents=True)
-    (page_b.parent / "figures").mkdir()
-    (page_b.parent / "figures" / "b.png").write_bytes(b"\x89PNG\r\n\x1a\n")
-    page_b.write_text("Página B\n\n![Fig B](figures/b.png)\n")
-
-    _patch_export_seams(monkeypatch, tmp_path)
-    calls: list[list[str]] = []
-    fake = _fake_run_writing_output_flag([b"<html>ok</html>"], calls)
-    monkeypatch.setattr("par.domains.write.export.subprocess.run", fake)
-
-    export_mod.compose(index=index, to="html", project_root=root)
-
-    assert len(calls) == 1
-    cmd = calls[0]
-    assert "--resource-path" in cmd
-    idx = cmd.index("--resource-path")
-    dirs = cmd[idx + 1].split(":")
-    assert dirs == [str(index.parent), str(page_a.parent), str(page_b.parent)]
     assert len(calls) == 1

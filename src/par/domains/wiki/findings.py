@@ -37,7 +37,7 @@ def archive_as_finding(
     ``sources`` é lista de âncoras: citação Pandoc (``"[@key]"``) ou alvo de
     página (wikilink ``"[[page]]"`` ou link markdown ``"[texto](page.md)"``).
     ``generator`` identifica quem chamou (``"wiki/query"`` ou ``"wiki/study"``) e
-    vira ``_meta.skill`` no frontmatter (Princípio V).
+    vira ``_meta.skill`` no frontmatter.
 
     Raises:
         PjRootNotFoundError: se ``scope`` não estiver dentro de um projeto

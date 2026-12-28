@@ -53,9 +53,8 @@ def lint(pj_path: Path) -> dict[str, Any]:
     note_files = iter_note_meta_files(pj_path)
     note_keys = {citekey_from_meta_path(p) for p in note_files}
 
-    # 0. Citekey duplicada no .bib (mesmo blind spot corrigido no verify-refs,
-    # F4 T2): o set acima engole a segunda entrada em silêncio — uma entrada
-    # retratada pode sumir atrás da homônima. Uma issue por citekey, não por
+    # 0. Citekey duplicada no .bib: o set acima engole a segunda entrada em silêncio, e
+    # uma retratada pode sumir atrás da homônima. Uma issue por citekey, não por
     # ocorrência.
     counts: dict[str, int] = {}
     for entry in bib_entries:

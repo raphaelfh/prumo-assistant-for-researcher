@@ -1,8 +1,8 @@
-"""Reescrita de invocações de skills antigas (spec 2026-09-12, D6).
+"""Reescrita de invocações de skills antigas.
 
-Só o TOKEN de invocação muda — ``par:<antigo>`` ou ``prumo-assist:<antigo>``
-(projeto anterior à ADR-0034) vira ``par:<skill> <modo>``. Valor sem o prefixo (``generator: wiki-query``)
-é dado de proveniência e fica como está (Princípio IV). O acervo gerado em
+Só o TOKEN de invocação muda: ``par:<antigo>`` ou ``prumo-assist:<antigo>`` (projeto
+anterior à ADR-0034) vira ``par:<skill> <modo>``. Valor sem o prefixo
+(``generator: wiki-query``) é dado de proveniência e fica como está. O acervo gerado em
 ``docs/references/papers/`` também fica: é saída de máquina, não instrução.
 """
 
@@ -338,7 +338,7 @@ def _entries(pj_root: Path, rel_dir: str, keep: Callable[[Path], bool]) -> list[
 def plugin_copies(
     pj_root: Path, skill_names: Iterable[str], agent_files: Iterable[str]
 ) -> list[str]:
-    """Cópias do que o plugin provê, deixadas no ``pj_*`` por versões antigas do PAR (A11).
+    """Cópias do que o plugin provê, deixadas no ``pj_*`` por versões antigas do PAR.
 
     Devolve caminhos POSIX relativos ao pj, nesta ordem e cada grupo em ordem
     alfabética: ``.claude/skills/<n>`` (diretório, inclusive link para diretório, com

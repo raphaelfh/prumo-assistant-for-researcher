@@ -1,11 +1,11 @@
-"""`apply_review()` — decisões por marca/autor, drops e write-back (Task 9).
+"""`apply_review()` — decisões por marca/autor, drops e write-back.
 
 Scaffold e sidecars via fixtures compartilhadas de `tests/unit/conftest.py`
 (`init_project`/`write_review_artifacts` — achado do /simplify; a convenção
 "cada arquivo tem seu próprio builder" segue valendo só para builders de
 docx-zip, que este arquivo nem usa).
 `review.md`/`events.yaml`/`citemap.json`/`span-map.json` são escritos à mão
-simulando a saída de `ingest()` (Task 8) — sem rodar o pipeline adeu/docx de
+simulando a saída de `ingest()` — sem rodar o pipeline adeu/docx de
 verdade: o que importa aqui é o CONTRATO de `apply_review` (decisões,
 guardas, conservação, write-back), já coberto em `test_review_ingest.py` na
 outra ponta. `review.md` é escrito com a âncora `{>>prumo-autor: X<<}` já
@@ -477,7 +477,7 @@ def test_apply_second_call_after_confirmed_drop_needs_no_reconfirmation(
 
 
 # =============================================================================
-# propose_prose_edit() — Fase 3/Task 2: proposta do agente vira marca
+# propose_prose_edit() — Fase 3/proposta do agente vira marca
 # pendente no worklist (I1/I3b)
 # =============================================================================
 #
@@ -860,7 +860,7 @@ def test_propose_prose_edit_accepts_legitimate_unicode_author(
 def test_propose_prose_edit_rejects_kind_comment(
     init_project: InitProject, write_review_artifacts: WriteReviewArtifacts
 ) -> None:
-    """`kind="comment"` não é pareável por `_pair_author_anchors` (Task 9):
+    """`kind="comment"` não é pareável por `_pair_author_anchors`:
     uma marca `comment` sem marca de CONTEÚDO associada vira âncora ÓRFÃ e
     perde a autoria. Recusado explicitamente mesmo com o tipo estático
     (`Literal["ins","del","sub"]`) já excluindo `"comment"` — uma chamada
@@ -1046,7 +1046,7 @@ def test_propose_prose_edit_rejects_anchor_tangent_to_narrative_citation(
 
 
 def test_reject_citation_divergence_pega_grupo_composto() -> None:
-    """A terceira sub-checagem (Task 1) é defesa em profundidade atrás da
+    """A terceira sub-checagem é defesa em profundidade atrás da
     I1: desde que a narrativa virou átomo protegido, a I1 recusa antes em
     todo cenário de composição alcançável por `propose_prose_edit`. Este
     teste a exercita DIRETAMENTE, para que a guarda não fique sem cobertura

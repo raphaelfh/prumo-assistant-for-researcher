@@ -1,4 +1,4 @@
-"""Export single-page e composição multi-página via Pandoc + CSL.
+"""Export de uma página via Pandoc + CSL.
 
 Pipeline por formato:
 
@@ -47,7 +47,7 @@ from par import ConfigError
 from par.core import pj_layout
 from par.core.citations import iter_marked_citation_spans, scan_citekeys
 from par.core.config import load_project_config
-from par.core.csl import list_zotero_styles, resolve_csl
+from par.core.csl import resolve_csl
 from par.core.deps import (
     SANDBOX_EXCLUDE_HINT,
     bbt_rpc_url,
@@ -58,7 +58,6 @@ from par.core.deps import (
 )
 from par.core.markdown import (
     SpanFragment,
-    normalize_markdown,
     normalize_markdown_with_map,
     split_frontmatter,
 )
@@ -87,10 +86,8 @@ class PandocFailedError(WriteError):
 class MissingResourceError(WriteError):
     """Pandoc não encontrou um recurso referenciado (imagem, tabela incluída).
 
-    O pandoc sai com exit 0 e só avisa no stderr (``[WARNING] Could not
-    fetch resource ...``) — sem isso, o docx/html/typst sai sem a figura,
-    sem avisar o usuário (achado medido com pandoc 3.9.0.2). Ver
-    :func:`_assert_no_missing_resource`.
+    O pandoc sai com exit 0 e só avisa no stderr; sem este erro, o documento sairia sem a
+    figura. Ver :func:`_assert_no_missing_resource`.
     """
 
 
@@ -122,13 +119,9 @@ class CiteMapMismatchError(WriteError):
 class OutputExistsError(WriteError):
     """``out`` já existe e ``force`` não foi passado.
 
-    Descende de ``WriteError`` (não do ``FileExistsError`` builtin, que não
-    é ``PrumoError`` e vazaria como traceback cru através de ``cli_run`` —
-    achado da própria Task 8) para que a fachada capture e mostre mensagem
-    pt-BR limpa. Guarda compartilhada por :func:`export` e :func:`compose`:
-    evita sobrescrever em silêncio um export anterior — em particular o
-    docx que pode ter voltado do coautor com revisões (ver
-    ``review.ingest``).
+    Evita sobrescrever em silêncio um export anterior, em particular o docx que pode ter
+    voltado do coautor com revisões. Descende de ``WriteError``: o ``FileExistsError``
+    builtin vazaria como traceback através de ``cli_run``.
     """
 
 
@@ -320,8 +313,7 @@ def _write_zotero_lookup(
 ) -> tuple[Path | None, BbtLookup]:
     """Resolve citekeys→{itemID, uri, fingerprint} via BBT e grava o lookup file.
 
-    Bloco único compartilhado por :func:`export` e :func:`compose` (era
-    duplicado byte a byte): extrai a library do frontmatter, consulta o BBT
+    Extrai a library do frontmatter, consulta o BBT
     (:func:`fetch_bbt_zotero_metadata`, melhor-esforço) e anexa o fingerprint
     de cada entry (``.bib`` splitado UMA vez) num dict novo, sem mutar o
     lookup. Retorna ``(zotero_lookup.json em td_path, lookup)``; o caminho é
@@ -349,8 +341,7 @@ _CITEPROC_MISSING_RE = re.compile(r"\[WARNING\] Citeproc: citation (\S+) not fou
 def _assert_no_citeproc_missing(stderr: str) -> None:
     """Promove o warning do citeproc (citekey ausente do ``.bib``) a erro.
 
-    O pandoc sai com exit 0 deixando a citação como ``(key?, ...)`` no
-    docx — inaceitável num artefato de entrega (spec 2026-07-22).
+    O pandoc sai com exit 0 e deixa a citação como ``(key?, ...)`` no docx.
     """
     missing = sorted(set(_CITEPROC_MISSING_RE.findall(stderr)))
     if missing:
@@ -553,9 +544,7 @@ def _assert_fields_locked(document_xml: str) -> None:
 def _finalize_docx(cmd: list[str], out: Path, *, locked: bool = True) -> None:
     """Roda o pandoc para docx e aplica a cadeia completa de guardas pós-build.
 
-    Cadeia única compartilhada por :func:`export` e :func:`compose` (era
-    duplicada nos dois): validação estrutural com retry, citekey ausente do
-    citeproc, e as três guardas de regressão do filtro (bibliografia, prefs,
+    Validação estrutural com retry, citekey ausente do citeproc, e as três guardas de regressão do filtro (bibliografia, prefs,
     locks) — com o zip lido UMA vez via :func:`_docx_texts`.
     """
     proc = _run_and_validate_docx(cmd, out)
@@ -576,23 +565,12 @@ def _parse_csl_payload(
 ) -> dict[str, object]:
     """Isola e decodifica o JSON ``CSL_CITATION`` de um instrText já decodificado.
 
-    Ponto único da lógica compartilhada entre os dois leitores de citação do
-    docx (achado do review da ponte Fase 2/Task 1 — Finding 2): ``decoded_instr``
-    chega aqui no estágio final de decode do CHAMADOR — ``_read_docx_citations``
-    aplica ``html.unescape`` sobre o XML cru ANTES de chamar; o leitor stateful
-    (``review._citation_from_frame``) não aplica nada, porque seu texto já veio
-    do ElementTree, que resolve as entidades XML uma única vez ao montar a
-    árvore (aplicar ``html.unescape`` de novo sobre texto já resolvido
-    reinterpreta entidades HTML5 sem `;` — ex.: ``&amp;para=`` vira ``&para=``
-    corretamente uma vez, mas ``&para=`` de novo vira ``¶=``). Este helper só
-    faz o slice (a partir do marcador ``ADDIN ZOTERO_ITEM CSL_CITATION``) +
-    ``json.loads`` — nunca unescape; cada leitor mantém o SEU estágio correto.
+    NÃO faz unescape: isso é do chamador. ``_read_docx_citations`` lê XML cru e aplica
+    ``html.unescape`` antes; o leitor de ``review.py`` usa ElementTree, que já resolveu as
+    entidades, e um segundo unescape corromperia ``&para=``.
 
-    ``field_index`` é 1-based, contando só os campos Zotero encontrados (não
-    todo ``fldChar``), na ordem do documento — usado na mensagem de erro.
-    ``error_cls`` deixa cada leitor levantar sua própria exceção
-    (:class:`CiteMapMismatchError` aqui, ``CitationConservationError`` no
-    leitor stateful) com o mesmo texto.
+    ``field_index`` é 1-based e conta só os campos Zotero; ``error_cls`` é a exceção do
+    chamador.
     """
     json_text = decoded_instr.split(_ZOTERO_ITEM_CSL_MARKER, 1)[1].strip()
     try:
@@ -695,18 +673,12 @@ _LINK_DUPLICATE_MSG = (
 
 
 def docx_link_warning(docx_path: Path, lookup: BbtLookup, redo_command: str) -> str | None:
-    """Uma mensagem pt-BR por causa, para as citekeys que saíram com ``uris`` vazio no OOXML;
+    """Uma mensagem pt-BR por causa, para as citekeys que saíram com ``uris`` vazio no docx;
     ``None`` quando todas têm vínculo.
 
-    A lista vem do próprio docx (:func:`_read_docx_citations`), não do texto:
-    ``scan_citekeys`` admite falso positivo, que viraria uma citekey "não
-    achada" inexistente no docx (B1). ``{n}`` conta citekeys distintas, na
-    ordem da primeira aparição. A causa vem de ``lookup.failure``:
-    ``"unreachable"`` dá E1 (ou E2, dentro do sandbox do Claude Code),
-    ``"rpc_error"`` dá E3 e ``""`` dá E4 (o BBT respondeu sem algumas
-    chaves); as chaves em ``lookup.duplicates`` saem do E4 e ganham frase
-    própria, numa segunda linha. Toda mensagem termina no ``redo_command``
-    (ADR-0037).
+    A lista vem do próprio docx, não do texto: ``scan_citekeys`` admite falso positivo. A
+    causa vem de ``lookup.failure``; chaves em ``lookup.duplicates`` ganham frase própria.
+    Toda mensagem termina no ``redo_command`` (ADR-0037).
     """
     keys = list(
         dict.fromkeys(
@@ -746,13 +718,12 @@ def docx_link_warning(docx_path: Path, lookup: BbtLookup, redo_command: str) -> 
 
 
 def _first_keys(keys: list[str]) -> str:
-    """Até 5 chaves, depois ``…`` (E4)."""
+    """Até 5 chaves, depois ``…``."""
     return ", ".join(keys[:5]) + (", …" if len(keys) > 5 else "")
 
 
 def _redo_command(
-    subcommand: Literal["export", "compose"],
-    target: Path,
+    page: Path,
     *,
     style: str | None = None,
     bib: Path | None = None,
@@ -760,20 +731,13 @@ def _redo_command(
     reference_doc: Path | None = None,
     final: bool = False,
 ) -> str:
-    """Comando ``prumo`` que refaz o docx com as mesmas opções da chamada (``{redo}``, B1).
+    """Comando ``prumo`` que refaz o docx com as mesmas opções da chamada.
 
-    ``prumo write export {page}`` ou ``prumo write compose --index {index}``,
-    depois ``--to docx --force`` e, nessa ordem, ``--style``, ``--bib``,
-    ``--out-dir`` e ``--reference-doc`` para cada um que veio (``None`` fica
-    de fora), com ``shlex.quote``. Um redo com os defaults reescreveria, com
-    ``--force``, outro documento. ``out`` não entra: não tem flag na CLI.
+    Um redo com os defaults reescreveria, com ``--force``, outro documento. ``out`` não
+    entra: não tem flag na CLI.
     """
     q = shlex.quote
-    if subcommand == "export":
-        parts = ["prumo write export", q(str(target))]
-    else:
-        parts = ["prumo write compose --index", q(str(target))]
-    parts.append("--to docx --force")
+    parts = ["prumo write export", q(str(page)), "--to docx --force"]
     if style is not None:
         parts.append(f"--style {q(style)}")
     for flag, path in (("--bib", bib), ("--out-dir", out_dir), ("--reference-doc", reference_doc)):
@@ -787,17 +751,9 @@ def _redo_command(
 def _norm_citation_spans(norm_text: str) -> list[tuple[int, int]]:
     """Spans dos GRUPOS de citação ``[@a]``/``[@a; @b]`` em ``norm_text``, em ordem.
 
-    Delegado à gramática única de ``core/citations``
-    (:func:`iter_marked_citation_spans` — invariante I7): um span por bloco
-    ``[...]`` contendo ao menos um citekey, casando 1:1 com um campo Zotero
-    do docx.
-
-    LIMITAÇÃO conhecida: citação narrativa ``@key`` fora de colchetes não é
-    contada (o pipeline docx do prumo usa exclusivamente a forma com
-    colchetes — ver report da Task 7 do plano da ponte). Também não filtra
-    spans dentro de código (fence/inline) — quem faz isso é o call site
-    (:func:`_emit_review_sidecars`), via os fragments ``kind="code"`` do
-    span-map.
+    Um span por bloco ``[...]`` com ao menos um citekey, casando 1:1 com um campo Zotero do
+    docx. Citação narrativa ``@key`` não é contada. Quem descarta spans dentro de código é
+    :func:`_emit_review_sidecars`, pelos fragments ``kind="code"``.
     """
     return list(iter_marked_citation_spans(norm_text))
 
@@ -925,32 +881,22 @@ def _build_pandoc_cmd(
     reference_doc: Path | None,
     to_format: str,
     zotero_lookup_file: Path | None = None,
-    resource_path: Path | str | None = None,
+    resource_path: Path | None = None,
     lang: str | None = None,
     lock_citations: bool = True,
 ) -> list[str]:
     """Monta o comando do pandoc.
 
-    Para ``docx`` o pipeline é ``--citeproc`` (para pré-renderizar o texto
-    formatado das citações e a bibliografia) + ``zotero_live_docx.lua`` que
-    embrulha cada Cite/Div#refs em campo do Word reconhecido pelo plugin
-    Zotero, com o display já formatado. Para os demais formatos usa
-    apenas ``--citeproc``.
+    No ``docx``, ``--citeproc`` pré-renderiza citações e bibliografia e o
+    ``zotero_live_docx.lua`` as embrulha em campos do Word que o plugin do Zotero reconhece.
+    Os demais formatos usam só ``--citeproc``.
 
-    ``resource_path``, quando dado, vira ``--resource-path`` — necessário
-    porque ``input_md`` é o markdown normalizado gravado num diretório
-    TEMPORÁRIO (nunca o diretório da página): sem isso, ``![](figures/x.png)``
-    resolve relativo ao tempdir, nunca encontra o arquivo, e o pandoc some
-    com a figura em silêncio (exit 0, só um warning no stderr — achado
-    medido com pandoc 3.9.0.2). Aceita um ``Path`` único (:func:`export`,
-    uma página só) ou uma ``str`` já no formato do pandoc — múltiplos
-    diretórios separados por ``:`` (:func:`compose`, que combina páginas de
-    diretórios potencialmente diferentes).
+    ``resource_path`` é o diretório da página: ``input_md`` fica num diretório TEMPORÁRIO, e
+    sem ele o pandoc não acharia ``figures/x.png``.
 
-    ``crossref.lua`` entra ANTES de ``--citeproc`` em todo formato (ADR-0035):
-    ``@fig:x`` tem forma de citekey e o citeproc a daria como ausente. ``lang``
-    (``[writing].language``) vira ``prumo_lang`` só para o rótulo — nunca
-    ``lang``, que trocaria o locale do CSL.
+    ``crossref.lua`` entra ANTES de ``--citeproc`` em todo formato (ADR-0035): ``@fig:x`` tem
+    forma de citekey e o citeproc a daria como ausente. ``lang`` vira ``prumo_lang`` só para
+    o rótulo; ``lang`` trocaria o locale do CSL.
     """
     cmd = [
         pandoc_bin,
@@ -1036,10 +982,8 @@ def export(
             f"prumo write export {page} --to docx --final"
         )
 
-    # Raiz do projeto ANTES das checagens de dependência — preserva a
-    # precedência de erro da fachada antiga (que resolvia a raiz antes de
-    # chamar o domínio) e alinha com compose(): página fora de projeto
-    # reporta "Raiz do projeto não localizada" sem sondar o pandoc.
+    # Raiz ANTES das dependências: página fora de projeto reporta "Raiz do
+    # projeto não localizada" sem sondar o pandoc.
     project_root = project_root or detect_project_root(page)
 
     pandoc_bin = _check_pandoc()
@@ -1114,7 +1058,6 @@ def export(
                 bib=bib,
             )
             redo = _redo_command(
-                "export",
                 page,
                 style=None if style == "apa" else style,
                 bib=bib_arg,
@@ -1132,147 +1075,3 @@ def export(
             subprocess.run([typst_bin, "compile", str(target), str(out)], check=True)
 
     return out
-
-
-def compose(
-    *,
-    index: Path,
-    to: str = "docx",
-    style: str | None = None,
-    out: Path | None = None,
-    out_dir: Path | None = None,
-    bib: Path | None = None,
-    template: Path | None = None,
-    reference_doc: Path | None = None,
-    project_root: Path | None = None,
-    force: bool = False,
-    on_warning: Callable[[str], None] | None = None,
-) -> Path:
-    """Compõe várias páginas listadas no frontmatter ``pages:`` de um index.
-
-    O frontmatter aceita: ``title``, ``author``, ``date``, ``style``, ``toc``,
-    ``abstract``, ``pages: [list]``. O body do index é prepended ao conteúdo
-    das páginas (serve de introdução/abstract). ``out`` fixa o caminho
-    completo; ``out_dir`` troca só o diretório, mantendo a regra de nome
-    default (stem do index sem ``.idx``). ``force`` autoriza sobrescrever um
-    ``out`` já existente (default recusa — mesma guarda de :func:`export`).
-
-    Figuras (``![](figures/x.png)``) resolvem via ``--resource-path`` com o
-    diretório de CADA página combinada (index + toda página listada em
-    ``pages:``), sem duplicatas, na ordem em que entram no ``combined`` —
-    o pandoc aceita múltiplos diretórios separados por ``:`` (achado do fix
-    round 3 da Task 8: sem isso, ``_assert_no_missing_resource`` compartilhado
-    com :func:`export` via :func:`_run_pandoc_checked` fazia TODA figura em
-    página composta falhar sempre, já que ``compose()`` nunca passava
-    ``resource_path`` nenhum).
-
-    ``on_warning`` recebe o aviso de vínculo do docx, como em :func:`export`
-    (ADR-0037); o padrão é ``logger.warning``.
-    """
-    project_root = project_root or detect_project_root(index)
-    text = index.read_text()
-    meta, intro_body = split_frontmatter(text)
-    pages_meta = meta.get("pages") or []
-    if not pages_meta:
-        raise ValueError(f"{index}: frontmatter precisa ter 'pages: [...]'")
-
-    style_arg = style
-    style = style or meta.get("style") or "apa"
-
-    parts: list[str] = []
-    resource_dirs: list[Path] = [index.parent]
-    if intro_body.strip():
-        parts.append(normalize_markdown(intro_body, page_dir=index.parent))
-    for rel in pages_meta:
-        page = (project_root / rel).resolve()
-        if not page.is_file():
-            raise FileNotFoundError(f"Página listada no index não existe: {page}")
-        _meta_p, body = split_frontmatter(page.read_text())
-        parts.append(normalize_markdown(body, page_dir=page.parent))
-        if page.parent not in resource_dirs:
-            resource_dirs.append(page.parent)
-
-    combined = "\n\n".join(parts)
-
-    out = out or (
-        (out_dir or project_root / "build" / "exports")
-        / f"{index.stem.removesuffix('.idx')}.{EXT_BY_FORMAT[to]}"
-    )
-    if out.exists() and not force:
-        raise OutputExistsError(
-            f"{out} já existe. Rode `prumo write compose --index {index} --force` "
-            "para sobrescrever — atenção: se este for o docx que voltou do coautor, "
-            "sobrescrever perde a revisão."
-        )
-    out.parent.mkdir(parents=True, exist_ok=True)
-
-    pandoc_bin = _check_pandoc()
-    if old := pandoc_floor_hint(pandoc_bin):
-        (on_warning or logger.warning)(old)
-    if to == "pdf":
-        _check_typst()
-    csl = resolve_csl(style)
-    bib_arg = bib
-    bib = bib or pj_layout.bib_path(project_root)
-    if not bib.is_file():
-        raise FileNotFoundError(f"bibliografia não encontrada: {bib}")
-
-    with tempfile.TemporaryDirectory() as td:
-        td_path = Path(td)
-        input_md = td_path / "combined.md"
-        input_md.write_text(combined)
-
-        meta_export = {k: v for k, v in meta.items() if k != "pages"}
-        meta_file: Path | None = None
-        if meta_export:
-            meta_file = td_path / "meta.yaml"
-            meta_file.write_text(yaml.safe_dump(meta_export, allow_unicode=True))
-
-        zotero_lookup_file: Path | None = None
-        lookup = BbtLookup({})
-        if to == "docx":
-            zotero_lookup_file, lookup = _write_zotero_lookup(td_path, meta, combined, bib)
-
-        target = out if to != "pdf" else td_path / f"{out.stem}.typ"
-        cmd = _build_pandoc_cmd(
-            pandoc_bin=pandoc_bin,
-            input_md=input_md,
-            output=target,
-            bib=bib,
-            csl=csl,
-            style=style,
-            metadata_file=meta_file,
-            template=template,
-            reference_doc=reference_doc,
-            to_format=to,
-            zotero_lookup_file=zotero_lookup_file,
-            resource_path=":".join(str(d) for d in resource_dirs),
-            lang=_project_language(project_root),
-        )
-        if meta.get("toc"):
-            cmd += ["--toc", f"--toc-depth={meta.get('toc-depth', 2)}"]
-        if to == "docx":
-            _finalize_docx(cmd, out)
-            redo = _redo_command(
-                "compose",
-                index,
-                style=style_arg,
-                bib=bib_arg,
-                out_dir=out_dir,
-                reference_doc=reference_doc,
-            )
-            if aviso := docx_link_warning(out, lookup, redo):
-                (on_warning or logger.warning)(aviso)
-        else:
-            _run_pandoc_checked(cmd)
-
-        if to == "pdf":
-            typst_bin = _check_typst()
-            subprocess.run([typst_bin, "compile", str(target), str(out)], check=True)
-
-    return out
-
-
-def list_styles() -> list[str]:
-    """Reexporta ``list_zotero_styles`` pra API externa."""
-    return list_zotero_styles()

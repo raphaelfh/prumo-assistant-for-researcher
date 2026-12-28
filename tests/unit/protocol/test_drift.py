@@ -33,9 +33,9 @@ def _mk_writing(tmp_path: Path) -> Path:
 
 
 def test_windows_bilingual() -> None:
-    assert windows("coleta entre março e agosto de 2023") == [("03", "08", "2023")]
-    assert windows("Janela: **março a agosto de 2023**.") == [("03", "08", "2023")]
-    assert windows("between March and July 2023") == [("03", "07", "2023")]
+    assert windows("coleta entre abril e outubro de 2030") == [("04", "10", "2030")]
+    assert windows("Janela: **abril a outubro de 2030**.") == [("04", "10", "2030")]
+    assert windows("between April and September 2030") == [("04", "09", "2030")]
 
 
 def test_named_tests_closed_vocabulary() -> None:
@@ -60,7 +60,7 @@ def test_fixture_detects_three_contradictions() -> None:
     window = next(d for d in drifts if d.kind == "window")
     assert window.protocol_loc == "protocol.md:3"
     assert window.draft_locs == ("draft.md:3",)
-    assert "03–08/2023" in window.protocol_value and "03–07/2023" in window.draft_value
+    assert "04–10/2030" in window.protocol_value and "04–09/2030" in window.draft_value
     missing = {d.protocol_value for d in drifts if d.kind == "test"}
     assert missing == {"chi-square", "cochran-armitage"}
     prespec = next(d for d in drifts if d.kind == "prespecification")
@@ -72,13 +72,13 @@ def test_fixture_detects_three_contradictions() -> None:
 def test_agreeing_texts_report_no_drift() -> None:
     protocol = _src(
         "protocol.md",
-        "Coleta entre março e agosto de 2023, n=35.\n"
+        "Coleta entre abril e outubro de 2030, n=150.\n"
         "Qualitativas: exato de Fisher; quantitativas: Mann–Whitney.\n"
         "Estratificações exploratórias pré-declaradas.\n",
     )
     draft = _src(
         "draft.md",
-        "Between March and August 2023, 31 respondents.\n"
+        "Between April and October 2030, 150 respondents.\n"
         "We used the Fisher exact and Mann-Whitney tests.\n"
         "Subgroup comparisons were prespecified.\n",
     )
@@ -88,27 +88,27 @@ def test_agreeing_texts_report_no_drift() -> None:
 def test_absence_is_not_drift() -> None:
     protocol = _src(
         "protocol.md",
-        "Coleta entre março e agosto de 2023, n=48.\n"
+        "Coleta entre abril e outubro de 2030, n=180.\n"
         "Qui-quadrado.\nEstratificações exploratórias pré-declaradas.\n",
     )
-    draft = _src("draft.md", "We describe perceptions of 51 records.\n")
+    draft = _src("draft.md", "We describe perceptions of 200 records.\n")
     assert find_drift(collect([protocol]), draft) == []
 
 
 def test_sample_size_stated_differently() -> None:
-    protocol = _src("protocol.md", "n=48 no módulo sociodemográfico\n")
-    draft = _src("draft.md", "Subgroup (n=21).\nSociodemographic module (n = 54).\n")
+    protocol = _src("protocol.md", "n=180 no módulo sociodemográfico\n")
+    draft = _src("draft.md", "Subgroup (n=60).\nSociodemographic module (n = 190).\n")
     drifts = find_drift(collect([protocol]), draft)
     assert [
         (d.kind, d.protocol_value, d.draft_value, d.protocol_loc, d.draft_locs) for d in drifts
-    ] == [("sample_size", "n=48", "n=54", "protocol.md:1", ("draft.md:2",))]
+    ] == [("sample_size", "n=180", "n=190", "protocol.md:1", ("draft.md:2",))]
 
 
 def test_same_drift_in_several_drafts_is_reported_once(tmp_path: Path) -> None:
     writing = _mk_writing(tmp_path)
-    (writing / "protocol.md").write_text("Coleta entre março e agosto de 2023.\n")
-    (writing / "a.md").write_text("Between March and July 2023.\n")
-    (writing / "b.md").write_text("Intro.\nBetween March and July 2023.\n")
+    (writing / "protocol.md").write_text("Coleta entre abril e outubro de 2030.\n")
+    (writing / "a.md").write_text("Between April and September 2030.\n")
+    (writing / "b.md").write_text("Intro.\nBetween April and September 2030.\n")
     drifts = manuscript_drift(writing.parent)
     assert len(drifts) == 1
     assert drifts[0].draft_locs == (

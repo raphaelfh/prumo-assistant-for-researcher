@@ -284,7 +284,7 @@ def _module_info(path: Path) -> scaffold.ModuleInfo:
     )
 
 
-# --- drift do template vs projeto vivo (Princípio VIII) ---------------------
+# --- drift do template vs projeto vivo ---------------------
 
 
 def _fake_base(root: Path) -> Path:

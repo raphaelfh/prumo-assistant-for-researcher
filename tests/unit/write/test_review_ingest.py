@@ -304,7 +304,7 @@ def test_ingest_happy_path_preserves_frontmatter_in_review_md(
     assert "tags:   [a, b]" in review_md_text
     rest = review_md_text[len(raw_frontmatter) :]
     # Sem anotação `[Chg:...]` pareada, o autor cai no default
-    # `_UNKNOWN_AUTHOR` (Task 4) — a âncora ainda é emitida (Task 9:
+    # `_UNKNOWN_AUTHOR` — a âncora ainda é emitida (Task 9:
     # `author_anchors=True` sempre anota, mesmo autor desconhecido); formato
     # `prumo-autor:` (Fix pós-review, achado Menor — evita colisão com
     # comentário humano `{>>autor: ...<<}`).

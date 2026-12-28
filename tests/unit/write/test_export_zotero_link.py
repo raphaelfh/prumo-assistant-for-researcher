@@ -545,19 +545,15 @@ def test_warning_counts_distinct_citekeys(tmp_path: Path) -> None:
 
 
 def test_redo_export_defaults() -> None:
-    assert (
-        _redo_command("export", Path("/tmp/p.md"))
-        == "prumo write export /tmp/p.md --to docx --force"
-    )
+    assert _redo_command(Path("/tmp/p.md")) == "prumo write export /tmp/p.md --to docx --force"
 
 
 def test_redo_quotes_paths_with_spaces() -> None:
-    assert "'/tmp/meu draft.md'" in _redo_command("export", Path("/tmp/meu draft.md"))
+    assert "'/tmp/meu draft.md'" in _redo_command(Path("/tmp/meu draft.md"))
 
 
-def test_redo_compose_with_all_options() -> None:
+def test_redo_with_all_options() -> None:
     redo = _redo_command(
-        "compose",
         Path("/tmp/i.md"),
         style="vancouver",
         bib=Path("/tmp/r.bib"),
@@ -565,12 +561,12 @@ def test_redo_compose_with_all_options() -> None:
         reference_doc=Path("/tmp/rev.docx"),
     )
     assert redo == (
-        "prumo write compose --index /tmp/i.md --to docx --force --style vancouver "
+        "prumo write export /tmp/i.md --to docx --force --style vancouver "
         "--bib /tmp/r.bib --out-dir /tmp/out --reference-doc /tmp/rev.docx"
     )
 
 
-# ---------- fiação: export()/compose() sem gate, aviso por on_warning ----------
+# ---------- fiação: export() sem gate, aviso por on_warning ----------
 
 _WIRING_PAYLOAD = (
     '{"citationID":"00000001","prumoOcc":"00000001",'
@@ -627,19 +623,6 @@ def test_export_redo_carries_style_and_reference_doc(
     assert len(avisos) == 1
     assert "--style vancouver" in avisos[0]
     assert "--reference-doc" in avisos[0]
-
-
-def test_compose_unreachable_does_not_raise_and_warns_once(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    root, _page = _wire_unreachable(tmp_path, monkeypatch)
-    index = root / "docs" / "index.md"
-    index.write_text("---\npages: [docs/page.md]\n---\n")
-    avisos: list[str] = []
-    out = export_mod.compose(index=index, to="docx", project_root=root, on_warning=avisos.append)
-    assert out.is_file()
-    assert len(avisos) == 1
-    assert "prumo write compose --index" in avisos[0]
 
 
 def test_export_default_on_warning_logs(
@@ -761,7 +744,7 @@ def test_export_final_so_vale_para_docx(tmp_path: Path) -> None:
 
 
 def test_redo_command_final() -> None:
-    assert _redo_command("export", Path("p.md"), final=True).endswith("--final")
+    assert _redo_command(Path("p.md"), final=True).endswith("--final")
 
 
 def test_fetch_config_toml_invalido_nao_levanta(

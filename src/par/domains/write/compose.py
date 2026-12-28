@@ -474,7 +474,7 @@ def write_output(
 
 
 def _stamp_meta(text: str, skill: str) -> str:
-    """Grava ``_meta`` (Princípio V) no frontmatter; demais linhas e corpo preservados.
+    """Grava ``_meta`` no frontmatter; demais linhas e corpo preservados.
 
     A chave ``_meta`` é machine-owned; comentários, ordem de chaves e corpo
     humanos ficam byte a byte intactos (ADR-0009).

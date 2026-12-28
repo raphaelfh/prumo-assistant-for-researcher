@@ -11,7 +11,6 @@ from typer.testing import CliRunner
 from par.cli import app
 from par.core import feedback as fb
 from par.domains.wiki.lint import lint
-from par.domains.wiki.stats import stats
 from par.domains.write.disclosure import collect_records
 
 FM = "---\ntype: feedback\nsource: peer\ntargets: [docs/a.md]\nstatus: {status}\n---\n\n"
@@ -135,9 +134,6 @@ def test_lint_isenta_retorno_e_ignora_a_copia_enviada(pj: Path) -> None:
 
     assert _codes(pj) == {}
     assert len(collect_records(pj)) == 1
-    by_scope = stats(pj)["by_scope"]
-    assert by_scope["a"]["submissions"]["pages"] == 1 and by_scope["a"]["feedback"]["pages"] == 1
-    assert "feedback" not in by_scope["b"]
 
 
 def test_doctor_avisa_do_lugar_antigo_sem_virar_issue(pj: Path) -> None:

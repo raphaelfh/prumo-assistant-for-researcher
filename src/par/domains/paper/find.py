@@ -1,7 +1,4 @@
-"""Fuzzy lookup sobre ``_references.bib`` + notas YAML.
-
-Migrado de ``cite_lookup.py``. Comportamento idêntico.
-"""
+"""Fuzzy lookup sobre ``_references.bib`` + notas YAML."""
 
 from __future__ import annotations
 

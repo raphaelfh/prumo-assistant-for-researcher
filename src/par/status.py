@@ -1,16 +1,12 @@
-"""``prumo status`` — onde o estudo está e qual a próxima frase dizer (spec 2026-09-12, D5).
+"""``prumo status``: onde o estudo está e qual a próxima frase dizer.
 
-Determinístico e só leitura: olha o disco e não grava estado novo (mesma lógica da
-ADR-0029 — comparação ao vivo não pode mentir). Vive no topo do pacote, como
-``mcp_server.py`` (ADR-0017), porque compõe leituras de vários domínios; ``core/``
-continua sem importar ``domains/``.
+Determinístico e só leitura: olha o disco e não grava estado. Vive no topo do pacote
+(ADR-0017) porque compõe leituras de vários domínios.
 
-A ligação com o Zotero (autoexport do BBT) não é sinal daqui: só é observável por
-RPC e já é assunto do ``prumo doctor``. O que aparece é o registro que o
-``paper connect`` gravou em ``.claude/zotero.toml`` (ADR-0044), lido do disco. A
-exceção é opt-in (``live=True``, ligado no CLI e na tool do painel): perguntar ao
-Zotero aberto qual coleção está selecionada, porque é nela que o Zotero Connector
-do navegador salva.
+A ligação com o Zotero só é observável por RPC e é assunto do ``prumo doctor``; o que
+aparece aqui é o registro em ``.claude/zotero.toml`` (ADR-0044). A exceção é opt-in
+(``live=True``): perguntar ao Zotero aberto qual coleção está selecionada, porque é nela
+que o Zotero Connector do navegador salva.
 """
 
 from __future__ import annotations
@@ -490,7 +486,7 @@ def _scope_checks(
 
 
 def _stages(checks: list[_Check]) -> tuple[Stage, ...]:
-    """Dá estado às etapas: a primeira não feita é ``current`` (spec 2026-11-14).
+    """Dá estado às etapas: a primeira não feita é ``current``.
 
     Depois da ``current``, cada etapa mostra o próprio estado: feita é ``done`` (a
     pesquisadora pode sincronizar a bibliografia antes de fechar a pergunta), não

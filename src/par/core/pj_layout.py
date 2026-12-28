@@ -228,13 +228,11 @@ def is_legacy_layout(pj_root: Path) -> bool:
 def legacy_prose_dirs(pj_root: Path) -> list[str]:
     """Diretórios de layout legado presentes em ``pj_root``, ordenados.
 
-    Junta :data:`LEGACY_PROSE_DIRS` com o caso da bibliografia
-    (:func:`is_legacy_layout`), porque os dois têm o MESMO remédio — pedir a
-    adequação ao agente — e o Princípio VIII manda um remédio, uma mensagem.
+    Junta :data:`LEGACY_PROSE_DIRS` com o caso da bibliografia (:func:`is_legacy_layout`):
+    os dois têm o mesmo remédio, pedir a adequação ao agente.
 
-    ``references/`` coexistindo com ``docs/references/`` NÃO entra: aquilo é
-    autoexport do Better BibTeX apontando pro caminho antigo, cujo conserto é
-    no Zotero e não no repo. Remédio diferente, issue própria.
+    ``references/`` coexistindo com ``docs/references/`` NÃO entra: aquilo é autoexport do
+    Better BibTeX apontando pro caminho antigo, e o conserto é no Zotero.
     """
     achados = [f"{rel}/" for rel in LEGACY_PROSE_DIRS if (pj_root / rel).is_dir()]
     if is_legacy_layout(pj_root):

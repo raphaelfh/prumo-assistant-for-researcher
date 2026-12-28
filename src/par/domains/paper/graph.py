@@ -1,8 +1,6 @@
 """Grafo passivo de citação: citações no corpo → ``cites:`` no YAML.
 
-Reconhece a gramática Pandoc via ``core/citations`` (``[@key]``/``@key``).
-O filtro por ``known`` descarta qualquer falso positivo da captura ampla.
-Migrado de ``cite_graph.py``.
+O filtro por ``known`` descarta os falsos positivos da captura ampla de ``core/citations``.
 """
 
 from __future__ import annotations

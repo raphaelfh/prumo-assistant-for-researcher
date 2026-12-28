@@ -24,7 +24,7 @@ def read_picot(pj_path: Path) -> PicotSpec:
     """Lê e valida ``.claude/picot.toml``. Levanta ``FileNotFoundError`` se ausente."""
     path = picot_path(pj_path)
     if not path.exists():
-        raise FileNotFoundError(f"{path} não encontrado. Rode `/par:protocol picot init` primeiro.")
+        raise FileNotFoundError(f"{path} não encontrado. Rode `/par:protocol question` primeiro.")
     with path.open("rb") as f:
         raw = tomllib.load(f)
     picot_block = raw.get("picot")

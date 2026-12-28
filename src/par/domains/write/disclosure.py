@@ -1,16 +1,13 @@
 """Gera declaração de uso de IA a partir da proveniência dos artefatos.
 
-Determinístico. Lê o bloco ``_meta`` canônico (``core.provenance.build_meta``)
-que extract, findings, study e ``write draft`` gravam no frontmatter. Único
-fallback legado: ``extracted_model``/``extracted_at`` de ``_meta.md`` extraídos
-antes do carimbo (126 arquivos nos pj_* em 2026-09-12). Agrega por (skill,
-modelo) e renderiza o parágrafo de disclosure exigido por periódicos e pelo
-EU AI Act.
+Determinístico. Lê o bloco ``_meta`` (``core.provenance.build_meta``) que extract,
+findings, study e ``write draft`` gravam no frontmatter. Único fallback legado:
+``extracted_model``/``extracted_at`` de ``_meta.md`` extraídos antes do carimbo. Agrega
+por (skill, modelo) e renderiza o parágrafo exigido por periódicos e pelo EU AI Act.
 
-O nome de skill gravado é canonizado pelo registry de skills antes de agregar:
-``wiki-query`` (legado) e ``wiki/query`` (novo) viram a mesma ferramenta
-``par:wiki query``, e a tarefa descrita vem do
-``prumo.disclosure_task`` do modo (Princípios I e IV).
+O nome de skill é canonizado pelo registry antes de agregar: ``wiki-query`` (legado) e
+``wiki/query`` viram a mesma ferramenta, e a tarefa descrita vem do
+``prumo.disclosure_task`` do modo.
 """
 
 from __future__ import annotations

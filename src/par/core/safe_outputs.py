@@ -1,6 +1,6 @@
 """Fronteira de confidencialidade do ``pj_*`` para o ``prumo doctor``.
 
-Uma pergunta só, barata e certa (Princípio II): dado bruto e trace local de
+Uma pergunta só, barata e certa: dado bruto e trace local de
 LLM estão fora do git? O bloco de regras do ``AGENTS.md`` (``core/project_rules.py``,
 ADR-0046) cobre o resto (mínimo necessário, célula mínima), que exige semântica e
 não é checável sem falso-positivo.

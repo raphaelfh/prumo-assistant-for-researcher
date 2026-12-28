@@ -1,6 +1,6 @@
 """Checks de empacotamento do ``pj_*`` para o ``prumo doctor`` (ADR-0027).
 
-Quatro perguntas determinísticas, sem LLM (Princípio II), todas com o comando
+Quatro perguntas determinísticas, sem LLM, todas com o comando
 de correção embutido na mensagem:
 
 - ``projeto_nao_instalavel`` — há código próprio, mas o ``pyproject.toml`` não
@@ -16,7 +16,7 @@ de correção embutido na mensagem:
 O que NÃO entra aqui, deliberadamente: "import de módulo não declarado". Ele
 exigiria resolver o grafo de imports contra os ``[dependency-groups]``, que são
 opt-in (``uv sync --group tabular``), tornando o falso-positivo o caso comum.
-Isso é trabalho de ``deptry`` ou do ``ruff``, não do doctor (ADR-0027, D6).
+Isso é trabalho de ``deptry`` ou do ``ruff``, não do doctor (ADR-0027).
 """
 
 from __future__ import annotations

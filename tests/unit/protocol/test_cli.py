@@ -78,9 +78,9 @@ def test_protocol_diff_no_baseline(tmp_path: Path) -> None:
 def test_protocol_diff_reports_manuscript_drift_for_explicit_draft(tmp_path: Path) -> None:
     _pj, scope = _mk_project(tmp_path)
     writing = scope / "writing"
-    (writing / "protocol.md").write_text("Coleta entre março e agosto de 2023.\n")
-    (writing / "paper.md").write_text("Between March and July 2023.\n")
-    (writing / "other.md").write_text("Between May and June 2023.\n")
+    (writing / "protocol.md").write_text("Coleta entre abril e outubro de 2030.\n")
+    (writing / "paper.md").write_text("Between April and September 2030.\n")
+    (writing / "other.md").write_text("Between May and June 2030.\n")
     result = runner.invoke(app, ["protocol", "diff", str(writing / "paper.md"), "--json"])
     assert result.exit_code == 0, result.output
     payload = _last_json(result.stdout)

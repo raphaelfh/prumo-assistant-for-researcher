@@ -261,10 +261,9 @@ def test_review_events_file_roundtrip() -> None:
 def test_sample_report_do_plugin_valida_contra_o_contrato() -> None:
     import json
 
-    from par.core.paths import resolve_resource
     from par.domains.write.schemas.v1 import PeerReviewReport
 
-    sample = resolve_resource("skills") / "review" / "examples" / "sample_report.json"
+    sample = Path(__file__).resolve().parents[2] / "fixtures" / "sample_report.json"
     report = PeerReviewReport.model_validate(json.loads(sample.read_text(encoding="utf-8")))
     assert report.schema_version == "PeerReviewReport/v1"
     assert report.critical_weaknesses and all(w.fix for w in report.critical_weaknesses)

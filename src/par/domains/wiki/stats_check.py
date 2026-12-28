@@ -1,7 +1,7 @@
 """Recálculo determinístico das estatísticas relatadas numa página do wiki.
 
 Alimenta o código ``stat_mismatch`` de ``prumo wiki lint``. Só os padrões que um
-draft real usa (Princípio VI):
+draft real usa:
 
 - ``x of n (p%)`` / ``x of n, p%`` — porcentagem contra ``100·x/n``, meia unidade
   de tolerância na precisão relatada.

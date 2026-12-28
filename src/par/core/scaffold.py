@@ -1,8 +1,4 @@
-"""Scaffold compartilhado: overlay de templates + descoberta de módulos.
-
-Extraído do ``cli.py`` para que ``init`` e ``add`` reusem a mesma lógica
-(regra da ARCHITECTURE: ``cli.py`` é fachada fina, sem lógica de negócio).
-"""
+"""Scaffold compartilhado por ``init`` e ``add``: overlay de templates + módulos."""
 
 from __future__ import annotations
 
@@ -43,7 +39,7 @@ SCOPE_MARKER = "__scope__"
 PKG_MARKER = "__pkg__"
 
 #: Prefixo de diretório de projeto. Marca o `pj_*` para humano e agente, e é
-#: ruído em `import` — some do nome do pacote (ADR-0027, D2).
+#: ruído em `import` — some do nome do pacote (ADR-0027).
 _PJ_PREFIX = "pj_"
 
 #: Subárvore do ``pj_base`` que o ``update`` NÃO reflui. ``docs/studies/<slug>/``
@@ -162,10 +158,7 @@ def _iter_base_payload(template: Path) -> Iterator[tuple[Path, str]]:
 def template_drift(pj_root: Path, template: Path) -> TemplateDrift:
     """Compara ``pj_root`` com ``template``, sem escrever nada.
 
-    Substitui o desenho que eu ia construir com hash de origem gravado no
-    ``pj_config.toml``: estado gravado dessincroniza e vira uma terceira
-    fonte de verdade, enquanto a comparação ao vivo não pode mentir
-    (Princípio VIII).
+    A comparação é ao vivo: um hash gravado no projeto dessincronizaria.
     """
     missing: list[str] = []
     diverged: list[str] = []
@@ -208,10 +201,8 @@ def apply_template_update(pj_root: Path, template: Path, rels: Iterable[str]) ->
 def standard_issues(pj_root: Path, template: Path) -> list[str]:
     """Issue ÚNICA de "este projeto ficou para trás do padrão" (ou lista vazia).
 
-    Layout legado de prosa, arquivo do núcleo ausente e rule vendorizada em
-    drift são três sintomas com UM remédio — trazer o projeto de volta ao
-    padrão. Três issue codes obrigariam o pesquisador a aprender três nomes
-    para uma ação só, que é o que o Princípio VIII proíbe.
+    Layout legado, arquivo do núcleo ausente e rule em drift são três sintomas com um
+    remédio só.
     """
     legado = pj_layout.legacy_prose_dirs(pj_root)
     drift = template_drift(pj_root, template)
@@ -264,7 +255,7 @@ def _substitute_pkg(rel: Path, pkg: str) -> Path:
 
 
 def pkg_name(project_name: str) -> str:
-    """Nome do pacote de import a partir do nome do projeto (ADR-0027, D2).
+    """Nome do pacote de import a partir do nome do projeto (ADR-0027).
 
     ``pj_piloto_genetica`` → ``piloto_genetica``. O ``[project]
     name`` do ``pyproject.toml`` continua sendo o nome do projeto; só o pacote
@@ -539,10 +530,8 @@ def module_requires_pkg(module: ModuleInfo) -> bool:
 def is_applied(target: Path, module: ModuleInfo) -> bool:
     """``True`` se o ``anchor`` declarado do módulo existe em ``target``.
 
-    Quando o anchor usa :data:`SCOPE_MARKER`, verifica em QUALQUER escopo
-    existente sob ``target/docs/studies/`` — não importa o slug escolhido
-    pelo usuário (Task 10 deriva o slug do nome do projeto, não de
-    ``"principal"``).
+    Anchor com :data:`SCOPE_MARKER` vale em QUALQUER escopo de ``docs/studies/``: o slug
+    varia por projeto.
     """
     if not module.anchor:
         return False
