@@ -29,9 +29,7 @@ Rode `prumo doctor --json`.
 passo é `/par:protocol question`, ou `/par:protocol gaps` se a pessoa ainda procura a pergunta.
 Do doctor, trate só o que atrapalha agora:
 
-- dependência ausente: mostre o `hint`;
-- `[skill_obsoleta]`: ofereça `prumo update`, que move as cópias e não apaga nada;
-- `[referencia_obsoleta]`: ofereça editar as linhas listadas.
+- dependência ausente: mostre o `hint`.
 
 **Fora de um `pj_*`**, pergunte que estudo será feito, em que idioma conversar e se há dado de
 paciente. Depois, um comando por vez e com um "sim" para cada:

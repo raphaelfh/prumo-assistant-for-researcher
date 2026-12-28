@@ -18,7 +18,7 @@ Relato: COREQ (entrevista e grupo focal) ou SRQR (qualquer abordagem).
 
 ## Plano de análise
 
-Não há plano estatístico. Descreva a **análise qualitativa** em `/par:write section`:
+Não há plano estatístico. Descreva a **análise qualitativa** em `/par:write manuscript`:
 
 - Codificação (indutiva, dedutiva ou mista), quem codifica e como se resolve divergência.
 - Dos códigos aos temas; software; estratégias de rigor (triangulação, trilha de auditoria, casos negativos).

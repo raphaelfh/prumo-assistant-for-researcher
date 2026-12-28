@@ -7,7 +7,6 @@ prumo:
     - "o que a literatura diz sobre X"
     - "compara Y e Z"
     - "quais decisões tomamos sobre W"
-  legacy: [wiki-query]
   disclosure_task: "synthesis of answers grounded in the project knowledge base"
 ---
 

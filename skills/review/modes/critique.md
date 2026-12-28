@@ -11,7 +11,6 @@ prumo:
     - "seja o advogado do diabo"
     - "seja duro"
     - "revisa antes de submeter"
-  legacy: [peer-review]
   disclosure_task: "critical review of draft sections"
 ---
 
@@ -23,7 +22,7 @@ relatório que passou no contrato `PeerReviewReport/v1`. O draft não foi altera
 ## 1. Gênero
 
 Defina `draft_genre` (valores em `agents/reviewer.md`). Num `pj_*`, leia o `type` e o `design` de
-`.claude/question.toml` (ou `picot.toml`): eles decidem, salvo se o draft descrever claramente outro
+`.claude/question.toml`: eles decidem, salvo se o draft descrever claramente outro
 desenho. Nesse caso vale o do draft, e você avisa da divergência. Fora de um projeto, deduza do draft.
 
 O guideline sai de [`../references/reporting-guidelines.md`](../references/reporting-guidelines.md):

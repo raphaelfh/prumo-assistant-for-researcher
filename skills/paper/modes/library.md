@@ -1,7 +1,7 @@
 ---
 name: library
 description: "Acervo do projeto em dia com o Zotero: notas, PDFs, busca, grafo de citações e auditoria."
-allowed-tools: Read Edit Glob Grep Bash(prumo paper sync *) Bash(prumo paper sync-pdfs *) Bash(prumo paper graph *) Bash(prumo paper find *) Bash(prumo paper lint *) Bash(prumo paper set-primary *) Bash(prumo paper migrate-layout *)
+allowed-tools: Read Edit Glob Grep Bash(prumo paper sync *) Bash(prumo paper sync-pdfs *) Bash(prumo paper graph *) Bash(prumo paper find *) Bash(prumo paper lint *) Bash(prumo paper set-primary *)
 prumo:
   phrases:
     - "sincroniza minha bibliografia"
@@ -10,7 +10,6 @@ prumo:
     - "quem cita Z"
     - "marca o paper principal"
     - "liga o projeto à coleção do Zotero"
-  legacy: [paper-manager]
 ---
 
 # library: o acervo do projeto
@@ -32,7 +31,6 @@ prumo paper sync-pdfs                 # liga docs/references/pdfs/<citekey>.pdf 
 prumo paper lint                      # audita .bib, notas, PDFs, citekeys e primary duplicado
 prumo paper find "<busca>" --top-k 10 # autor, título, ano e TL;DR; o padrão são 5 resultados
 prumo paper set-primary <citekey>     # no máximo um primary; o papel do anterior fica vazio
-prumo paper migrate-layout            # projeto antigo, com notas em <citekey>.md
 ```
 
 - **Sincronizar** é `sync`, `graph` e `sync-pdfs`, nessa ordem. Órfã é nota sem entrada no `.bib`:

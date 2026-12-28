@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -86,24 +85,7 @@ def test_sync_atualiza_bloco_e_preserva_texto_humano(tmp_path: Path) -> None:
     assert pr.sync_project_rules(pj) is None  # idempotente
 
 
-def test_sync_troca_a_linha_fixa_antiga_pelo_bloco(tmp_path: Path) -> None:
-    legado = (
-        "# Persona e filosofia\n\nVocê é um assistente.\n\n"
-        "Idioma de **interação**: pt-BR. Idioma de **escrita científica**: `[writing].language`\n"
-        "em `.claude/pj_config.toml` (default `en-US`); documento de CEP/CONEP é sempre pt-BR.\n\n"
-        "## Como operar\n"
-    )
-    pj = _pj(tmp_path, legado)
-
-    assert pr.sync_project_rules(pj) == "inserted"
-
-    texto = (pj / "AGENTS.md").read_text(encoding="utf-8")
-    assert texto.count("Idioma de **interação**") == 1
-    assert texto.index("Você é um assistente.") < texto.index(pr.BLOCK_BEGIN)
-    assert texto.index(pr.BLOCK_END) < texto.index("## Como operar")
-
-
-def test_sync_insere_depois_do_titulo_quando_nao_ha_linha_antiga(tmp_path: Path) -> None:
+def test_sync_insere_depois_do_titulo(tmp_path: Path) -> None:
     pj = _pj(tmp_path, "# Meu AGENTS\n\ntexto meu\n")
     assert pr.sync_project_rules(pj) == "inserted"
     texto = (pj / "AGENTS.md").read_text(encoding="utf-8")
@@ -121,26 +103,6 @@ def test_delimitador_corrompido_e_erro_com_a_correcao(tmp_path: Path) -> None:
         pr.sync_project_rules(pj)
 
 
-def test_rule_antiga_intacta_sai_e_editada_fica(tmp_path: Path) -> None:
-    rule = tmp_path / ".claude" / "rules" / "safe_outputs.md"
-    rule.parent.mkdir(parents=True)
-    assert pr.retire_legacy_rule(tmp_path) is None
-
-    rule.write_text("rule editada pelo projeto\n", encoding="utf-8")
-    assert pr.retire_legacy_rule(tmp_path, write=False) == "kept"
-    assert pr.retire_legacy_rule(tmp_path) == "kept" and rule.exists()
-
-    # conteúdo qualquer com o hash "conhecido" trocado pelo do teste
-    conteudo = b"rule sintetica identica ao template antigo\n"
-    rule.write_bytes(conteudo)
-    known = frozenset({hashlib.sha256(conteudo).hexdigest()})
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(pr, "_LEGACY_RULE_SHA256", known)
-        assert pr.retire_legacy_rule(tmp_path, write=False) == "removed" and rule.exists()
-        assert pr.retire_legacy_rule(tmp_path) == "removed"
-    assert not rule.exists()
-
-
 def test_aviso_de_celula_minima_baixa() -> None:
     assert pr.low_min_cell_warning(_cfg()) is None
     assert pr.low_min_cell_warning(_cfg(safe_outputs__min_cell=10)) is None
@@ -155,25 +117,9 @@ def test_aviso_de_celula_minima_baixa() -> None:
     )
 
 
-def test_claude_stub_e_o_do_template() -> None:
+def test_claude_do_template_importa_o_agents() -> None:
     template = resolve_resource("templates/pj_base") / "CLAUDE.md"
-    assert template.read_text(encoding="utf-8") == pr._CLAUDE_STUB
-
-
-def test_claude_intacto_do_template_antigo_vira_so_o_import(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    pj = _pj(tmp_path, "# Guia\n")
-    antigo = "# Persona sintética\n"
-    (pj / "CLAUDE.md").write_text(antigo, encoding="utf-8")
-    monkeypatch.setattr(
-        pr, "_LEGACY_CLAUDE_SHA256", frozenset({hashlib.sha256(antigo.encode()).hexdigest()})
-    )
-    assert pr.sync_claude_import(pj, write=False) == "replaced"
-    assert (pj / "CLAUDE.md").read_text(encoding="utf-8") == antigo
-    assert pr.sync_claude_import(pj) == "replaced"
-    assert (pj / "CLAUDE.md").read_text(encoding="utf-8") == pr._CLAUDE_STUB
-    assert pr.sync_claude_import(pj) is None  # idempotente
+    assert pr.AGENTS_IMPORT in template.read_text(encoding="utf-8").splitlines()
 
 
 def test_claude_editado_ganha_o_import_e_mantem_o_texto(tmp_path: Path) -> None:

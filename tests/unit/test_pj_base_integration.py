@@ -131,17 +131,6 @@ def test_core_is_minimal_and_modules_rebuild(tmp_path: Path) -> None:
     assert (target / ".claude" / "rules" / "ml_stack.md").is_file()
 
 
-def test_scaffold_nao_carrega_invocacao_antiga() -> None:
-    from par.core.paths import resolve_resource
-    from par.core.skill_refs import scan_skill_refs
-    from par.core.skills import load_skill_registry
-
-    registry, _ = load_skill_registry(resolve_resource("skills"))
-    for base in ("pj_base", "modules"):
-        raiz = resolve_resource("templates") / base
-        assert scan_skill_refs(raiz, registry.legacy_map()) == [], base
-
-
 #: Trecho entre crases (inline code) — placeholder ali dentro renderiza.
 _INLINE_CODE_RE = re.compile(r"`[^`]*`")
 #: Placeholder `<palavra>` solto: o renderizador Markdown o lê como tag HTML

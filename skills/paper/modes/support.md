@@ -6,7 +6,6 @@ prumo:
   phrases:
     - "as referências batem com o que eu afirmo?"
     - "checa se as citações sustentam as frases"
-  legacy: [citation-support]
 ---
 
 # support: a citação sustenta a frase?

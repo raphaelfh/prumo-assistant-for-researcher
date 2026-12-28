@@ -7,7 +7,6 @@ prumo:
     - "resuma o paper X"
     - "extraia os principais pontos do paper"
     - "processa todos os papers novos"
-  legacy: [paper-extract, paper-extract-all]
   disclosure_task: "structured extraction of key information from source documents"
 ---
 

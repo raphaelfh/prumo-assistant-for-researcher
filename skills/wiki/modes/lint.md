@@ -7,7 +7,6 @@ prumo:
     - "audita o wiki"
     - "encontra páginas órfãs"
     - "o wiki está consistente?"
-  legacy: [wiki-lint]
 ---
 
 # lint: auditar o wiki

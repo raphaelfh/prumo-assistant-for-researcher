@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from par.domains.protocol.schemas.v1 import PicotSpec, QuestionSpec
+from par.domains.protocol.schemas.v1 import QuestionSpec
 
 
 class PaperSummary(BaseModel):
@@ -35,8 +35,7 @@ class ComposeInputs(BaseModel):
     """Tudo que skill ``write-*`` precisa pra gerar prose."""
 
     schema_version: Literal["ComposeInputs/v1"] = "ComposeInputs/v1"
-    picot: PicotSpec | None = None
-    #: Pergunta do estudo vigente (ADR-0041); ``picot`` só vem de projeto antigo.
+    #: Pergunta do estudo vigente (ADR-0041).
     question: QuestionSpec | None = None
     citekeys: list[str] = []
     papers: dict[str, PaperSummary] = {}

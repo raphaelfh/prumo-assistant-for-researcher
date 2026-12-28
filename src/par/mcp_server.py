@@ -139,7 +139,7 @@ def _paper_call(op: Callable[..., _ReadT], *args: Any, **kwargs: Any) -> _ReadT:
 
 @server.tool()
 def paper_sync(pj_path: str) -> dict[str, Any]:
-    """``.bib`` → ``docs/references/papers/<citekey>/_meta.md`` (layout α).
+    """``.bib`` → ``docs/references/papers/<citekey>/_meta.md``.
 
     Fachada fina sobre ``domains.paper.sync``. Idempotente: relê o ``.bib``
     exportado pelo Better BibTeX e reconcilia as notas."""

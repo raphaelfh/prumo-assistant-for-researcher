@@ -11,7 +11,6 @@ prumo:
     - "registra o número do registro do estudo"
     - "fecha a PICOT"
     - "a PICOT mudou"
-  legacy: [formulate-picot]
 ---
 
 # question: a pergunta do estudo
@@ -26,9 +25,6 @@ Rode `prumo protocol detect-mode`:
   campo, valor e origem para confirmação. Se só houver o esqueleto, trate como `init`.
 - `propagate` ou `diff`: a pergunta já existe. Siga
   [`operations-advanced.md`](../references/operations-advanced.md).
-
-Projeto antigo, só com `.claude/picot.toml`: o CLI lê, converte e troca o arquivo na próxima gravação.
-Confirme o tipo, porque o formato antigo só tinha três.
 
 ## O que decidir
 
@@ -114,4 +110,4 @@ grave `registration = "PROSPERO <número>"` em `[question]` de `.claude/question
 
 **Limites**
 - ADR existente não se edita.
-- Fora dos blocos `question:begin/end`, a prosa é da pesquisadora: ofereça `/par:write section`.
+- Fora dos blocos `question:begin/end`, a prosa é da pesquisadora: ofereça `/par:write manuscript`.

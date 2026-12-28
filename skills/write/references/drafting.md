@@ -1,6 +1,6 @@
 # Redação: fluxo comum e contrato de prosa
 
-Vale para `write manuscript`, `write section`, `protocol sap` e `protocol cep`.
+Vale para `write manuscript`, `protocol sap` e `protocol cep`.
 
 ## Fluxo
 

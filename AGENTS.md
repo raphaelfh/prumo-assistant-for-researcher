@@ -34,7 +34,8 @@ o que o modelo não tem como saber; o que é exato vai para o CLI.
   `templates/` também entram no wheel (`pyproject.toml` e `core/paths.py`).
 - **Nunca crie `bin/` na raiz**: o chat e o Cowork recusam o plugin.
 - **`uv.lock` e `shims/prumo`** são a chave do ambiente. Mudar um deles baixa cerca de 60 MB de novo.
-- **Projeto `pj_*` antigo existe.** Antes de tirar compatibilidade, confira os projetos em uso.
+- **Mudou o formato de um arquivo do `pj_*`?** Leve os projetos em uso ao novo com `prumo update` e só então
+  apague a leitura antiga. O PAR não guarda compatibilidade.
 
 ## Antes de terminar
 

@@ -8,8 +8,7 @@ prumo:
     - "gera o plano de análise estatística"
     - "justifica o tamanho amostral"
     - "planeja as análises de sensibilidade"
-  legacy: [write-statistics]
-  write_kind: statistics
+  write_kind: [statistics]
   disclosure_task: "drafting of the statistical analysis plan"
 ---
 
@@ -28,7 +27,7 @@ Siga [`../../write/references/drafting.md`](../../write/references/drafting.md) 
 
   | `type` | Plano |
   |---|---|
-  | `qualitative`, `theoretical`, `case_report` | não há; ofereça descrever a análise em `/par:write section` |
+  | `qualitative`, `theoretical`, `case_report` | não há; ofereça descrever a análise em `/par:write manuscript` |
   | `review` | síntese: heterogeneidade, viés de publicação, GRADE; sem amostra de pacientes |
   | `mixed_methods` | só a parte quantitativa, com a integração em prosa |
   | `computational`, `methodological`, `other` | sem cartão: cenários, validação, sementes, critério de sucesso |

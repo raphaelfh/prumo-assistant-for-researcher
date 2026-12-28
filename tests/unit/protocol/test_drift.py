@@ -1,4 +1,4 @@
-"""Tests para o drift determinístico manuscrito × protocolo/PICOT."""
+"""Tests para o drift determinístico manuscrito × protocolo."""
 
 from __future__ import annotations
 
@@ -52,9 +52,9 @@ def test_prespec_polarity() -> None:
 
 def test_fixture_detects_three_contradictions() -> None:
     protocol = _src("protocol.md", (FIXTURES / "protocol.md").read_text(encoding="utf-8"))
-    picot = _src("picot.toml", (FIXTURES / "picot.toml").read_text(encoding="utf-8"))
+    question = _src("question.toml", (FIXTURES / "question.toml").read_text(encoding="utf-8"))
     draft = _src("draft.md", (FIXTURES / "draft.md").read_text(encoding="utf-8"))
-    drifts = find_drift(collect([protocol, picot]), draft)
+    drifts = find_drift(collect([protocol, question]), draft)
     kinds = sorted(d.kind for d in drifts)
     assert kinds == ["prespecification", "test", "test", "window"]
     window = next(d for d in drifts if d.kind == "window")
@@ -119,7 +119,7 @@ def test_same_drift_in_several_drafts_is_reported_once(tmp_path: Path) -> None:
 
 def test_manuscript_drift_scans_writing_drafts(tmp_path: Path) -> None:
     writing = _mk_writing(tmp_path)
-    shutil.copy(FIXTURES / "picot.toml", tmp_path / "pj_demo" / ".claude" / "picot.toml")
+    shutil.copy(FIXTURES / "question.toml", tmp_path / "pj_demo" / ".claude" / "question.toml")
     shutil.copy(FIXTURES / "protocol.md", writing / "protocol.md")
     shutil.copy(FIXTURES / "draft.md", writing / "paper.md")
     scope = writing.parent

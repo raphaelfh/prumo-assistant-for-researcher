@@ -1,2 +1,2 @@
-<!-- As instruções do projeto moram no AGENTS.md, que o Codex e o Antigravity também leem. -->
+<!-- As instruções do projeto moram no AGENTS.md, que o Antigravity também lê. -->
 @AGENTS.md

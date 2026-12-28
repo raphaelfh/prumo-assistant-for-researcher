@@ -199,14 +199,13 @@ def _skill_with_modes(root: Path) -> Path:
         "---\nname: extract\ndescription: Extrai PDF.\n"
         "allowed-tools: Read Bash(prumo paper *) Agent\n"
         'prumo:\n  phrases: ["resuma o paper X"]\n'
-        "  legacy: [paper-extract, paper-extract-all]\n"
         "  disclosure_task: structured extraction\n"
-        "  write_kind: paper\n---\n\n# extract\n",
+        "  write_kind: [paper]\n---\n\n# extract\n",
     )
     _write(
         root / "paper" / "modes" / "library.md",
         '---\nname: library\ndescription: Sync.\nprumo:\n  phrases: ["sincroniza"]\n'
-        "  legacy: paper-manager\n---\n\n# library\n",
+        "---\n\n# library\n",
     )
     return root
 
@@ -216,14 +215,8 @@ def test_allowed_tools_tokeniza_parenteses_com_espaco(tmp_path: Path) -> None:
     m = parse_skill_file(root / "paper" / "modes" / "extract.md")
     assert m.allowed_tools == ("Read", "Bash(prumo paper *)", "Agent")
     assert m.phrases == ("resuma o paper X",)
-    assert m.legacy == ("paper-extract", "paper-extract-all")
     assert m.disclosure_task == "structured extraction"
-    assert m.write_kind == "paper"
-
-
-def test_legacy_string_unica_vira_tupla(tmp_path: Path) -> None:
-    root = _skill_with_modes(tmp_path)
-    assert parse_skill_file(root / "paper" / "modes" / "library.md").legacy == ("paper-manager",)
+    assert m.write_kind == ("paper",)
 
 
 def test_load_modes_ordena_e_valida_nome_igual_ao_arquivo(tmp_path: Path) -> None:
@@ -255,31 +248,18 @@ def test_registry_anexa_modos_e_resolve_referencias(tmp_path: Path) -> None:
     ref = SkillRef("paper", "extract")
     assert ref.slug == "paper/extract"
     assert ref.invocation == "par:paper extract"
-    assert reg.legacy_map()["paper-extract-all"] == ref
     for value in (
         "paper/extract",
         "par:paper extract",
         "/par:paper extract",
-        "paper-extract",
-        "par:paper-extract",
     ):
         assert reg.resolve(value) == ref, value
     assert reg.resolve("paper") is None
+    assert reg.resolve("par:paper-extract") is None
     assert reg.resolve("nada/aqui") is None
     assert reg.find_mode(ref) is not None
     assert reg.find_mode(SkillRef("wiki", "query")) is None
     assert [r.slug for r, _ in reg.iter_modes()] == ["paper/extract", "paper/library"]
-
-
-def test_legacy_duplicado_entre_modos_eh_erro(tmp_path: Path) -> None:
-    root = _skill_with_modes(tmp_path)
-    _write(root / "wiki" / "SKILL.md", "---\nname: wiki\ndescription: w\n---\n")
-    _write(
-        root / "wiki" / "modes" / "query.md",
-        "---\nname: query\ndescription: q\nprumo:\n  phrases: [q]\n  legacy: paper-manager\n---\n",
-    )
-    with pytest.raises(ManifestError, match="paper-manager"):
-        load_skill_registry(root)
 
 
 def test_registry_tolerante_pula_skill_com_modo_malformado(tmp_path: Path) -> None:
@@ -440,8 +420,6 @@ def test_start_cobre_instalacao_e_diagnostico() -> None:
         "curl -LsSf https://astral.sh/uv/install.sh | sh",
         "Better BibTeX 9.0.65",
         "npm install -g @tobilu/qmd",
-        "[skill_obsoleta]",
-        "[referencia_obsoleta]",
     ):
         assert needle in body, needle
 

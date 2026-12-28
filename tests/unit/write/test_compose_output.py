@@ -60,7 +60,7 @@ def test_write_output_into_stamps_meta_and_keeps_human_text(tmp_path: Path) -> N
     )
     fm, body = split_frontmatter(target.read_text(encoding="utf-8"))
     assert fm["author"] == "R"
-    assert fm["_meta"]["skill"] == "write/section"
+    assert fm["_meta"]["skill"] == "write/manuscript"
     assert "Texto humano." in body
     assert "<!-- write:begin kind=paper section=intro -->\ngerado\n<!-- write:end -->" in body
 

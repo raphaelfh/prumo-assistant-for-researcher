@@ -1,13 +1,11 @@
 """Gera declaração de uso de IA a partir da proveniência dos artefatos.
 
 Determinístico. Lê o bloco ``_meta`` (``core.provenance.build_meta``) que extract,
-findings, study e ``write draft`` gravam no frontmatter. Único fallback legado:
-``extracted_model``/``extracted_at`` de ``_meta.md`` extraídos antes do carimbo. Agrega
+findings, study e ``write draft`` gravam no frontmatter. Fallback: os campos
+``extracted_model``/``extracted_at`` de ``_meta.md`` extraído antes do carimbo. Agrega
 por (skill, modelo) e renderiza o parágrafo exigido por periódicos e pelo EU AI Act.
 
-O nome de skill é canonizado pelo registry antes de agregar: ``wiki-query`` (legado) e
-``wiki/query`` viram a mesma ferramenta, e a tarefa descrita vem do
-``prumo.disclosure_task`` do modo.
+A tarefa descrita vem do ``prumo.disclosure_task`` do modo que gravou o artefato.
 """
 
 from __future__ import annotations
@@ -62,9 +60,9 @@ def _record_from_fm(fm: dict[str, Any]) -> ProvRecord | None:
             date=str(meta["timestamp_utc"]) if meta.get("timestamp_utc") else None,
             human_reviewed=reviewed,
         )
-    if fm.get("extracted_model"):  # legado: extract anterior ao carimbo
+    if fm.get("extracted_model"):  # extract anterior ao carimbo
         return ProvRecord(
-            skill="paper-extract",
+            skill="paper/extract",
             model=str(fm["extracted_model"]),
             date=str(fm["extracted_at"]) if fm.get("extracted_at") else None,
             human_reviewed=reviewed,
@@ -110,10 +108,10 @@ def _load_registry() -> SkillRegistry | None:
 
 
 def _canonical(skill: str, registry: SkillRegistry | None) -> tuple[str, str]:
-    """(rótulo da ferramenta, tarefa) de um valor de proveniência, legado ou novo.
+    """(rótulo da ferramenta, tarefa) de um valor de proveniência.
 
-    Valor que não resolve para um modo existente mantém o comportamento antigo:
-    rótulo com prefixo ``par:`` e tarefa genérica.
+    Valor que não resolve para um modo existente ganha rótulo com prefixo ``par:``
+    e tarefa genérica.
     """
     ref = registry.resolve(skill) if registry else None
     if registry is None or ref is None:

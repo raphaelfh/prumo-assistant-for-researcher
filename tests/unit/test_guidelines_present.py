@@ -59,10 +59,10 @@ def test_write_statistics_mentions_tripod_llm_and_consort2025() -> None:
 def test_templates_de_escrita_apontam_a_bibliografia_do_escopo() -> None:
     esperado = "bibliography: ../../../references/_references.bib"
     for rel in (
-        "write/templates/manuscript.md",
-        "write/templates/section.md",
-        "protocol/templates/sap.md",
-        "protocol/templates/cep.md",
+        "write/templates/paper.md",
+        "write/templates/scientific.md",
+        "protocol/templates/statistics.md",
+        "protocol/templates/projeto-cep.md",
     ):
         texto = (resolve_resource("skills") / rel).read_text(encoding="utf-8")
         assert esperado in texto, rel

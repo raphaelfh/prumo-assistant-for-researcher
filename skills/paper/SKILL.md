@@ -1,7 +1,7 @@
 ---
 name: paper
 description: 'Bibliografia do projeto pj_*: sincroniza a coleção do Zotero, extrai o PDF em resumo com página e trecho, e checa se cada citação sustenta a frase. Use para "sincroniza minha bibliografia", "resuma o paper X", "encontra paper sobre Y", "as referências batem com o que eu afirmo?". Para responder uma pergunta a partir do acervo, use wiki.'
-allowed-tools: Read Glob Grep Bash(prumo paper extract-prep *) Bash(prumo paper extract *) Bash(prumo paper sync-pdfs *) Bash(cat *) Agent Edit Bash(prumo paper sync *) Bash(prumo paper graph *) Bash(prumo paper find *) Bash(prumo paper lint *) Bash(prumo paper set-primary *) Bash(prumo paper migrate-layout *) Bash(prumo paper verify-refs *) Bash(prumo validate *)
+allowed-tools: Read Glob Grep Bash(prumo paper extract-prep *) Bash(prumo paper extract *) Bash(prumo paper sync-pdfs *) Bash(cat *) Agent Edit Bash(prumo paper sync *) Bash(prumo paper graph *) Bash(prumo paper find *) Bash(prumo paper lint *) Bash(prumo paper set-primary *) Bash(prumo paper verify-refs *) Bash(prumo validate *)
 ---
 
 # paper: bibliografia

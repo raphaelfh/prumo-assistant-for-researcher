@@ -168,8 +168,6 @@ def create_question_adr(scope: Path, *, motivation: str, slug: str, date: str) -
     # nunca retorna None aqui; o ``or`` só estreita o tipo p/ mypy.
     diff = diff_against_last_adr(scope) or QuestionDiff(changes=[])
     last_adr = find_last_question_adr(scope)
-    # A gravação migra o question.toml antigo para question.toml (ADR-0041).
-    write_question(pj_root, spec)
     n = next_number(scope)
     body = compose_adr(
         adr_number=n,

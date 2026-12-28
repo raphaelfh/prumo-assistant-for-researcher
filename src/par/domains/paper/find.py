@@ -19,7 +19,7 @@ def build_index(pj_path: Path) -> dict[str, dict[str, Any]]:
     if not bib.exists():
         return index
 
-    # Build a lookup from citekey → meta path (supports both α and legacy layouts)
+    # Build a lookup from citekey → meta path
     meta_by_key = {citekey_from_meta_path(p): p for p in iter_note_meta_files(pj_path)}
 
     for entry in parse_bib(bib.read_text()):

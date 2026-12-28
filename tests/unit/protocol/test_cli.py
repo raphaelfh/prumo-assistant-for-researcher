@@ -8,8 +8,8 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from par.cli import app
-from par.domains.protocol.picot_io import write_picot
-from par.domains.protocol.schemas.v1 import Hypothesis, PicotSpec
+from par.domains.protocol.question_io import write_question
+from par.domains.protocol.schemas.v1 import Hypothesis, QuestionSpec
 
 runner = CliRunner()
 
@@ -35,17 +35,21 @@ def _bootstrap(tmp_path: Path, slug: str = "principal") -> tuple[Path, Path]:
     return pj, scope
 
 
-def _spec() -> PicotSpec:
-    return PicotSpec(
+def _spec(population: str = "DS_A") -> QuestionSpec:
+    return QuestionSpec(
         type="clinical",
+        question=f"Em {population}, IntervencaoX melhora o AUROC?",
         created_at="2026-05-03",
         last_updated="2026-05-03",
         version=1,
-        population="DS_A",
-        intervention="IntervencaoX",
-        comparison="best baseline",
-        outcome="AUROC ≥ 0.85",
-        time="retrospectivo",
+        framework="PICOT",
+        elements={
+            "population": population,
+            "intervention": "IntervencaoX",
+            "comparison": "best baseline",
+            "outcome": "AUROC ≥ 0.85",
+            "time": "retrospectivo",
+        },
         hypothesis=Hypothesis(
             statement="combinado supera comparador",
             rationale="piloto",
@@ -56,7 +60,7 @@ def _spec() -> PicotSpec:
 
 def test_protocol_propagate_inserts_blocks(tmp_path: Path) -> None:
     pj, scope = _bootstrap(tmp_path)
-    write_picot(pj, _spec())
+    write_question(pj, _spec())
     result = runner.invoke(app, ["protocol", "propagate", str(scope), "--json"])
     assert result.exit_code == 0, result.output
     payload = _last_json(result.stdout)
@@ -66,7 +70,7 @@ def test_protocol_propagate_inserts_blocks(tmp_path: Path) -> None:
 
 def test_protocol_diff_no_baseline(tmp_path: Path) -> None:
     pj, scope = _bootstrap(tmp_path)
-    write_picot(pj, _spec())
+    write_question(pj, _spec())
     result = runner.invoke(app, ["protocol", "diff", str(scope), "--json"])
     assert result.exit_code == 0, result.output
     payload = _last_json(result.stdout)
@@ -99,7 +103,7 @@ def test_protocol_propagate_from_pj_root_uses_the_single_scope(tmp_path: Path) -
     com exit 1, quebrando a invocação bare das skills (nenhuma passa `--path`).
     Com um escopo só, `find_scope_root` resolve sozinho."""
     pj, scope = _bootstrap(tmp_path)
-    write_picot(pj, _spec())
+    write_question(pj, _spec())
     result = runner.invoke(app, ["protocol", "propagate", str(pj), "--json"])
     assert result.exit_code == 0, result.output
     payload = _last_json(result.stdout)
@@ -111,7 +115,7 @@ def test_protocol_propagate_sem_escopo_nenhum_falha_com_add_study(tmp_path: Path
     pj = tmp_path / "pj_demo"
     (pj / ".claude").mkdir(parents=True)
     (pj / ".claude" / "pj_config.toml").write_text("", encoding="utf-8")
-    write_picot(pj, _spec())
+    write_question(pj, _spec())
     result = runner.invoke(app, ["protocol", "propagate", str(pj), "--json"])
     assert result.exit_code != 0
     assert "escopo" in result.output.lower()
@@ -124,15 +128,15 @@ def test_protocol_propagate_com_varios_escopos_exige_escolha(tmp_path: Path) -> 
     pj, _scope = _bootstrap(tmp_path, "artigo-a")
     for sub in ("notes", "writing", "decisions"):
         (pj / "docs" / "studies" / "artigo-b" / sub).mkdir(parents=True)
-    write_picot(pj, _spec())
+    write_question(pj, _spec())
     result = runner.invoke(app, ["protocol", "propagate", str(pj), "--json"])
     assert result.exit_code != 0
     assert "artigo-a" in result.output
     assert "artigo-b" in result.output
 
 
-def test_protocol_propagate_missing_picot(tmp_path: Path) -> None:
-    _pj, scope = _bootstrap(tmp_path)  # sem picot.toml
+def test_protocol_propagate_missing_question(tmp_path: Path) -> None:
+    _pj, scope = _bootstrap(tmp_path)  # sem question.toml
     result = runner.invoke(app, ["protocol", "propagate", str(scope), "--json"])
     assert result.exit_code != 0
     assert "question.toml" in result.output
@@ -172,31 +176,6 @@ def test_protocol_init_question_spec(tmp_path: Path) -> None:
     assert "question-v1" in str(_last_json(result.stdout)["adr_path"])
 
 
-def test_protocol_init_writes_and_emits(tmp_path: Path) -> None:
-    """Payload ``PicotSpec`` antigo (sem ``question``) continua aceito e é convertido."""
-    _pj, scope = _mk_project(tmp_path)
-    payload = {
-        "type": "clinical",
-        "created_at": "2026-06-14",
-        "last_updated": "2026-06-14",
-        "version": 1,
-        "population": "DS_A",
-        "intervention": "IntervencaoX",
-        "comparison": "best baseline",
-        "outcome": "AUROC ≥ 0.85",
-        "time": "retrospectivo",
-        "hypothesis": {"statement": "x", "rationale": "y", "metrics": ["AUROC"]},
-    }
-    result = runner.invoke(
-        app,
-        ["protocol", "init", "--date", "2026-06-14", "--path", str(scope), "--json"],
-        input=json.dumps(payload),
-    )
-    assert result.exit_code == 0, result.output
-    out = _last_json(result.stdout)
-    assert Path(str(out["adr_path"])).exists()
-
-
 def test_protocol_init_invalid_payload_fails(tmp_path: Path) -> None:
     _pj, scope = _mk_project(tmp_path)
     result = runner.invoke(
@@ -219,7 +198,7 @@ def _last_json(stdout: str) -> dict[str, object]:
 
 def test_protocol_adr_writes(tmp_path: Path) -> None:
     pj, scope = _bootstrap(tmp_path)
-    write_picot(pj, _spec())
+    write_question(pj, _spec())
     result = runner.invoke(
         app,
         [
@@ -241,8 +220,8 @@ def test_protocol_adr_writes(tmp_path: Path) -> None:
     assert Path(str(out["adr_path"])).exists()
 
 
-def test_protocol_adr_missing_picot_fails(tmp_path: Path) -> None:
-    _pj, scope = _bootstrap(tmp_path)  # sem picot.toml
+def test_protocol_adr_missing_question_fails(tmp_path: Path) -> None:
+    _pj, scope = _bootstrap(tmp_path)  # sem question.toml
     result = runner.invoke(
         app,
         [

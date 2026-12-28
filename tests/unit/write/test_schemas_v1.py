@@ -36,7 +36,6 @@ def test_paper_summary_requires_citekey() -> None:
 
 def test_compose_inputs_default_empty() -> None:
     c = ComposeInputs()
-    assert c.picot is None
     assert c.citekeys == []
     assert c.papers == {}
     assert c.protocol is None

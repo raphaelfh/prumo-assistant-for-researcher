@@ -1,4 +1,4 @@
-"""Drift determinístico entre manuscrito e protocolo/PICOT.
+"""Drift determinístico entre manuscrito e protocolo.
 
 Extrai, linha a linha e por vocabulário fechado bilíngue (pt/en), só fatos
 verificáveis sem LLM: janelas de coleta (mês a mês de ano), tamanhos amostrais
@@ -166,7 +166,7 @@ def _drift(
 
 def find_drift(protocol: Facts, draft: SourceText) -> list[Drift]:
     """Compara os fatos do lado protocolo (``collect`` de ``protocol.md`` antes de
-    ``picot.toml``) com o draft.
+    ``question.toml``) com o draft.
 
     Ausência não é drift: só o que o draft afirma (janela, ``n=``, testes nomeados,
     pré-especificação) é comparado.
@@ -187,7 +187,7 @@ def find_drift(protocol: Facts, draft: SourceText) -> list[Drift]:
                         p_loc,
                         loc,
                         "Janela de coleta diverge do protocolo: corrija o draft ou, se o "
-                        "protocolo mudou, atualize a PICOT e rode `prumo protocol propagate`.",
+                        "protocolo mudou, atualize a pergunta e rode `prumo protocol propagate`.",
                     )
                 )
 
@@ -206,7 +206,7 @@ def find_drift(protocol: Facts, draft: SourceText) -> list[Drift]:
                         p_loc,
                         loc,
                         f"O draft declara n={n}, fora dos tamanhos do protocolo: confira o "
-                        "fluxo de participantes ou atualize a PICOT (`prumo protocol propagate`).",
+                        "fluxo de participantes ou atualize a pergunta (`prumo protocol propagate`).",
                     )
                 )
 

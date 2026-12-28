@@ -22,11 +22,8 @@ nas mãos do pesquisador.
 | "adiciona esta fonte ao wiki" | `/par:wiki ingest` | Fonte nova (blog, tutorial, vídeo, relatório, decisão) guardada no wiki e ligada às páginas existentes. |
 | "audita o wiki" | `/par:wiki lint` | Relatório de saúde do wiki: links e citekeys quebrados, páginas órfãs, contradições e afirmações desatualizadas. |
 | "o que a literatura diz sobre X" | `/par:wiki query` | Resposta a uma pergunta a partir do wiki e do acervo, com citação em cada afirmação. |
-| "me ensina X" | `/par:wiki study` | Sessão de estudo socrática de 15 a 25 minutos, ancorada nas fontes do projeto e registrada em log. |
-| "gera a declaração de uso de IA" | `/par:write disclosure` | Declaração de uso de IA do projeto, montada a partir da proveniência gravada nos artefatos. |
-| "exporta o docx para o coautor revisar" | `/par:write export` | Docx do manuscrito com citações vivas do Zotero, travado para a revisão do coautor ou final para editar no Word. |
-| "escreve um draft do meu paper" | `/par:write manuscript` | Rascunho do manuscrito na estrutura do tipo de estudo, com citação só do acervo. |
-| "escreve essa seção" | `/par:write section` | Uma seção ou um parágrafo avulso, a partir do texto-base do autor. |
+| "exporta o docx para o coautor revisar" | `/par:write export` | Docx do manuscrito com citações vivas do Zotero, para a revisão do coautor ou final, e a declaração de uso de IA. |
+| "escreve um draft do meu paper" | `/par:write manuscript` | Rascunho do manuscrito inteiro, de uma seção ou de um parágrafo, na estrutura do tipo de estudo e com citação só do acervo. |
 | "aplica as convenções de escrita científica" | `/par:write style` | Passe editorial de forma num draft em Markdown: citação, pontuação, léxico, voz e inglês americano, sem mudar o que o texto afirma. |
 <!-- prumo:skills-table:end -->
 

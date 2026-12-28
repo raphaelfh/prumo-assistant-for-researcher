@@ -2,10 +2,8 @@
 
 Cobre o ciclo de vida da pergunta do estudo do projeto:
 
-- ``schemas.v1.QuestionSpec`` — schema canônico (Pydantic); ``PicotSpec`` é o
-  formato anterior, lido e convertido
-- ``question_io`` — read/write de ``.claude/question.toml`` (fallback ao
-  ``picot.toml`` antigo via ``picot_io``)
+- ``schemas.v1.QuestionSpec`` — schema canônico (Pydantic)
+- ``question_io`` — read/write de ``.claude/question.toml``
 - ``render`` — TOML → blocos delimitados em ``protocol.md`` / ``project_guide.md``
 - ``diff`` — deep diff entre versões pra detectar mudança estrutural
 - ``adr`` — gera ADRs append-only quando versão muda

@@ -37,14 +37,11 @@ from par.core.config import (
     set_config_values,
 )
 from par.core.deps import check_external_deps
-from par.core.feedback import legacy_feedback_warnings
 from par.core.output import Console
 from par.core.packaging import packaging_issues
 from par.core.paths import antigravity_note, find_resource, resolve_resource
 from par.core.project_rules import (
-    LEGACY_RULE_RELPATH,
     low_min_cell_warning,
-    retire_legacy_rule,
     sync_claude_import,
     sync_project_rules,
 )
@@ -58,7 +55,6 @@ from par.core.scaffold import (
     discover_modules,
     get_module,
     is_applied,
-    migrate_project_context,
     module_chain,
     module_requires_pkg,
     module_requires_scope,
@@ -67,15 +63,7 @@ from par.core.scaffold import (
     template_drift,
 )
 from par.core.scaffold import overlay as _overlay
-from par.core.skill_refs import (
-    backup_plugin_copies,
-    exclude_paths,
-    migrate_skill_names,
-    obsolete_ref_warnings,
-    plugin_copies,
-    scan_skill_refs,
-)
-from par.core.skills import SkillRef, bundled_skill_registry, load_skill_registry
+from par.core.skills import bundled_skill_registry, load_skill_registry
 from par.domains.paper.cli import paper_app
 from par.domains.paper.connect import bib_is_placeholder
 from par.domains.paper.linkcheck import check_link
@@ -159,57 +147,6 @@ def _resolve_template_dir() -> Path:
 def _resolve_skills_dir() -> Path | None:
     """Localiza ``skills/`` da fonte (raiz do plugin) ou retorna ``None``."""
     return find_resource("skills")
-
-
-def _legacy_skill_map() -> dict[str, SkillRef]:
-    """Nomes de skill antigos → modo novo, lidos do bundle (vazio sem bundle)."""
-    registry = bundled_skill_registry()
-    return registry.legacy_map() if registry else {}
-
-
-def _plugin_skill_names() -> set[str]:
-    """Nomes de skill do PAR, atuais e antigos (vazio sem bundle)."""
-    registry = bundled_skill_registry()
-    if registry is None:
-        return set()
-    return set(registry.names()) | set(registry.legacy_map())
-
-
-def _plugin_agent_files() -> set[str]:
-    """Arquivos ``agents/*.md`` do plugin (vazio sem o diretório)."""
-    agents_dir = find_resource("agents")
-    if agents_dir is None:
-        return set()
-    return {p.name for p in agents_dir.glob("*.md") if p.is_file()}
-
-
-def _plugin_copies(pj_root: Path) -> list[str]:
-    """Cópias do que o plugin provê, deixadas no pj por versões antigas do PAR."""
-    return plugin_copies(pj_root, _plugin_skill_names(), _plugin_agent_files())
-
-
-def _group_paths(rels: list[str]) -> str:
-    """``a/x, a/y, b/z`` vira ``a/{x, y}, b/z``: cada diretório é dito uma vez."""
-    groups: dict[str, list[str]] = {}
-    for rel in rels:
-        parent, _, name = rel.rpartition("/")
-        groups.setdefault(parent, []).append(name)
-    return ", ".join(
-        f"{parent}/{names[0]}" if len(names) == 1 else f"{parent}/{{{', '.join(names)}}}"
-        for parent, names in groups.items()
-    )
-
-
-def _recreate_hint(rels: Sequence[str]) -> str:
-    """Conselho de recriar a skill customizada, só se alguma cópia é skill (ou ``""``)."""
-    if not any(rel.startswith(".claude/skills/") for rel in rels):
-        return ""
-    return "se você customizou uma skill, recrie-a com outro nome em .claude/skills/<um-nome-seu>/"
-
-
-def _legacy_stamp() -> str:
-    """Carimbo do diretório de backup das cópias (seam de teste)."""
-    return datetime.now().strftime("%Y%m%d-%H%M%S")
 
 
 def _validate_project_name(raw: str) -> tuple[Path, str]:
@@ -662,12 +599,11 @@ def doctor_command(
     ] = Path("."),
     json_mode: Annotated[bool, typer.Option("--json", help="Saída JSON.")] = False,
 ) -> None:
-    """Health-check do projeto: estrutura, cópias antigas do PAR e dependências externas.
+    """Health-check do projeto: estrutura e dependências externas.
 
     Também reporta dependências externas (qmd, Zotero). Dependência externa
-    ausente e referência obsoleta nas instruções (heurística sobre prosa) são
-    informativas — não mudam o exit code; só problemas estruturais
-    (diretórios/skills faltando) retornam 1.
+    ausente é informativa — não muda o exit code; só problemas estruturais
+    retornam 1.
     """
     console = Console(json_mode=json_mode)
     target = path.resolve()
@@ -678,36 +614,9 @@ def doctor_command(
         if not (target / name).is_dir():
             issues.append(f"Diretório esperado ausente: {name}/")
 
-    # Prosa: layout legado + drift do template têm o MESMO remédio, então saem
-    # numa issue só.
     issues.extend(standard_issues(target, _resolve_template_dir()))
 
-    # Cópias antigas do que o plugin provê e invocações antigas: remédio único,
-    # issue única. A invocação DENTRO de uma cópia não conta: a cópia vai ser
-    # movida, não reescrita.
-    copias = _plugin_copies(target)
-    legacy = _legacy_skill_map()
-    antigos = [c.path for c in exclude_paths(scan_skill_refs(target, legacy), copias)]
-    if copias:
-        partes = [
-            f"cópias do que o plugin já traz, deixadas por versões antigas do PAR "
-            f"({_group_paths(copias)}); o plugin vale no lugar delas. Rode: prumo update — "
-            "elas vão para .prumo/legacy-copies/<AAAAMMDD-HHMMSS>/, nada é apagado",
-            _recreate_hint(copias),
-            f"invocações antigas em {', '.join(antigos)}, que o mesmo `prumo update` reescreve"
-            if antigos
-            else "",
-        ]
-        issues.append("[skill_obsoleta] " + "; ".join(p for p in partes if p) + ".")
-    elif antigos:
-        issues.append(
-            "[skill_obsoleta] o PAR agora tem 5 skills com modos "
-            "(paper, wiki, protocol, write, review): "
-            f"invocações antigas em {', '.join(antigos)}"
-            ". Rode `prumo update` para reescrever as invocações."
-        )
-
-    if (target / "references").is_dir() and not pj_layout.is_legacy_layout(target):
+    if (target / "references").is_dir() and pj_layout.references_dir(target).is_dir():
         issues.append(
             "[references_ressuscitado] `docs/references/` existe E `references/` reapareceu "
             "na raiz — assinatura do autoexport do Better BibTeX apontando para o caminho "
@@ -743,12 +652,7 @@ def doctor_command(
 
     # Warnings fecham ANTES do payload — nada de popular a lista por
     # aliasing depois que o dict já foi montado.
-    # Instrução que ensina o que saiu (plugin antigo, MCP do qmd, CLI à parte): o remédio
-    # é editar a linha, e o `update` não toca texto do pesquisador. É aviso, não issue: a
-    # leitura de prosa é heurística, e um falso positivo não pode prender o exit em 1.
-    warnings: list[str] = obsolete_ref_warnings(target, legacy)
-    warnings.extend(nb_warnings)
-    warnings.extend(legacy_feedback_warnings(target))
+    warnings: list[str] = list(nb_warnings)
     if not issues and bib_is_placeholder(target):
         warnings.append(
             "docs/references/_references.bib ainda é o placeholder do scaffold — "
@@ -840,28 +744,13 @@ def update_command(
 
         copied: list[str] = []
         updated: list[str] = []
-        migrated: str | None = None
-        backup: str | None = None
-        legacy = _legacy_skill_map()
-        # As cópias do PAR saem de .claude/ SEMPRE (sem depender de --yes nem de TTY)
-        # e ANTES da reescrita, para o backup guardar a cópia como estava.
-        copias = _plugin_copies(pj_root)
-        if dry_run:
-            skill_refs = exclude_paths(scan_skill_refs(pj_root, legacy), copias)
-        else:
-            backup = backup_plugin_copies(pj_root, copias, _legacy_stamp())
-            migrated = migrate_project_context(pj_root)
-            skill_refs = migrate_skill_names(pj_root, legacy)
+        if not dry_run:
             copied = apply_template_update(pj_root, template, drift.missing)
             confirmados = _confirm_diverged(console, drift.diverged, yes=yes)
             updated = apply_template_update(pj_root, template, confirmados)
-        # Regras do projeto (ADR-0046): a rule antiga dá lugar ao bloco do AGENTS.md,
-        # depois de o AGENTS.md ausente ter voltado do template. A rule só sai com o
-        # bloco escrito e o CLAUDE.md importando o AGENTS.md: sem isso o Claude Code
-        # ficaria sem a regra de dado de paciente.
+        # Regras do projeto (ADR-0046), depois de o AGENTS.md ausente ter voltado do template.
         project_rules = sync_project_rules(pj_root, write=not dry_run)
         claude_import = sync_claude_import(pj_root, write=not dry_run)
-        legacy_rule = retire_legacy_rule(pj_root, write=not dry_run)
         notebook_indexes = notebooks.sync_all_indexes(pj_root, write=not dry_run)
         bib_filter = install_bib_filter(pj_root, write=not dry_run)
 
@@ -871,12 +760,7 @@ def update_command(
                 copied=copied,
                 updated=updated,
                 dry_run=dry_run,
-                migrated=migrated,
-                skill_refs=len(skill_refs),
-                copies=copias,
-                backup=backup,
                 project_rules=project_rules,
-                legacy_rule=legacy_rule,
                 claude_import=claude_import,
                 notebook_indexes=notebook_indexes,
                 bib_filter=bib_filter,
@@ -888,12 +772,7 @@ def update_command(
                 "diverged": list(drift.diverged),
                 "copied": copied,
                 "updated": updated,
-                "migrated": migrated,
-                "skill_refs": [asdict(c) for c in skill_refs],
-                "plugin_copies": copias,
-                "legacy_backup": backup,
                 "project_rules": project_rules,
-                "legacy_rule": legacy_rule,
                 "claude_import": claude_import,
                 "notebook_indexes": notebook_indexes,
                 "bib_filter": bib_filter,
@@ -932,12 +811,7 @@ def _update_summary(
     copied: list[str],
     updated: list[str],
     dry_run: bool,
-    migrated: str | None = None,
-    skill_refs: int = 0,
-    copies: Sequence[str] = (),
-    backup: str | None = None,
     project_rules: str | None = None,
-    legacy_rule: str | None = None,
     claude_import: str | None = None,
     notebook_indexes: Sequence[str] = (),
     bib_filter: Sequence[str] = (),
@@ -953,17 +827,7 @@ def _update_summary(
         regras += (
             "CLAUDE.md "
             + ("passa" if dry_run else "passou")
-            + " a importar o AGENTS.md"
-            + (" (o seu texto fica). " if claude_import == "inserted" else ". ")
-        )
-    if legacy_rule == "removed":
-        regras += (
-            f"{LEGACY_RULE_RELPATH} " + ("sai" if dry_run else "saiu") + " (o bloco a substitui). "
-        )
-    elif legacy_rule == "kept":
-        regras += (
-            f"{LEGACY_RULE_RELPATH} foi editada por você e ficou: ela duplica o bloco do "
-            "AGENTS.md; passe o limiar para [safe_outputs].min_cell e apague-a. "
+            + " a importar o AGENTS.md (o seu texto fica). "
         )
     if notebook_indexes:
         regras += (
@@ -977,55 +841,20 @@ def _update_summary(
             + ". "
         )
     mudou_regras = (
-        bool(project_rules)
-        or bool(claude_import)
-        or legacy_rule == "removed"
-        or bool(notebook_indexes)
-        or bool(bib_filter)
-    )
-    if not copies:
-        copias = ""
-    elif dry_run:
-        copias = (
-            f"{len(copies)} cópia(s) antiga(s) do PAR a mover para "
-            ".prumo/legacy-copies/ (nada é apagado). "
-        )
-    else:
-        copias = (
-            f"{len(copies)} cópia(s) antiga(s) do PAR saíram do projeto para {backup}/ "
-            "(nada foi apagado; o plugin passa a valer). "
-        )
-        if hint := _recreate_hint(copies):
-            copias += hint[0].upper() + hint[1:] + ". "
-    refs = (
-        f"{skill_refs} arquivo(s) com invocação de skill antiga "
-        + ("a reescrever. " if dry_run else "reescrito(s). ")
-        if skill_refs
-        else ""
+        bool(project_rules) or bool(claude_import) or bool(notebook_indexes) or bool(bib_filter)
     )
     if dry_run:
-        if drift.clean and not skill_refs and not copies and not mudou_regras:
-            return regras + "Projeto já está no padrão; nada a atualizar."
+        if drift.clean and not mudou_regras:
+            return "Projeto já está no padrão; nada a atualizar."
         template = (
             ""
             if drift.clean
             else f"{len(drift.missing)} arquivo(s) a copiar e {len(drift.diverged)} divergente(s). "
         )
-        return copias + refs + regras + template + "Rode sem --dry-run para aplicar."
-    aviso = (
-        f"{migrated} saiu do projeto — o conteúdo preenchido foi para docs/project_guide.md. "
-        if migrated
-        else ""
-    )
-    if not copied and not updated and not skill_refs and not copies and not mudou_regras:
-        return aviso + regras + "Projeto já está no padrão; nada a atualizar."
-    return (
-        copias
-        + aviso
-        + refs
-        + regras
-        + f"{len(copied)} arquivo(s) restaurado(s) e {len(updated)} atualizado(s)."
-    )
+        return regras + template + "Rode sem --dry-run para aplicar."
+    if not copied and not updated and not mudou_regras:
+        return "Projeto já está no padrão; nada a atualizar."
+    return regras + f"{len(copied)} arquivo(s) restaurado(s) e {len(updated)} atualizado(s)."
 
 
 # ---------------------------------------------------------------------------
@@ -1288,7 +1117,6 @@ def _add_study(console: Console, *, target: Path, slug: str | None) -> None:
         if not slug:
             raise PrumoError("Informe o slug do escopo: `prumo add study <slug>`.")
         pj_root = pj_layout.find_pj_root(target)
-        pj_layout.assert_current_layout(pj_root)
         scope = pj_root / pj_layout.STUDIES_RELPATH / slug
         if scope.exists():
             raise PrumoError(f"{scope} já existe. Escolha outro slug.")

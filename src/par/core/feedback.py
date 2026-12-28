@@ -252,25 +252,3 @@ def _point_problems(text: str) -> list[str]:
     if invalid := [p.id or "?" for p in points if p.status not in POINT_STATUS]:
         problems.append(f"status fora de {' | '.join(POINT_STATUS)}: {', '.join(invalid)}")
     return problems
-
-
-def legacy_feedback_warnings(pj_root: Path) -> list[str]:
-    """Aviso ``[feedback_antigo]``: saídas do PAR nos lugares anteriores à ADR-0052."""
-    found: list[str] = []
-    old = [
-        p
-        for p in sorted((pj_root / "docs" / "comments").glob("*.md"))
-        if (_frontmatter(p.read_text(encoding="utf-8")) or {}).get("type") == "review-checklist"
-    ]
-    if old:
-        found.append(f"{len(old)} checklist(s) em docs/comments/")
-    for scope in pj_layout.iter_scopes(pj_root):
-        if n := len(list(pj_layout.notes_dir(scope).glob("_peer_review_*.md"))):
-            found.append(f"{n} crítica(s) em {scope.relative_to(pj_root).as_posix()}/notes/")
-    if not found:
-        return []
-    return [
-        f"[feedback_antigo] {'; '.join(found)}. Continuam legíveis, e o lugar novo é "
-        "`feedback/` do escopo (ADR-0052). Se quiser mover, peça ao agente: `leve o feedback "
-        "antigo deste projeto para feedback/`."
-    ]

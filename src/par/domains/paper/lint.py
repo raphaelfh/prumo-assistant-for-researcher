@@ -8,7 +8,7 @@ Detecta problemas que quebram o pipeline de pesquisa:
 - Symlinks PDF quebrados (apontam pra arquivo inexistente).
 - Notas sem ``id:`` no frontmatter (citekey desalinhado).
 - Mais de uma nota com ``role: primary`` (deveria ter no máximo 1).
-- subdir_without_meta — pasta `notes/<key>/` sem `_meta.md` (migração interrompida ou pasta órfã).
+- subdir_without_meta — pasta `notes/<key>/` sem `_meta.md` (pasta órfã).
 
 Tudo determinístico — sem LLM. ``prumo paper lint`` é seguro de rodar em CI.
 """
@@ -140,7 +140,7 @@ def lint(pj_path: Path) -> dict[str, Any]:
                 )
             )
 
-    # 6. Subdiretório sem _meta.md (migração incompleta ou pasta órfã)
+    # 6. Subdiretório sem _meta.md (pasta órfã)
     if notes_dir.exists():
         for child in sorted(notes_dir.iterdir()):
             if child.is_dir() and not (child / "_meta.md").is_file():
@@ -149,7 +149,7 @@ def lint(pj_path: Path) -> dict[str, Any]:
                         "warning",
                         "subdir_without_meta",
                         f"pasta `{child.name}/` sem `_meta.md` — rode "
-                        f"`prumo paper migrate-layout` ou crie a nota.",
+                        f"`prumo paper sync` ou crie a nota.",
                         citekey=child.name,
                     )
                 )

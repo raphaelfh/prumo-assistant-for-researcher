@@ -136,19 +136,6 @@ def test_lint_isenta_retorno_e_ignora_a_copia_enviada(pj: Path) -> None:
     assert len(collect_records(pj)) == 1
 
 
-def test_doctor_avisa_do_lugar_antigo_sem_virar_issue(pj: Path) -> None:
-    assert fb.legacy_feedback_warnings(pj) == []
-    _write(pj / "docs" / "comments" / "meu.md", "nota minha")
-    assert fb.legacy_feedback_warnings(pj) == []
-    _write(pj / "docs" / "comments" / "2026-01-01_r.md", "---\ntype: review-checklist\n---\n")
-    _write(pj / "docs" / "studies" / "a" / "notes" / "_peer_review_d_2026-01-01.md", "x")
-    (aviso,) = fb.legacy_feedback_warnings(pj)
-    assert "1 checklist(s)" in aviso and "1 crítica(s) em docs/studies/a/notes/" in aviso
-    out = json.loads(CliRunner().invoke(app, ["doctor", str(pj), "--json"]).output.splitlines()[0])
-    assert aviso in out["warnings"]
-    assert not any("feedback_antigo" in i for i in out["issues"])
-
-
 def test_frontmatter_ensinado_na_critica_passa_no_lint(pj: Path) -> None:
     skill = Path(__file__).parents[3] / "skills" / "review" / "modes" / "critique.md"
     block = skill.read_text(encoding="utf-8").split("```yaml\n")[-1].split("```")[0]

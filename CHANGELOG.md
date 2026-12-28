@@ -14,6 +14,12 @@ Versões anteriores à 0.72.0: `git log` e as [releases do GitHub](https://githu
 - **O suporte ao Codex e ao app ChatGPT saiu.** Ficam o Claude e o Antigravity.
 - **O painel "Projeto" saiu**, com o `/projeto`, a linha de status, a pergunta do estudo no system prompt e
   as tools MCP `project_status` e `project_list`. A etapa do estudo continua em `prumo status`.
+- **`wiki study` saiu**, com `prumo wiki study-start`, `study-step` e `study-finish`.
+- **Modos juntados.** `write section` virou parte de `write manuscript`, e a declaração de uso de IA, de
+  `write export`. O comando `prumo write disclosure` continua igual.
+- **A compatibilidade com projeto antigo saiu:** `.claude/picot.toml`, nota de paper solta em
+  `papers/<citekey>.md` (e o `prumo paper migrate-layout`), feedback fora de `feedback/` e os nomes
+  antigos de skill. Antes de atualizar, rode `prumo update` e `prumo paper migrate-layout` com a 0.72.11.
 
 ### Reescrito
 

@@ -1,7 +1,5 @@
 """Geração e parsing de ADRs ``adr-NNNN-question-v<N>-<slug>.md``.
 
-ADRs ``adr-NNNN-picot-v<N>-*`` (formato anterior, ADR-0041) continuam lidos.
-
 ADRs são append-only event logs. Cada um inclui:
 
 - diff humano-legível dos campos que mudaram
@@ -20,22 +18,18 @@ import tomli_w
 from par.core import pj_layout
 from par.domains.protocol.diff import QuestionDiff
 from par.domains.protocol.question_io import spec_to_toml_payload
-from par.domains.protocol.schemas.v1 import (
-    PicotSpec,
-    QuestionSpec,
-    question_from_picot,
-)
+from par.domains.protocol.schemas.v1 import QuestionSpec
 
 SNAPSHOT_BEGIN = "<!-- question-snapshot:begin -->"
 SNAPSHOT_END = "<!-- question-snapshot:end -->"
 _SNAPSHOT_RE = re.compile(
-    r"<!--\s*(?:question|picot)-snapshot:begin\s*-->\s*```toml\s*(?P<toml>.+?)```\s*"
-    r"<!--\s*(?:question|picot)-snapshot:end\s*-->",
+    r"<!--\s*question-snapshot:begin\s*-->\s*```toml\s*(?P<toml>.+?)```\s*"
+    r"<!--\s*question-snapshot:end\s*-->",
     flags=re.DOTALL,
 )
 
 _ADR_FILE_RE = re.compile(r"^adr-(\d{4})-")
-_QUESTION_ADR_RE = re.compile(r"^adr-\d{4}-(?:question|picot)-v\d+")
+_QUESTION_ADR_RE = re.compile(r"^adr-\d{4}-question-v\d+")
 
 
 def next_number(scope: Path) -> int:
@@ -54,7 +48,7 @@ def next_number(scope: Path) -> int:
 
 
 def find_last_question_adr(scope: Path) -> Path | None:
-    """Acha o ADR question-v<N> (ou picot-v<N>) mais recente (maior número) no escopo, ou ``None``."""
+    """Acha o ADR question-v<N> mais recente (maior número) no escopo, ou ``None``."""
     decisions = pj_layout.decisions_dir(scope)
     if not decisions.exists():
         return None
@@ -116,7 +110,7 @@ def compose_adr(
 
 
 def extract_snapshot(adr_text: str) -> str | None:
-    """Extrai o TOML do bloco ``question-snapshot`` (ou ``picot-snapshot``). ``None`` se ausente."""
+    """Extrai o TOML do bloco ``question-snapshot``. ``None`` se ausente."""
     m = _SNAPSHOT_RE.search(adr_text)
     if not m:
         return None
@@ -124,11 +118,8 @@ def extract_snapshot(adr_text: str) -> str | None:
 
 
 def parse_snapshot(toml_text: str) -> QuestionSpec:
-    """Snapshot TOML → ``QuestionSpec``; snapshot ``[picot]`` antigo é convertido."""
-    parsed = tomllib.loads(toml_text)
-    if "question" in parsed:
-        return QuestionSpec.model_validate(parsed["question"])
-    return question_from_picot(PicotSpec.model_validate(parsed["picot"]))
+    """Snapshot TOML → ``QuestionSpec``."""
+    return QuestionSpec.model_validate(tomllib.loads(toml_text)["question"])
 
 
 def _slugify_motivation(motivation: str) -> str:

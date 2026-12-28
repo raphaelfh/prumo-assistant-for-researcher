@@ -7,7 +7,6 @@ prumo:
     - "adiciona esta fonte ao wiki"
     - "salva este link no wiki"
     - "registra este tutorial"
-  legacy: [wiki-ingest]
 ---
 
 # ingest: guardar uma fonte

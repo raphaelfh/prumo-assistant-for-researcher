@@ -21,7 +21,6 @@ from par.domains.paper import (
     find,
     graph,
     lint,
-    migrate,
     pdfs,
     selection,
     sync,
@@ -43,7 +42,7 @@ def sync_command(
     path: Annotated[Path, typer.Argument(help="Diretório do pj_*.")] = Path("."),
     json_mode: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
-    """``.bib`` → ``docs/references/papers/<citekey>/_meta.md`` (Better BibTeX, layout α)."""
+    """``.bib`` → ``docs/references/papers/<citekey>/_meta.md`` (Better BibTeX)."""
     with cli_run(json_mode=json_mode, catches=(FileNotFoundError,)) as console:
         report = sync.sync(path.resolve())
         console.success(
@@ -356,27 +355,6 @@ def extract_prep_command(
                 "meta_path": str(prep.meta_path),
             }
         )
-
-
-@paper_app.command("migrate-layout")
-def migrate_layout_command(
-    path: Annotated[Path, typer.Argument(help="Diretório do pj_*.")] = Path("."),
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """One-shot: migra ``<key>.md`` legado pra ``<key>/_meta.md`` (+ _extract, _annotations).
-
-    Idempotente. Preserva histórico via ``git mv`` quando o pj_* é repo git.
-    """
-    with cli_run(json_mode=json_mode) as console:
-        report = migrate.migrate_pj(path.resolve())
-        console.success(
-            f"{len(report['migrated'])} migradas, "
-            f"{len(report['already_migrated'])} já estavam em layout α."
-        )
-        if report["warnings"]:
-            for w in report["warnings"]:
-                console.warn(w)
-        console.emit(report)
 
 
 @paper_app.command("extract")

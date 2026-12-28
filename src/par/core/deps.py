@@ -3,7 +3,7 @@
 prumo orquestra ferramentas que vivem fora do pacote Python:
 
 - **qmd** — CLI de busca (BM25 + vector + rerank) que os modos ``wiki query``,
-  ``wiki ingest`` e ``wiki study`` usam. Binário no PATH.
+  ``wiki ingest`` usam. Binário no PATH.
 - **Zotero + Better BibTeX** — citation keys, auto-export do ``.bib``
   (``paper connect``) e vínculo das citações do docx.
 - **Pandoc** — ``write export``; o do PATH ou o que vem dentro
@@ -302,7 +302,7 @@ def check_external_deps() -> list[DepStatus]:
         DepStatus(
             name="qmd",
             present=qmd_path is not None,
-            required_by=["wiki query", "wiki ingest", "wiki study"],
+            required_by=["wiki query", "wiki ingest"],
             detail=f"qmd em {qmd_path}" if qmd_path else "qmd não está no PATH",
             hint=(
                 "Instale o qmd: `npm install -g @tobilu/qmd` "

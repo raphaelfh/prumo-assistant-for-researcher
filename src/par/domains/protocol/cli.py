@@ -14,12 +14,7 @@ from par.core import pj_layout
 from par.core.cli_io import read_stdin_json
 from par.core.cli_op import cli_run
 from par.domains.protocol import ops
-from par.domains.protocol.schemas.v1 import (
-    Hypothesis,
-    PicotSpec,
-    QuestionSpec,
-    question_from_picot,
-)
+from par.domains.protocol.schemas.v1 import QuestionSpec
 
 protocol_app = typer.Typer(
     name="protocol",
@@ -121,8 +116,7 @@ def init_command(
     json_mode: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
     """Cria a pergunta do estudo inicial (JSON ``QuestionSpec`` via stdin), propaga
-    blocos e grava o ADR-0001. Um JSON ``PicotSpec`` antigo (sem ``question``) é
-    convertido."""
+    blocos e grava o ADR-0001."""
     with cli_run(
         json_mode=json_mode, catches=(ValueError, FileNotFoundError, ValidationError)
     ) as console:
@@ -136,14 +130,10 @@ def init_command(
 def _spec_from_payload(payload: dict[str, object]) -> QuestionSpec:
     if "question" in payload:
         return QuestionSpec.model_validate(payload)
-    hypothesis_data = payload.pop("hypothesis", None)
-    if not isinstance(hypothesis_data, dict):
-        raise PrumoError(
-            "payload sem 'question': esperado QuestionSpec, ex.: "
-            '{"type": "observational", "question": "...", "objective": "...", ...}'
-        )
-    legacy = PicotSpec.model_validate({**payload, "hypothesis": Hypothesis(**hypothesis_data)})
-    return question_from_picot(legacy)
+    raise PrumoError(
+        "payload sem 'question': esperado QuestionSpec, ex.: "
+        '{"type": "observational", "question": "...", "objective": "...", ...}'
+    )
 
 
 @protocol_app.command("adr")

@@ -8,7 +8,6 @@ from par.domains.paper.errors import PaperError
 from par.domains.paper.find import fuzzy_search as find
 from par.domains.paper.graph import update_graph
 from par.domains.paper.lint import lint, set_primary
-from par.domains.paper.migrate import migrate_pj as migrate_layout
 from par.domains.paper.pdfs import sync_pdfs
 from par.domains.paper.prep import ExtractPrep, extract_prep
 from par.domains.paper.selection import resolve_selected
@@ -24,7 +23,6 @@ __all__ = [
     "extract_prep",
     "find",
     "lint",
-    "migrate_layout",
     "parse_extract_payload",
     "resolve_selected",
     "set_primary",

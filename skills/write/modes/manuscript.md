@@ -1,24 +1,31 @@
 ---
 name: manuscript
-description: "Rascunho do manuscrito na estrutura do tipo de estudo, com citação só do acervo."
+description: "Rascunho do manuscrito inteiro, de uma seção ou de um parágrafo, na estrutura do tipo de estudo e com citação só do acervo."
 allowed-tools: Read Write Edit Glob Grep Bash(prumo write *) Bash(cat *)
 prumo:
   phrases:
     - "escreve um draft do meu paper"
     - "rascunho IMRaD sobre X"
-  legacy: [write-paper]
-  write_kind: paper
+    - "escreve essa seção"
+    - "expande este parágrafo"
+  write_kind: [paper, scientific]
   disclosure_task: "drafting of manuscript sections"
 ---
 
-# manuscript: rascunho do artigo
+# manuscript: escrever o artigo ou parte dele
 
-**Pronto quando** as seções pedidas estão gravadas, coerentes com a pergunta do estudo e com o plano
-de análise, e toda afirmação tem citação ou `[REF FALTANTE]`.
+**Pronto quando** o texto pedido está gravado, do tamanho pedido, coerente com a pergunta do estudo e com
+o plano de análise, e toda afirmação tem citação ou `[REF FALTANTE]`.
 
-Siga [`../references/drafting.md`](../references/drafting.md) com `--kind paper`. Particularidades:
+Siga [`../references/drafting.md`](../references/drafting.md). O pedido decide o tamanho:
 
-- **Sem pergunta fechada, pare** e aponte `/par:protocol question`.
+| Pedido | `--kind` | Ponto de partida |
+|---|---|---|
+| Artigo, ou várias seções dele | `paper` | a pergunta do estudo; sem ela, pare e aponte `/par:protocol question` |
+| Uma seção, um parágrafo, texto avulso | `scientific` | o texto do autor; a pergunta é opcional. Um parágrafo é um parágrafo |
+
+Em qualquer tamanho, se o texto é do manuscrito:
+
 - **A pergunta do estudo é o fio.** `type` e `design` definem Methods; `elements`, a população, a
   exposição e o desfecho; a hipótese ou o objetivo, o que a Introduction anuncia.
 - **O cartão define a estrutura** (seção *Manuscrito*): subseções de Methods, primeira figura e
@@ -31,4 +38,5 @@ Siga [`../references/drafting.md`](../references/drafting.md) com `--kind paper`
 - **Limitations** sai do protocolo e das decisões do estudo, não de frases genéricas.
 - **References** fica vazia: o export gera a lista.
 
-Depois do rascunho, sugira `/par:write style` e `/par:review critique`.
+Depois do rascunho, sugira `/par:write style` e `/par:review critique`. Plano de análise é
+`protocol sap`; projeto para comitê é `protocol cep`.

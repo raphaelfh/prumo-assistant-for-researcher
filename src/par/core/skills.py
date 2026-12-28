@@ -7,7 +7,7 @@ separado. Tudo que precisa ser declarado vai no frontmatter YAML, sob a chave
 que os outros hosts já consomem.
 
 Chaves lidas: ``name``, ``description`` e ``allowed-tools``; sob ``prumo:``, ``phrases``
-(obrigatória em modo), ``legacy``, ``write_kind``, ``disclosure_task``, ``locale_lock`` e
+(obrigatória em modo), ``write_kind``, ``disclosure_task``, ``locale_lock`` e
 ``guidelines_reviewed``. O resto é ignorado.
 """
 
@@ -78,8 +78,7 @@ class SkillManifest:
     guidelines_reviewed: str | None = None
     locale_lock: str | None = None
     phrases: tuple[str, ...] = ()
-    legacy: tuple[str, ...] = ()
-    write_kind: str | None = None
+    write_kind: tuple[str, ...] = ()
     disclosure_task: str | None = None
     allowed_tools: tuple[str, ...] = ()
     modes: tuple[SkillManifest, ...] = ()
@@ -148,8 +147,9 @@ def parse_skill_file(path: Path) -> SkillManifest:
         ),
         locale_lock=locale_lock,
         phrases=_str_tuple(prumo_block.get("phrases"), field_name="prumo.phrases", path=path),
-        legacy=_str_tuple(prumo_block.get("legacy"), field_name="prumo.legacy", path=path),
-        write_kind=(str(prumo_block["write_kind"]) if prumo_block.get("write_kind") else None),
+        write_kind=_str_tuple(
+            prumo_block.get("write_kind"), field_name="prumo.write_kind", path=path
+        ),
         disclosure_task=(
             str(prumo_block["disclosure_task"]) if prumo_block.get("disclosure_task") else None
         ),
@@ -209,20 +209,8 @@ class SkillRegistry:
             return None
         return next((m for m in skill.modes if m.name == ref.mode), None)
 
-    def legacy_map(self) -> dict[str, SkillRef]:
-        """Nome de skill antiga → modo novo. Levanta se um nome aparece em dois modos."""
-        out: dict[str, SkillRef] = {}
-        for ref, mode in self.iter_modes():
-            for old in mode.legacy:
-                if old in out:
-                    raise ManifestError(
-                        f"nome legado '{old}' declarado em {out[old].slug} e {ref.slug}."
-                    )
-                out[old] = ref
-        return out
-
     def resolve(self, value: str) -> SkillRef | None:
-        """Resolve ``paper/extract``, ``par:paper extract`` ou um nome legado.
+        """Resolve ``paper/extract`` ou ``par:paper extract``.
 
         Devolve ``None`` para valor que não aponta um modo existente — quem chama
         decide o fallback (ex.: disclosure mantém o valor cru).
@@ -233,7 +221,7 @@ class SkillRegistry:
                 skill, _, mode = raw.partition(sep)
                 ref = SkillRef(skill.strip(), mode.strip())
                 return ref if self.find_mode(ref) else None
-        return self.legacy_map().get(raw)
+        return None
 
 
 def load_skill_registry(
@@ -248,7 +236,7 @@ def load_skill_registry(
         strict: se ``True`` (default), qualquer ``SKILL.md`` malformado aborta a
             leitura inteira — preferimos falhar cedo a entregar registry parcial.
             ``prumo init`` passa ``strict=False`` pra não impedir scaffolding
-            quando uma skill legacy tiver YAML levemente fora do padrão.
+            quando uma skill tiver YAML levemente fora do padrão.
 
     Returns:
         Par ``(registry, warnings)``. Warnings é lista vazia em modo estrito
@@ -283,9 +271,7 @@ def load_skill_registry(
             )
         found[manifest.name] = manifest
 
-    registry = SkillRegistry(skills=found)
-    registry.legacy_map()  # nome legado em dois modos é erro em qualquer modo de leitura
-    return registry, warnings
+    return SkillRegistry(skills=found), warnings
 
 
 def stale_guideline_warnings(

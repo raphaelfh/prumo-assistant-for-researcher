@@ -1,7 +1,7 @@
 ---
 name: write
 description: 'Escrita científica do projeto pj_*: rascunho do manuscrito, seção avulsa, convenções de estilo, docx com citações vivas do Zotero e declaração de uso de IA. Use para "escreve um draft do meu paper", "escreve essa seção", "aplica as convenções de escrita científica", "exporta o docx para o coautor revisar". Para criticar um texto, use review.'
-allowed-tools: Read Bash(prumo write disclosure *) Bash(prumo write export *) Write Edit Glob Grep Bash(prumo write *) Bash(cat *) Bash(git *) Bash(rg *)
+allowed-tools: Read Bash(prumo write export *) Bash(prumo write disclosure *) Write Edit Glob Grep Bash(prumo write *) Bash(cat *) Bash(git *) Bash(rg *)
 ---
 
 # write: escrita
@@ -14,10 +14,8 @@ servirem, faça uma pergunta só.
 <!-- prumo:modes-table:begin -->
 | Modo | Resultado | Você diz |
 |---|---|---|
-| [`disclosure`](modes/disclosure.md) | Declaração de uso de IA do projeto, montada a partir da proveniência gravada nos artefatos. | "gera a declaração de uso de IA"; "disclosure de IA pro periódico" |
-| [`export`](modes/export.md) | Docx do manuscrito com citações vivas do Zotero, travado para a revisão do coautor ou final para editar no Word. | "exporta o docx para o coautor revisar"; "gera a versão final em Word"; "quero usar o Zotero no Word" |
-| [`manuscript`](modes/manuscript.md) | Rascunho do manuscrito na estrutura do tipo de estudo, com citação só do acervo. | "escreve um draft do meu paper"; "rascunho IMRaD sobre X" |
-| [`section`](modes/section.md) | Uma seção ou um parágrafo avulso, a partir do texto-base do autor. | "escreve essa seção"; "expande este parágrafo" |
+| [`export`](modes/export.md) | Docx do manuscrito com citações vivas do Zotero, para a revisão do coautor ou final, e a declaração de uso de IA. | "exporta o docx para o coautor revisar"; "gera a versão final em Word"; "quero usar o Zotero no Word"; "gera a declaração de uso de IA" |
+| [`manuscript`](modes/manuscript.md) | Rascunho do manuscrito inteiro, de uma seção ou de um parágrafo, na estrutura do tipo de estudo e com citação só do acervo. | "escreve um draft do meu paper"; "rascunho IMRaD sobre X"; "escreve essa seção"; "expande este parágrafo" |
 | [`style`](modes/style.md) | Passe editorial de forma num draft em Markdown: citação, pontuação, léxico, voz e inglês americano, sem mudar o que o texto afirma. | "aplica as convenções de escrita científica"; "tira os travessões"; "passa pro inglês americano" |
 <!-- prumo:modes-table:end -->
 

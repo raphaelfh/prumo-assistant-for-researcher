@@ -1,6 +1,6 @@
 ---
 name: wiki
-description: 'Base de conhecimento do projeto pj_*: guarda fontes, responde perguntas com citação, audita o wiki e conduz sessões de estudo. Use para "adiciona esta fonte ao wiki", "o que a literatura diz sobre X", "audita o wiki", "me ensina X". Para PDF ou coleção do Zotero, use paper.'
+description: 'Base de conhecimento do projeto pj_*: guarda fontes, responde perguntas com citação e audita o wiki. Use para "adiciona esta fonte ao wiki", "o que a literatura diz sobre X", "audita o wiki". Para PDF ou coleção do Zotero, use paper.'
 allowed-tools: Read Write Edit Glob Grep WebFetch Bash(qmd *) Bash(prumo wiki *) Bash(prumo paper find *) Bash(cat *)
 ---
 
@@ -17,7 +17,6 @@ servirem, faça uma pergunta só.
 | [`ingest`](modes/ingest.md) | Fonte nova (blog, tutorial, vídeo, relatório, decisão) guardada no wiki e ligada às páginas existentes. | "adiciona esta fonte ao wiki"; "salva este link no wiki"; "registra este tutorial" |
 | [`lint`](modes/lint.md) | Relatório de saúde do wiki: links e citekeys quebrados, páginas órfãs, contradições e afirmações desatualizadas. | "audita o wiki"; "encontra páginas órfãs"; "o wiki está consistente?" |
 | [`query`](modes/query.md) | Resposta a uma pergunta a partir do wiki e do acervo, com citação em cada afirmação. | "o que a literatura diz sobre X"; "compara Y e Z"; "quais decisões tomamos sobre W" |
-| [`study`](modes/study.md) | Sessão de estudo socrática de 15 a 25 minutos, ancorada nas fontes do projeto e registrada em log. | "me ensina X"; "me coloca à prova sobre Y"; "preciso fixar Z" |
 <!-- prumo:modes-table:end -->
 
 <!-- prumo:guardrails:begin -->

@@ -3,8 +3,6 @@
 - ``QuestionSpec/v1`` (ADR-0041) — vive em ``.claude/question.toml`` e é a fonte
   única de verdade. A pergunta em uma frase é o centro; PICOT, PECO, PCC e os
   demais frameworks são decomposição opcional (``framework`` + ``elements``).
-- ``PicotSpec/v1`` — formato anterior (``.claude/picot.toml``), só lido e
-  convertido por :func:`question_from_picot`.
 
 Os destinos (``protocol.md``, ``project_guide.md``, ADRs) são renders.
 
@@ -25,70 +23,6 @@ class Hypothesis(BaseModel):
     statement: str = Field(..., min_length=1, description="Frase declarativa formal.")
     rationale: str = Field(..., min_length=1, description="Por que esperar — ok citar literatura.")
     metrics: list[str] = Field(..., min_length=1, description="Como testar — ex.: AUROC, ECE.")
-
-
-#: Campos P/I/C/O/T obrigatórios por ``type``; ``methodological`` não usa nenhum.
-_REQUIRED_PICOT: dict[str, tuple[str, ...]] = {
-    "clinical": ("population", "intervention", "comparison", "outcome", "time"),
-    "prediction": ("population", "intervention", "outcome", "time"),
-}
-
-
-class PicotSpec(BaseModel):
-    """Schema canônico de PICOT por projeto.
-
-    Em ``type = 'clinical'``, P/I/C/O/T são obrigatórios.
-    Em ``type = 'prediction'`` (modelo/escore/biomarcador prognóstico ou
-    diagnóstico), P/I/O/T são obrigatórios e ``comparison`` é opcional:
-    ``intervention`` guarda o index (preditor, teste, escore) e ``time`` o
-    horizonte de predição.
-    Em ``type = 'methodological'``, ``contribution`` + ``hypothesis_validity_condition``
-    são obrigatórios; P/I/C/O/T podem ser ``None`` (omitidos do TOML).
-    """
-
-    schema_version: Literal["PicotSpec/v1"] = "PicotSpec/v1"
-    type: Literal["clinical", "methodological", "prediction"]
-    created_at: str = Field(..., description="ISO date YYYY-MM-DD da primeira escrita.")
-    last_updated: str = Field(..., description="ISO date YYYY-MM-DD da última escrita.")
-    version: int = Field(..., ge=1, description="Bump em mudança estrutural.")
-
-    population: str | None = Field(default=None, description="P: população, paciente ou problema.")
-    intervention: str | None = Field(
-        default=None,
-        description="I: intervenção sob teste ou, em ``prediction``, o index/preditor.",
-    )
-    comparison: str | None = Field(
-        default=None, description="C: comparador; opcional em ``prediction``."
-    )
-    outcome: str | None = Field(
-        default=None, description="O: desfecho (o evento previsto em ``prediction``)."
-    )
-    time: str | None = Field(
-        default=None, description="T: janela temporal ou horizonte de predição."
-    )
-
-    contribution: str | None = None
-    hypothesis_validity_condition: str | None = None
-
-    hypothesis: Hypothesis
-
-    @model_validator(mode="after")
-    def _validate_required_by_type(self) -> PicotSpec:
-        if self.type in _REQUIRED_PICOT:
-            for field in _REQUIRED_PICOT[self.type]:
-                value = getattr(self, field)
-                if not value:
-                    raise ValueError(
-                        f"type='{self.type}': campo '{field}' é obrigatório (não-vazio)."
-                    )
-        elif self.type == "methodological":
-            for field in ("contribution", "hypothesis_validity_condition"):
-                value = getattr(self, field)
-                if not value:
-                    raise ValueError(
-                        f"type='methodological': campo '{field}' é obrigatório (não-vazio)."
-                    )
-        return self
 
 
 QuestionType = Literal[
@@ -247,40 +181,3 @@ class QuestionSpec(BaseModel):
                 f"framework='{self.framework}': elementos desconhecidos {', '.join(unknown)}; "
                 f"aceitos: {', '.join(required + optional)}."
             )
-
-
-_PICOT_KEYS = ("population", "intervention", "comparison", "outcome", "time")
-
-
-def picot_question_sentence(spec: PicotSpec) -> str:
-    """A frase da pergunta que o render acadêmico da PICOT já produzia."""
-    if spec.type == "clinical":
-        return (
-            f"Em {spec.population}, a aplicação de {spec.intervention} comparada a "
-            f"{spec.comparison} produz {spec.outcome}, no horizonte de {spec.time}?"
-        )
-    if spec.type == "prediction":
-        compared = f", comparado a {spec.comparison}," if spec.comparison else ""
-        return (
-            f"Em {spec.population}, {spec.intervention}{compared} prevê "
-            f"{spec.outcome} no horizonte de {spec.time}?"
-        )
-    return f"{spec.contribution} se sustenta quando {spec.hypothesis_validity_condition}?"
-
-
-def question_from_picot(spec: PicotSpec) -> QuestionSpec:
-    """Converte ``PicotSpec/v1`` em ``QuestionSpec/v1`` sem perda (ADR-0041)."""
-    elements = {k: v for k in _PICOT_KEYS if (v := getattr(spec, k))}
-    framework: Framework | None = "PICOT" if spec.type != "methodological" else None
-    return QuestionSpec(
-        type=spec.type,
-        question=picot_question_sentence(spec),
-        created_at=spec.created_at,
-        last_updated=spec.last_updated,
-        version=spec.version,
-        framework=framework,
-        elements=elements if framework else None,
-        contribution=spec.contribution,
-        hypothesis_validity_condition=spec.hypothesis_validity_condition,
-        hypothesis=spec.hypothesis,
-    )

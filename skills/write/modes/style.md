@@ -7,7 +7,6 @@ prumo:
     - "aplica as convenções de escrita científica"
     - "tira os travessões"
     - "passa pro inglês americano"
-  legacy: [scientific-writing]
 ---
 
 # style: passe editorial

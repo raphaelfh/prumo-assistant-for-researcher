@@ -6,7 +6,8 @@ Bloco padrão::
     ... conteúdo ...
     <!-- question:end -->
 
-O bloco ``picot:begin``/``picot:end`` antigo é reconhecido e trocado pelo novo.
+O bloco ``picot:begin``/``picot:end`` do formato anterior é trocado por este: há projeto
+com ele, e sem isso o ``propagate`` duplicaria a pergunta.
 
 ``v`` e ``hash`` permitem detectar drift sem reabrir o TOML canônico.
 """
@@ -20,8 +21,6 @@ from par.domains.protocol.schemas.v1 import ELEMENT_LABELS, QuestionSpec
 QUESTION_BEGIN_PREFIX = "<!-- question:begin "
 QUESTION_END = "<!-- question:end -->"
 
-#: O formato anterior, ``picot:begin``/``picot:end`` (ADR-0041), segue reconhecido
-#: pelas duas regex e é substituído pelo novo.
 BLOCK_BEGIN_RE = re.compile(
     r"<!--\s*(?:question|picot):begin\s+v=(?P<version>\d+)\s+hash=(?P<hash>[a-f0-9]{8})\s*-->",
 )

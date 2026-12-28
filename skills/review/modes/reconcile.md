@@ -6,7 +6,6 @@ prumo:
   phrases:
     - "reconcilia os eventos ambíguos da revisão"
     - "resolve as marcas sem âncora do docx"
-  legacy: [review-reconcile]
 ---
 
 # reconcile: marcas do Word sem lugar certo

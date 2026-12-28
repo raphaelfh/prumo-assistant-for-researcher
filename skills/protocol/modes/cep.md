@@ -6,8 +6,7 @@ prumo:
   phrases:
     - "gera o projeto CEP"
     - "preciso submeter pra Plataforma Brasil"
-  legacy: [write-projeto-cep]
-  write_kind: projeto-cep
+  write_kind: [projeto-cep]
   locale_lock: pt-BR
   disclosure_task: "drafting of the research ethics submission"
 ---

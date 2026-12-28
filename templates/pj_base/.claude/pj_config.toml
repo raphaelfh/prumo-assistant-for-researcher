@@ -37,7 +37,7 @@ default_limit = 20
 subagents_per_wave = 8
 
 [writing]
-# Idioma dos modos de prosa (write style/manuscript/section, protocol sap, review critique).
+# Idioma dos modos de prosa (write style/manuscript, protocol sap, review critique).
 # Vale para o texto gerado e para as convenções aplicadas — nenhuma skill traduz
 # texto existente. Documento de CEP/CONEP é sempre pt-BR, independente desta chave.
 # Valores aceitos: "en-US" | "pt-BR"

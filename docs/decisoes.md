@@ -11,7 +11,8 @@ como uma linha; decisão revista troca a linha.
 2. **Determinístico antes de agêntico.** O que o CLI resolve, a skill não refaz.
 3. **Objetivo e limites, não passo a passo.** Skill diz o resultado esperado, os guardrails
    e o que o modelo não tem como saber. O resto é ruído.
-4. **Schema só cresce.** Campo gravado em projeto nunca é removido nem renomeado.
+4. **Formato muda junto com os projetos.** Primeiro se levam os `pj_*` em uso ao formato novo; depois a
+   leitura antiga sai. Não se guarda compatibilidade.
 5. **Proveniência no artefato.** Todo arquivo gerado leva o bloco `_meta`.
 6. **Só entra o que dói.** Recurso novo exige uso real; recurso sem uso sai.
 7. **Derivado é gerado.** Versão e índices têm uma fonte e um script.

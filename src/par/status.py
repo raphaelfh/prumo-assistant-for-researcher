@@ -45,8 +45,8 @@ __all__ = [
     "ExtractStatus",
     "LibraryStatus",
     "NextStep",
-    "PicotStatus",
     "ProjectStatus",
+    "QuestionStatus",
     "ReviewSummary",
     "ScopeStatus",
     "Stage",
@@ -83,7 +83,7 @@ class ExtractStatus:
 
 
 @dataclass(frozen=True)
-class PicotStatus:
+class QuestionStatus:
     closed: bool
     error: str | None = None
     #: ``type`` e ``framework`` da pergunta fechada (resumo da etapa "Pergunta").
@@ -151,7 +151,7 @@ class ProjectStatus:
     project: Path
     library: LibraryStatus
     extracts: ExtractStatus
-    picot: PicotStatus
+    question: QuestionStatus
     scopes: tuple[ScopeStatus, ...]
     next: NextStep | None
     stages: tuple[Stage, ...] = ()
@@ -190,16 +190,16 @@ def _extracts(pj_root: Path) -> ExtractStatus:
     return ExtractStatus(papers=len(metas), pending=pending, without_pdf=without_pdf, stale=stale)
 
 
-def _picot(pj_root: Path) -> PicotStatus:
+def _question(pj_root: Path) -> QuestionStatus:
     try:
         spec = read_question(pj_root)
     except FileNotFoundError:
-        return PicotStatus(closed=False)
+        return QuestionStatus(closed=False)
     except ValueError as exc:  # ValidationError e TOMLDecodeError são ValueError
         first = str(exc).strip().splitlines()
-        return PicotStatus(closed=False, error=first[0] if first else type(exc).__name__)
+        return QuestionStatus(closed=False, error=first[0] if first else type(exc).__name__)
     card = study_card_path(spec.type)
-    return PicotStatus(
+    return QuestionStatus(
         closed=True,
         kind=spec.type,
         framework=spec.framework,
@@ -298,18 +298,20 @@ class _Check:
     attention: NextStep | None = None
 
 
-def _question_check(picot: PicotStatus, registry: SkillRegistry | None) -> _Check:
-    if picot.closed:
-        summary = (picot.kind or "fechada") + (f" · {picot.framework}" if picot.framework else "")
+def _question_check(question: QuestionStatus, registry: SkillRegistry | None) -> _Check:
+    if question.closed:
+        summary = (question.kind or "fechada") + (
+            f" · {question.framework}" if question.framework else ""
+        )
         why = "a pergunta do estudo está fechada"
-    elif picot.error:
-        summary = f"inválida: {picot.error}"
-        why = f"a pergunta do estudo não valida ({picot.error})"
+    elif question.error:
+        summary = f"inválida: {question.error}"
+        why = f"a pergunta do estudo não valida ({question.error})"
     else:
         summary = "ainda aberta"
         why = "a pergunta do estudo ainda não foi fechada"
     step = _step(SkillRef("protocol", "question"), why, registry)
-    return _Check("question", "Pergunta", picot.closed, summary, step)
+    return _Check("question", "Pergunta", question.closed, summary, step)
 
 
 #: Tipos em que o registro público prévio é a regra, e onde ele costuma ser feito.
@@ -319,9 +321,9 @@ _REGISTRIES: dict[str, str] = {
 }
 
 
-def _registration_check(picot: PicotStatus, registry: SkillRegistry | None) -> _Check | None:
+def _registration_check(question: QuestionStatus, registry: SkillRegistry | None) -> _Check | None:
     """Etapa "Registro", só nos tipos que o exigem. É aviso: não bloqueia as seguintes."""
-    where = _REGISTRIES.get(picot.kind or "")
+    where = _REGISTRIES.get(question.kind or "")
     if where is None:
         return None
     step = replace(
@@ -336,9 +338,9 @@ def _registration_check(picot: PicotStatus, registry: SkillRegistry | None) -> _
         "registration",
         "Registro",
         True,
-        picot.registration or f"sem número: {where}",
+        question.registration or f"sem número: {where}",
         step,
-        attention=None if picot.registration else step,
+        attention=None if question.registration else step,
     )
 
 
@@ -528,22 +530,22 @@ def project_status(
     if live and library.zotero is not None:
         library = replace(library, zotero_elsewhere=selection_mismatch(library.zotero))
     extracts = _extracts(pj_root)
-    picot = _picot(pj_root)
+    question = _question(pj_root)
     not_drafts = module_writing_files()
     scope_paths = _scopes(pj_root, scope)
     scopes = tuple(
         ScopeStatus(slug=s.name, drafts=_drafts(s, not_drafts), reviews=_reviews(pj_root, s.name))
         for s in scope_paths
     )
-    registration = _registration_check(picot, registry)
+    registration = _registration_check(question, registry)
     checks = [
-        _question_check(picot, registry),
+        _question_check(question, registry),
         *([registration] if registration else []),
         _library_check(library, registry),
         _reading_check(extracts, registry),
     ]
     for scope_path, scope_status in zip(scope_paths, scopes, strict=True):
-        protocol = _protocol_check(pj_root, scope_path, picot.kind, registry)
+        protocol = _protocol_check(pj_root, scope_path, question.kind, registry)
         if protocol is not None:
             checks.append(protocol)
         checks.extend(_scope_checks(pj_root, scope_status, registry))
@@ -552,7 +554,7 @@ def project_status(
         project=pj_root,
         library=library,
         extracts=extracts,
-        picot=picot,
+        question=question,
         scopes=scopes,
         next=next((st.next for st in stages if st.state == "current"), None),
         stages=stages,
@@ -574,9 +576,7 @@ def status_to_dict(status: ProjectStatus) -> dict[str, Any]:
         "project": str(status.project),
         "library": {**asdict(status.library), "zotero": _zotero_dict(status.library.zotero)},
         "extracts": asdict(status.extracts),
-        "question": asdict(status.picot),
-        # chave anterior à ADR-0041, mantida para quem já lê o JSON
-        "picot": asdict(status.picot),
+        "question": asdict(status.question),
         "scopes": [asdict(s) for s in status.scopes],
         "next": step(status.next),
         "stages": [{**asdict(st), "next": step(st.next)} for st in status.stages],

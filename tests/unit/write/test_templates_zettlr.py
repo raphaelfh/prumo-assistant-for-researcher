@@ -6,10 +6,10 @@ from par.core.paths import resolve_resource
 
 # kind → template do modo que declara ``prumo.write_kind``.
 TEMPLATES = {
-    "paper": "write/templates/manuscript.md",
-    "projeto-cep": "protocol/templates/cep.md",
-    "statistics": "protocol/templates/sap.md",
-    "scientific": "write/templates/section.md",
+    "paper": "write/templates/paper.md",
+    "projeto-cep": "protocol/templates/projeto-cep.md",
+    "statistics": "protocol/templates/statistics.md",
+    "scientific": "write/templates/scientific.md",
 }
 
 

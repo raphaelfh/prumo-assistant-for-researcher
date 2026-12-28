@@ -25,7 +25,7 @@ def test_record_from_paper_meta() -> None:
 
     rec = _record_from_fm({"extracted_model": "claude-opus-4", "extracted_at": "2026-05-01"})
     assert rec is not None
-    assert rec.skill == "paper-extract"
+    assert rec.skill == "paper/extract"
     assert rec.model == "claude-opus-4"
 
 
@@ -178,13 +178,13 @@ def test_aggregate_human_reviewed_is_and_across_group(tmp_path: Path) -> None:
     assert disc.tools[0].human_reviewed is False
 
 
-def test_legado_e_novo_agregam_numa_linha(tmp_path: Path) -> None:
+def test_mesma_skill_agrega_numa_linha(tmp_path: Path) -> None:
     from par.domains.write.disclosure import generate_disclosure
 
     notes = tmp_path / "docs" / "studies" / "principal" / "notes"
     notes.mkdir(parents=True)
     (notes / "a.md").write_text(
-        "---\ntype: finding\n_meta:\n  skill: wiki-query\n---\n", encoding="utf-8"
+        "---\ntype: finding\n_meta:\n  skill: wiki/query\n---\n", encoding="utf-8"
     )
     (notes / "b.md").write_text(
         "---\ntype: finding\n_meta:\n  skill: wiki/query\n---\n", encoding="utf-8"

@@ -2,9 +2,6 @@
 
 - `_meta.md`: gerado por `prumo paper sync` (YAML CSL-JSON + corpo humano)
 - `_extract.md`: gerado por `/par:paper extract` (callout estruturado)
-- `_annotations.md`: legado, só o `prumo paper migrate-layout` grava, ao separar o bloco
-  de anotações de uma nota plana antiga
-- `note__*.md`: legado, só leitura
 """
 
 from __future__ import annotations
@@ -33,37 +30,17 @@ def extract_path(pj_path: Path, citekey: str) -> Path:
     return note_dir(pj_path, citekey) / "_extract.md"
 
 
-def annotations_path(pj_path: Path, citekey: str) -> Path:
-    """Retorna `<pj>/docs/references/papers/<citekey>/_annotations.md`."""
-    return note_dir(pj_path, citekey) / "_annotations.md"
-
-
 def iter_note_meta_files(pj_path: Path) -> list[Path]:
-    """Lista todos os arquivos canônicos de metadata da nota.
-
-    - Layout α: ``<key>/_meta.md``
-    - Legado (transição): ``<key>.md`` plano
-
-    Retorna lista ordenada por citekey. Quando ambos existem pra um citekey
-    (situação anômala), prefere α e ignora o legado silenciosamente.
-    """
+    """Os ``<citekey>/_meta.md`` do acervo, em ordem de citekey."""
     notes_dir = pj_layout.papers_dir(pj_path)
     if not notes_dir.exists():
         return []
-    found: dict[str, Path] = {}
-    for child in sorted(notes_dir.iterdir()):
-        if child.is_dir() and (child / "_meta.md").is_file():
-            found[child.name] = child / "_meta.md"
-        elif child.is_file() and child.suffix == ".md" and child.stem not in found:
-            found[child.stem] = child
-    return [found[k] for k in sorted(found)]
+    return sorted(notes_dir.glob("*/_meta.md"))
 
 
 def citekey_from_meta_path(meta: Path) -> str:
     """Inverte: dado o path de metadata, devolve o citekey."""
-    if meta.parent.name == "papers":
-        return meta.stem  # legado <key>.md plano
-    return meta.parent.name  # α <key>/_meta.md
+    return meta.parent.name
 
 
 def slugify(text: str) -> str:
