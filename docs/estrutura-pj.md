@@ -8,7 +8,6 @@ pj_<nome>/
 ├── .claude/pj_config.toml       marca a raiz do projeto
 ├── .claude/question.toml        pergunta do estudo (`protocol question`)
 ├── build/exports/               docx e pdf exportados (fora do git)
-├── reviews/<slug>/              estado da revisão docx ↔ CriticMarkup
 └── docs/                        raiz única de leitura
     ├── _index.md, _log.md       catálogo e diário do wiki
     ├── project_guide.md         objetivo, hipótese, perguntas

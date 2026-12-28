@@ -6,7 +6,7 @@ Versionamento forward-only (vN+1 lê vN; nunca remove campo).
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -62,51 +62,6 @@ class WriteOutput(BaseModel):
     words_generated: int
 
 
-class SpanFragmentModel(BaseModel):
-    """Um fragmento de mapeamento de intervalo (source → normalized)."""
-
-    source_start: int
-    source_end: int
-    norm_start: int
-    norm_end: int
-    kind: str
-
-
-class SpanMapFile(BaseModel):
-    """Arquivo sidecar que mapeia spans de texto-fonte para texto normalizado."""
-
-    schema_version: Literal["SpanMapFile/v1"] = "SpanMapFile/v1"
-    page: str
-    source_sha256: str
-    fragments: list[SpanFragmentModel]
-
-
-class CiteOccurrence(BaseModel):
-    """Uma ocorrência de citação com identidade, citekeys e metadados de formatação."""
-
-    occ_id: str
-    citation_id: str
-    citekeys: list[str]
-    fingerprints: dict[str, str]
-    formatted: str
-    norm_start: int
-    norm_end: int
-
-
-class CiteMapFile(BaseModel):
-    """Arquivo sidecar que mapeia ocorrências de citações com suas posições normalizadas."""
-
-    schema_version: Literal["CiteMapFile/v1"] = "CiteMapFile/v1"
-    page: str
-    export_git_sha: str
-    bib_sha256: str
-    docx_sha256: str
-    occurrences: list[CiteOccurrence]
-    # Proveniência; gravado como ``_meta`` no JSON. Opcional: citemap antigo sem o bloco
-    # continua válido.
-    meta: dict[str, Any] | None = Field(default=None, alias="_meta")
-
-
 class AIToolUse(BaseModel):
     """Um uso agregado de ferramenta de IA (uma skill + um modelo)."""
 
@@ -141,60 +96,6 @@ class AIDisclosure(BaseModel):
     statement_pt: str
     statement_en: str
     venue: VenueProfile | None = None
-
-
-class ReviewComment(BaseModel):
-    """Comentário extraído de um docx revisado."""
-
-    id: str
-    author: str
-    date: str | None = None
-    text: str
-    anchor_text: str | None = None
-    reply_of: str | None = None
-
-
-class ReviewCommentsFile(BaseModel):
-    """Arquivo sidecar que mapeia comentários extraídos de um docx revisado."""
-
-    schema_version: Literal["ReviewCommentsFile/v1"] = "ReviewCommentsFile/v1"
-    page: str
-    comments: list[ReviewComment] = []
-
-
-class ReviewEvent(BaseModel):
-    """Um evento de revisão capturado durante ingest/apply."""
-
-    kind: str
-    detail: str
-    occ_id: str | None = None
-    citekeys: list[str] = []
-    author: str | None = None
-    mark_excerpt: str | None = None
-
-
-class ReviewEventsFile(BaseModel):
-    """Arquivo sidecar que mapeia eventos de revisão durante processamento."""
-
-    schema_version: Literal["ReviewEventsFile/v1"] = "ReviewEventsFile/v1"
-    page: str
-    events: list[ReviewEvent] = []
-
-
-class ReviewStatus(BaseModel):
-    """Contagens agregadas do ciclo de revisão de uma página.
-
-    NÃO é um arquivo sidecar: é o retorno de :func:`domains.write.review.status`, consumido
-    pela tool MCP ``review_status``. Tem ``schema_version`` porque atravessa a fronteira de
-    protocolo (ADR-0017).
-    """
-
-    schema_version: Literal["ReviewStatus/v1"] = "ReviewStatus/v1"
-    page: str
-    pending_marks: int
-    events_by_kind: dict[str, int] = {}
-    comments: int
-    pending_drops: int
 
 
 # ---------------------------------------------------------------------------

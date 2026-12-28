@@ -21,7 +21,6 @@ Pipeline por formato:
 
 from __future__ import annotations
 
-import hashlib
 import html
 import http.client
 import json
@@ -39,13 +38,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Literal
 
 import yaml
 
 from par import ConfigError
 from par.core import pj_layout
-from par.core.citations import iter_marked_citation_spans, scan_citekeys
+from par.core.citations import scan_citekeys
 from par.core.config import load_project_config
 from par.core.csl import resolve_csl
 from par.core.deps import (
@@ -57,18 +56,10 @@ from par.core.deps import (
     zotero_base,
 )
 from par.core.markdown import (
-    SpanFragment,
-    normalize_markdown_with_map,
+    normalize_markdown,
     split_frontmatter,
 )
-from par.core.provenance import build_meta, hash_input
 from par.domains.write.errors import WriteError
-from par.domains.write.schemas.v1 import (
-    CiteMapFile,
-    CiteOccurrence,
-    SpanFragmentModel,
-    SpanMapFile,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -101,19 +92,6 @@ class MissingBibliographyPlaceholderError(WriteError):
 
 class MissingZoteroPrefsError(WriteError):
     """Docx com citações vivas mas sem ZOTERO_PREF em ``docProps/custom.xml``."""
-
-
-class MissingFieldLockError(WriteError):
-    """Docx com citações vivas mas sem content control travado (``sdtContentLocked``)."""
-
-
-class CiteMapMismatchError(WriteError):
-    """Pareamento citação↔ocorrência (I2/I8) falhou.
-
-    Dois motivos possíveis: (1) a contagem de campos ``ZOTERO_ITEM`` no docx
-    diverge da contagem de grupos de citação ``[@...]`` no texto normalizado;
-    (2) um campo Zotero carrega JSON inválido em ``word/document.xml``.
-    """
 
 
 class OutputExistsError(WriteError):
@@ -262,61 +240,13 @@ def fetch_bbt_zotero_metadata(
     return BbtLookup(out, library=lib, duplicates=duplicates)
 
 
-_DOI_FIELD_RE = re.compile(r"doi\s*=\s*[{\"]([^}\"]+)", re.I)
-
-
-def _bib_entries_by_key(bib_text: str) -> dict[str, str]:
-    """Bloco cru do ``.bib`` por citekey, num único split por ``@``.
-
-    Não é um parser BibTeX completo — a chave é o trecho entre o primeiro
-    ``{`` e a primeira ``,`` do header (``@article{key,``), primeira
-    ocorrência vence. Serve só de material para o fingerprint: extrair o
-    campo ``doi`` quando presente e, no fallback offline, hashear o entry
-    inteiro.
-    """
-    entries: dict[str, str] = {}
-    for chunk in bib_text.split("@")[1:]:
-        header = chunk.split("\n", 1)[0]
-        brace = header.find("{")
-        comma = header.find(",", brace)
-        if brace == -1 or comma == -1:
-            continue
-        key = header[brace + 1 : comma]
-        if key and key not in entries:
-            entries[key] = "@" + chunk
-    return entries
-
-
-def _fingerprint_for(bib_entry_raw: str | None, lookup: dict[str, object] | None) -> str:
-    """Impressão digital estável de uma referência para o campo do Word.
-
-    Prioridade: ``doi:<valor>`` quando o entry cru do ``.bib`` tem campo
-    ``doi``; senão ``sha256:<hex>`` de ``itemID|uri`` quando há lookup do
-    BBT; senão ``bib:<sha256>`` do entry cru (fallback offline); senão
-    ``"none"`` (citekey sem entry no ``.bib`` — o export já falha antes por
-    outros caminhos).
-    """
-    if bib_entry_raw is not None:
-        m = _DOI_FIELD_RE.search(bib_entry_raw)
-        if m:
-            return f"doi:{m.group(1)}"
-    if lookup is not None:
-        raw = f"{lookup.get('itemID')}|{lookup.get('uri')}"
-        return f"sha256:{hashlib.sha256(raw.encode('utf-8')).hexdigest()}"
-    if bib_entry_raw is not None:
-        return f"bib:{hashlib.sha256(bib_entry_raw.encode('utf-8')).hexdigest()}"
-    return "none"
-
-
 def _write_zotero_lookup(
-    td_path: Path, meta: dict[str, Any], text: str, bib: Path
+    td_path: Path, meta: dict[str, Any], text: str
 ) -> tuple[Path | None, BbtLookup]:
-    """Resolve citekeys→{itemID, uri, fingerprint} via BBT e grava o lookup file.
+    """Resolve citekeys→{itemID, uri} via BBT e grava o lookup file.
 
     Extrai a library do frontmatter, consulta o BBT
-    (:func:`fetch_bbt_zotero_metadata`, melhor-esforço) e anexa o fingerprint
-    de cada entry (``.bib`` splitado UMA vez) num dict novo, sem mutar o
-    lookup. Retorna ``(zotero_lookup.json em td_path, lookup)``; o caminho é
+    (:func:`fetch_bbt_zotero_metadata`, melhor-esforço). Retorna ``(zotero_lookup.json em td_path, lookup)``; o caminho é
     ``None`` quando o BBT não devolveu nenhum item (o filtro Lua emite cada
     citação com ``uris`` vazio). O ``lookup`` segue para
     :func:`docx_link_warning`, que lê dele a causa da falha.
@@ -325,13 +255,8 @@ def _write_zotero_lookup(
     lookup = fetch_bbt_zotero_metadata(scan_citekeys(text), library)
     if not lookup.items:
         return None, lookup
-    entries_raw = _bib_entries_by_key(bib.read_text())
-    enriched = {
-        key: {**entry, "fingerprint": _fingerprint_for(entries_raw.get(key), entry)}
-        for key, entry in lookup.items.items()
-    }
     lookup_file = td_path / "zotero_lookup.json"
-    lookup_file.write_text(json.dumps(enriched))
+    lookup_file.write_text(json.dumps(lookup.items))
     return lookup_file, lookup
 
 
@@ -517,122 +442,48 @@ def _assert_zotero_prefs_present(document_xml: str, custom_xml: str) -> None:
         )
 
 
-def _assert_fields_locked(document_xml: str) -> None:
-    """Guarda de regressão do content control travado (I4).
-
-    O filtro ``zotero_live_docx.lua`` embrulha cada campo ``ZOTERO_ITEM`` num
-    content control (``w:sdt``) com ``w:lock w:val="sdtContentLocked"`` para
-    que o coautor não redigite a citação — só pode deletar o campo inteiro
-    (evento drop limpo) ou comentar. Se a contagem de locks em
-    ``word/document.xml`` ficar abaixo da contagem de campos, é regressão do
-    filtro — falha alto aqui.
-    """
-    items = document_xml.count("ZOTERO_ITEM")
-    if items == 0:
-        return
-    locks = document_xml.count("sdtContentLocked")
-    if locks < items:
-        raise MissingFieldLockError(
-            f"O docx tem {items} citação(ões) vivas mas só {locks} campo(s) "
-            "travado(s) (sdtContentLocked) em word/document.xml — regressão "
-            "do filtro zotero_live_docx.lua (I4). Re-exporte com "
-            "`prumo write export --to docx`; se persistir, abra uma issue: "
-            "https://github.com/raphaelfh/prumo-assistant-for-researcher/issues"
-        )
-
-
-def _finalize_docx(cmd: list[str], out: Path, *, locked: bool = True) -> None:
+def _finalize_docx(cmd: list[str], out: Path) -> None:
     """Roda o pandoc para docx e aplica a cadeia completa de guardas pós-build.
 
-    Validação estrutural com retry, citekey ausente do citeproc, e as três guardas de regressão do filtro (bibliografia, prefs,
-    locks) — com o zip lido UMA vez via :func:`_docx_texts`.
+    Validação estrutural com retry, citekey ausente do citeproc e as duas guardas de
+    regressão do filtro (bibliografia e prefs), com o zip lido UMA vez via :func:`_docx_texts`.
     """
     proc = _run_and_validate_docx(cmd, out)
     _assert_no_citeproc_missing(proc.stderr)
     document_xml, custom_xml = _docx_texts(out)
     _assert_bibliography_present(document_xml)
     _assert_zotero_prefs_present(document_xml, custom_xml)
-    if locked:
-        _assert_fields_locked(document_xml)
 
 
 _INSTR_TEXT_RE = re.compile(r"<w:instrText[^>]*>(.*?)</w:instrText>", re.DOTALL)
 _ZOTERO_ITEM_CSL_MARKER = "ADDIN ZOTERO_ITEM CSL_CITATION"
 
 
-def _parse_csl_payload(
-    decoded_instr: str, field_index: int, *, error_cls: type[WriteError]
-) -> dict[str, object]:
-    """Isola e decodifica o JSON ``CSL_CITATION`` de um instrText já decodificado.
-
-    NÃO faz unescape: isso é do chamador. ``_read_docx_citations`` lê XML cru e aplica
-    ``html.unescape`` antes; o leitor de ``review.py`` usa ElementTree, que já resolveu as
-    entidades, e um segundo unescape corromperia ``&para=``.
-
-    ``field_index`` é 1-based e conta só os campos Zotero; ``error_cls`` é a exceção do
-    chamador.
-    """
-    json_text = decoded_instr.split(_ZOTERO_ITEM_CSL_MARKER, 1)[1].strip()
-    try:
-        return cast(dict[str, object], json.loads(json_text))
-    except json.JSONDecodeError as exc:
-        raise error_cls(
-            f"Campo Zotero #{field_index} do docx tem JSON inválido em "
-            f"word/document.xml: {exc}. Re-exporte com "
-            "`prumo write export --to docx`; se persistir, abra uma issue: "
-            "https://github.com/raphaelfh/prumo-assistant-for-researcher/issues"
-        ) from exc
+class BrokenCitationFieldError(WriteError):
+    """Campo do Zotero com JSON inválido em ``word/document.xml``."""
 
 
-def _read_docx_citations(docx_path: Path) -> list[dict[str, object]]:
-    """Lê as citações vivas do docx a partir do OOXML cru — MÉTODO I2.
-
-    Única fonte de verdade para conservação de citações (NUNCA lê da saída
-    do pandoc ou do lookup file). Varre ``word/document.xml`` por campos
-    ``<w:instrText>`` que carregam ``ADDIN ZOTERO_ITEM CSL_CITATION``
-    (emitidos por ``zotero_live_docx.lua``), desfaz o escaping XML
-    (``html.unescape`` — cobre ``&quot;``/``&amp;``/``&lt;``/``&gt;``) e
-    decodifica o JSON CSL_CITATION de cada um via :func:`_parse_csl_payload`
-    (compartilhado com o leitor stateful de ``review.py``, que reaproveita o
-    slice+``json.loads`` mas pula este ``html.unescape`` — seu texto já vem
-    resolvido pelo ElementTree). Retorna, NA ORDEM DO DOCUMENTO, um dict por
-    ocorrência com ``occ_id``, ``citation_id``, ``citekeys``, ``fingerprints``
-    (citekey → fingerprint), ``formatted`` e ``unlinked`` (as citekeys cujo
-    item saiu com ``uris`` ausente ou vazio, isto é, sem vínculo com a
-    biblioteca do Zotero — lido por :func:`docx_link_warning`).
-
-    JSON inválido num campo é hard-fail (:class:`CiteMapMismatchError`) — um
-    docx com um campo Zotero corrompido não tem citemap parcial.
-    """
+def _unlinked_citekeys(docx_path: Path) -> list[str]:
+    """Citekeys do docx que saíram com ``uris`` vazio, sem repetição, na ordem do texto."""
     with zipfile.ZipFile(docx_path) as z:
         xml = z.read("word/document.xml").decode("utf-8", errors="replace")
-
-    occurrences: list[dict[str, object]] = []
-    field_index = 0
+    keys: dict[str, None] = {}
     for match in _INSTR_TEXT_RE.finditer(xml):
-        raw = match.group(1)
-        if _ZOTERO_ITEM_CSL_MARKER not in raw:
+        instr = html.unescape(match.group(1))
+        if _ZOTERO_ITEM_CSL_MARKER not in instr:
             continue
-        field_index += 1
-        decoded_instr = html.unescape(raw)
-        payload = cast(
-            dict[str, Any],
-            _parse_csl_payload(decoded_instr, field_index, error_cls=CiteMapMismatchError),
-        )
-        citation_items = payload.get("citationItems") or []
-        occurrences.append(
-            {
-                "occ_id": payload.get("prumoOcc", ""),
-                "citation_id": payload.get("citationID", ""),
-                "citekeys": [item["id"] for item in citation_items],
-                "fingerprints": {
-                    item["id"]: item.get("prumoFingerprint", "") for item in citation_items
-                },
-                "formatted": (payload.get("properties") or {}).get("formattedCitation", ""),
-                "unlinked": [item["id"] for item in citation_items if not _has_uri(item)],
-            }
-        )
-    return occurrences
+        try:
+            payload = json.loads(instr.split(_ZOTERO_ITEM_CSL_MARKER, 1)[1])
+        except json.JSONDecodeError as exc:
+            raise BrokenCitationFieldError(
+                f"campo do Zotero com JSON inválido em {docx_path.name}: {exc}. Re-exporte com "
+                "`prumo write export --to docx`; se persistir, abra uma issue: "
+                "https://github.com/raphaelfh/prumo-assistant-for-researcher/issues"
+            ) from exc
+        for item in payload.get("citationItems") or []:
+            if not _has_uri(item):
+                keys[item["id"]] = None
+    return list(keys)
 
 
 def _has_uri(item: dict[str, Any]) -> bool:
@@ -680,13 +531,7 @@ def docx_link_warning(docx_path: Path, lookup: BbtLookup, redo_command: str) -> 
     causa vem de ``lookup.failure``; chaves em ``lookup.duplicates`` ganham frase própria.
     Toda mensagem termina no ``redo_command`` (ADR-0037).
     """
-    keys = list(
-        dict.fromkeys(
-            key
-            for occurrence in _read_docx_citations(docx_path)
-            for key in cast(list[str], occurrence["unlinked"])
-        )
-    )
+    keys = _unlinked_citekeys(docx_path)
     if not keys:
         return None
     n = len(keys)
@@ -729,7 +574,6 @@ def _redo_command(
     bib: Path | None = None,
     out_dir: Path | None = None,
     reference_doc: Path | None = None,
-    final: bool = False,
 ) -> str:
     """Comando ``prumo`` que refaz o docx com as mesmas opções da chamada.
 
@@ -743,120 +587,7 @@ def _redo_command(
     for flag, path in (("--bib", bib), ("--out-dir", out_dir), ("--reference-doc", reference_doc)):
         if path is not None:
             parts.append(f"{flag} {q(str(path))}")
-    if final:
-        parts.append("--final")
     return " ".join(parts)
-
-
-def _norm_citation_spans(norm_text: str) -> list[tuple[int, int]]:
-    """Spans dos GRUPOS de citação ``[@a]``/``[@a; @b]`` em ``norm_text``, em ordem.
-
-    Um span por bloco ``[...]`` com ao menos um citekey, casando 1:1 com um campo Zotero do
-    docx. Citação narrativa ``@key`` não é contada. Quem descarta spans dentro de código é
-    :func:`_emit_review_sidecars`, pelos fragments ``kind="code"``.
-    """
-    return list(iter_marked_citation_spans(norm_text))
-
-
-def _export_git_sha(project_root: Path) -> str:
-    """``git rev-parse --short HEAD`` rodado em ``project_root``; ``"unknown"`` se falhar."""
-    try:
-        result = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
-            cwd=project_root,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-    except (OSError, subprocess.CalledProcessError):
-        return "unknown"
-    return result.stdout.strip() or "unknown"
-
-
-def _emit_review_sidecars(
-    *,
-    page: Path,
-    project_root: Path,
-    norm_text: str,
-    span_frags: list[SpanFragment],
-    docx_path: Path,
-    bib: Path,
-    source_text: str = "",
-) -> Path:
-    """Constrói e grava ``reviews/<slug>/{citemap.json,span-map.json}``.
-
-    Pareia as ocorrências do docx (:func:`_read_docx_citations`, MÉTODO I2)
-    com os spans de citação do texto normalizado (:func:`_norm_citation_spans`)
-    1:1 na ordem do documento — nunca pareamento heurístico. Contagem
-    divergente é hard-fail (:class:`CiteMapMismatchError`).
-
-    ``source_sha256`` do ``SpanMapFile`` é o hash do texto-fonte SEM
-    frontmatter (``source_text``); ``docx_sha256`` do ``CiteMapFile`` amarra
-    o citemap ao docx gerado (I8). Retorna o diretório ``reviews/<slug>/``
-    (criado se preciso).
-    """
-    occurrences_raw = _read_docx_citations(docx_path)
-    code_ranges = [(f.norm_start, f.norm_end) for f in span_frags if f.kind == "code"]
-    spans = [
-        span
-        for span in _norm_citation_spans(norm_text)
-        if not any(s <= span[0] < e for s, e in code_ranges)
-    ]
-    if len(occurrences_raw) != len(spans):
-        raise CiteMapMismatchError(
-            "Pareamento citação↔ocorrência falhou (I2/I8): o docx tem "
-            f"{len(occurrences_raw)} campo(s) ZOTERO_ITEM em word/document.xml, "
-            f"mas o texto normalizado tem {len(spans)} grupo(s) de citação "
-            "`[@...]`. Causas comuns: citação narrativa `@key` fora de "
-            "colchetes (não suportada nesta fase — use sempre `[@key]`), ou o "
-            "docx ficou dessincronizado da página. Re-exporte com "
-            "`prumo write export --to docx`."
-        )
-
-    rel_page = page.relative_to(project_root) if page.is_absolute() else page
-
-    occurrences = [
-        CiteOccurrence(
-            occ_id=str(occ_raw["occ_id"]),
-            citation_id=str(occ_raw["citation_id"]),
-            citekeys=cast(list[str], occ_raw["citekeys"]),
-            fingerprints=cast(dict[str, str], occ_raw["fingerprints"]),
-            formatted=str(occ_raw["formatted"]),
-            norm_start=span[0],
-            norm_end=span[1],
-        )
-        for occ_raw, span in zip(occurrences_raw, spans, strict=True)
-    ]
-    citemap = CiteMapFile(
-        page=str(rel_page),
-        export_git_sha=_export_git_sha(project_root),
-        bib_sha256=hashlib.sha256(bib.read_bytes()).hexdigest(),
-        docx_sha256=hashlib.sha256(docx_path.read_bytes()).hexdigest(),
-        occurrences=occurrences,
-    )
-    citemap.meta = build_meta(
-        schema="CiteMapFile/v1", skill="write/export", input_hash=hash_input(norm_text)
-    ).to_dict()
-    span_map = SpanMapFile(
-        page=str(rel_page),
-        source_sha256=hashlib.sha256(source_text.encode("utf-8")).hexdigest(),
-        fragments=[
-            SpanFragmentModel(
-                source_start=f.source_start,
-                source_end=f.source_end,
-                norm_start=f.norm_start,
-                norm_end=f.norm_end,
-                kind=f.kind,
-            )
-            for f in span_frags
-        ],
-    )
-
-    out_dir = project_root / "reviews" / slugify(page, project_root)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "citemap.json").write_text(citemap.model_dump_json(indent=2, by_alias=True))
-    (out_dir / "span-map.json").write_text(span_map.model_dump_json(indent=2))
-    return out_dir
 
 
 def slugify(path: Path, project_root: Path) -> str:
@@ -883,7 +614,6 @@ def _build_pandoc_cmd(
     zotero_lookup_file: Path | None = None,
     resource_path: Path | None = None,
     lang: str | None = None,
-    lock_citations: bool = True,
 ) -> list[str]:
     """Monta o comando do pandoc.
 
@@ -921,8 +651,6 @@ def _build_pandoc_cmd(
         ]
         if zotero_lookup_file:
             cmd += [f"--metadata=zotero_lookup_file:{zotero_lookup_file}"]
-        if not lock_citations:
-            cmd += ["--metadata=prumo_unlocked_citations:true"]
         if reference_doc:
             cmd += [f"--reference-doc={reference_doc}"]
     elif to_format == "html":
@@ -937,12 +665,7 @@ def _build_pandoc_cmd(
 
 
 def detect_project_root(page: Path) -> Path:
-    """Delegação para ``pj_layout.find_pj_root`` — sentinela é ``.claude/pj_config.toml``.
-
-    Nome preservado (não ``pj_layout.find_pj_root`` direto) porque
-    ``review.py`` e os testes importam ``export.detect_project_root`` — trocar
-    a chamada por dentro evita quebrar esses callers.
-    """
+    """Delegação para ``pj_layout.find_pj_root`` — sentinela é ``.claude/pj_config.toml``."""
     return pj_layout.find_pj_root(page)
 
 
@@ -959,7 +682,6 @@ def export(
     project_root: Path | None = None,
     force: bool = False,
     on_warning: Callable[[str], None] | None = None,
-    final: bool = False,
 ) -> Path:
     """Exporta uma página `.md` para o formato escolhido. Retorna caminho do output.
 
@@ -976,12 +698,6 @@ def export(
     """
     if to not in EXT_BY_FORMAT:
         raise ValueError(f"--to deve ser um de {list(EXT_BY_FORMAT)}, recebeu {to}")
-    if final and to != "docx":
-        raise ValueError(
-            f"--final só vale para docx (recebeu --to {to}). Rode: "
-            f"prumo write export {page} --to docx --final"
-        )
-
     # Raiz ANTES das dependências: página fora de projeto reporta "Raiz do
     # projeto não localizada" sem sondar o pandoc.
     project_root = project_root or detect_project_root(page)
@@ -999,7 +715,7 @@ def export(
 
     page_text = page.read_text()
     meta, body = split_frontmatter(page_text)
-    body_norm, span_frags = normalize_markdown_with_map(body, page_dir=page.parent)
+    body_norm = normalize_markdown(body, page_dir=page.parent)
 
     out = out or (
         (out_dir or project_root / "build" / "exports")
@@ -1026,7 +742,7 @@ def export(
         zotero_lookup_file: Path | None = None
         lookup = BbtLookup({})
         if to == "docx":
-            zotero_lookup_file, lookup = _write_zotero_lookup(td_path, meta, body_norm, bib)
+            zotero_lookup_file, lookup = _write_zotero_lookup(td_path, meta, body_norm)
 
         target = out if to != "pdf" else td_path / f"{out.stem}.typ"
         cmd = _build_pandoc_cmd(
@@ -1043,27 +759,16 @@ def export(
             zotero_lookup_file=zotero_lookup_file,
             resource_path=page.parent,
             lang=_project_language(project_root),
-            lock_citations=not final,
         )
         logger.info("pandoc cmd: %s", " ".join(cmd))
         if to == "docx":
-            _finalize_docx(cmd, out, locked=not final)
-            _emit_review_sidecars(
-                page=page,
-                project_root=project_root,
-                source_text=body,
-                norm_text=body_norm,
-                span_frags=span_frags,
-                docx_path=out,
-                bib=bib,
-            )
+            _finalize_docx(cmd, out)
             redo = _redo_command(
                 page,
                 style=None if style == "apa" else style,
                 bib=bib_arg,
                 out_dir=out_dir,
                 reference_doc=reference_doc,
-                final=final,
             )
             if aviso := docx_link_warning(out, lookup, redo):
                 (on_warning or logger.warning)(aviso)

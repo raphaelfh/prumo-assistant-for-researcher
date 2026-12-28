@@ -229,29 +229,6 @@ def test_meta_carimbado_pelo_extract_vira_paper_extract_sem_sombrear_revisao(
 _DRAFT_FM = "---\n_meta:\n  skill: write/manuscript\n  model: m1\n---\n\ncorpo\n"
 
 
-def test_review_md_de_trabalho_nao_conta_o_draft_duas_vezes(tmp_path: Path) -> None:
-    """O ingest copia o frontmatter da página para ``reviews/<slug>/review.md``."""
-    from par.domains.write.disclosure import collect_records
-
-    draft = tmp_path / "docs/studies/a/writing/d.md"
-    copia = tmp_path / "reviews/studies__a__writing__d/review.md"
-    for p in (draft, copia):
-        p.parent.mkdir(parents=True)
-        p.write_text(_DRAFT_FM, encoding="utf-8")
-
-    assert len(collect_records(tmp_path)) == 1
-
-
-def test_so_o_reviews_da_raiz_e_ignorado(tmp_path: Path) -> None:
-    from par.domains.write.disclosure import collect_records
-
-    humano = tmp_path / "docs/studies/a/reviews/r.md"
-    humano.parent.mkdir(parents=True)
-    humano.write_text(_DRAFT_FM, encoding="utf-8")
-
-    assert len(collect_records(tmp_path)) == 1
-
-
 def test_projeto_dentro_de_pasta_ignorada_ainda_e_varrido(tmp_path: Path) -> None:
     """A exclusão vale para o que está dentro do projeto, não para onde ele mora."""
     from par.domains.write.disclosure import collect_records

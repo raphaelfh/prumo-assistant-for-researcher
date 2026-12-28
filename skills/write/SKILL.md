@@ -14,7 +14,7 @@ servirem, faça uma pergunta só.
 <!-- prumo:modes-table:begin -->
 | Modo | Resultado | Você diz |
 |---|---|---|
-| [`export`](modes/export.md) | Docx do manuscrito com citações vivas do Zotero, para a revisão do coautor ou final, e a declaração de uso de IA. | "exporta o docx para o coautor revisar"; "gera a versão final em Word"; "quero usar o Zotero no Word"; "gera a declaração de uso de IA" |
+| [`export`](modes/export.md) | Docx do manuscrito com citações vivas do Zotero, para o coautor e para a submissão, e a declaração de uso de IA. | "exporta o docx para o coautor revisar"; "gera a versão final em Word"; "quero usar o Zotero no Word"; "gera a declaração de uso de IA" |
 | [`manuscript`](modes/manuscript.md) | Rascunho do manuscrito inteiro, de uma seção ou de um parágrafo, na estrutura do tipo de estudo e com citação só do acervo. | "escreve um draft do meu paper"; "rascunho IMRaD sobre X"; "escreve essa seção"; "expande este parágrafo" |
 | [`style`](modes/style.md) | Passe editorial de forma num draft em Markdown: citação, pontuação, léxico, voz e inglês americano, sem mudar o que o texto afirma. | "aplica as convenções de escrita científica"; "tira os travessões"; "passa pro inglês americano" |
 <!-- prumo:modes-table:end -->

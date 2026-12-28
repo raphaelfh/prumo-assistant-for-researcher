@@ -35,7 +35,9 @@ novo nasce com ele pronto: `prumo add notebook <nome> --kind model`.
    from __pkg__.runs import start_run
 
    run = start_run("baseline", seed=SEED, scope="<escopo>")
-   run.log_params(...); run.log_metrics(...); run.save_fig(fig, "calibracao")
+   run.log_params(...)
+   run.log_metrics(...)
+   run.save_fig(fig, "calibracao")
    run.finish("O que mudou e o que a rodada mostrou.")
    ```
 

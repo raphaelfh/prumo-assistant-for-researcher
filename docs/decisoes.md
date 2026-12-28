@@ -32,7 +32,7 @@ como uma linha; decisão revista troca a linha.
 ## Código
 
 - **0005** `core/` não importa `domains/`; os domínios não se importam, exceto `write` → `protocol`.
-- **0017, 0026** `mcp_server.py` e `status.py` ficam no topo do pacote porque compõem domínios. O MCP propõe marcas, nunca citação.
+- **0017, 0026** `mcp_server.py` e `status.py` ficam no topo do pacote porque compõem domínios. O MCP é só bibliografia.
 - **0006** Schemas versionados em `domains/<X>/schemas/`.
 - **0009** A máquina só escreve dentro de blocos `<!-- x:begin -->` / `<!-- x:end -->`.
 - **0036** Proveniência só no `_meta` do artefato; não há trace separado.
@@ -61,7 +61,8 @@ como uma linha; decisão revista troca a linha.
 
 - **0041, 0042, 0054** A pergunta do estudo é o centro; PICOT é um framework opcional; cada tipo de estudo tem um cartão que manda no fluxo.
 - **0056** `gaps` vem antes da pergunta, orienta e não bloqueia; o FINER não vira nota nem soma.
-- **0016** Na volta do docx, a contagem de citações é conferida no OOXML, porque o `adeu` achata os campos.
+- Na volta do Word, o modelo aplica as mudanças no `.md` e o CLI confere: a página exportada tem de ficar igual
+  ao docx com tudo aceito. O ciclo com marcas e mapas (0016) saiu: recusava tabela e não via mudança sem marca.
 - **0019, 0021** O idioma de escrita vem por cascata (argumento, documento, config), padrão en-US.
 - **0035** Figuras e tabelas são numeradas por filtro Lua, antes do citeproc.
 

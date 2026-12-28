@@ -145,3 +145,23 @@ def test_code_block_is_preserved() -> None:
     text = "Before\n```python\n[[wikilink]]\n```\nAfter"
     out = normalize_markdown(text)
     assert "[[wikilink]]" in out  # within code block
+
+
+@pytest.mark.parametrize(
+    ("src", "norm"),
+    [
+        (
+            "para text ^abc123\n\n- item\n\n^lista-1\nR^2^ fim ^b2\n",
+            "para text\n\n- item\n\n\nR^2^ fim\n",
+        ),
+        ("a\n```\n[@k] [[nem_isto]]\n```\nb", "a\n```\n[@k] [[nem_isto]]\n```\nb"),
+        (
+            "> [!note] Titulo\n> corpo\n> [!tip]\n> resto\n",
+            "> **Titulo**\n> corpo\n> resto\n",
+        ),
+        ("> [!tip] Ver [[Conceito|o conceito]]   \n> resto\n", "> **Ver o conceito**\n> resto\n"),
+        ("", ""),
+    ],
+)
+def test_regras_compoem_numa_passada(src: str, norm: str) -> None:
+    assert normalize_markdown(src) == norm

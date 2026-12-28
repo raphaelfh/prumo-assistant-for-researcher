@@ -28,9 +28,6 @@ from par.domains.write.schemas.v1 import AIDisclosure, AIToolUse, VenueProfile
 __all__ = ["collect_records", "generate_disclosure", "load_venue_profiles"]
 
 _SKIP_PARTS = {".prumo", ".git", "build", "node_modules", ".venv"}
-#: Estado do ciclo ``write review``, na raiz: ``review.md`` copia o frontmatter da
-#: página, com o ``_meta``, e contaria o mesmo draft duas vezes.
-_REVIEW_STATE_DIR = "reviews"
 
 _DEFAULT_TASK = "assistive text generation"
 
@@ -81,7 +78,7 @@ def collect_records(root: Path) -> list[ProvRecord]:
     records: list[ProvRecord] = []
     for md in sorted(root.rglob("*.md")):
         parts = md.relative_to(root).parts
-        if parts[0] == _REVIEW_STATE_DIR or _SKIP_PARTS & set(parts) or _is_sent_copy(parts):
+        if _SKIP_PARTS & set(parts) or _is_sent_copy(parts):
             continue
         fm = _read_frontmatter(md)
         if fm is None:

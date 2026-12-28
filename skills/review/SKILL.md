@@ -1,7 +1,7 @@
 ---
 name: review
-description: 'Revisão de texto acadêmico: crítica de draft como a de um revisor de periódico e reconciliação das marcas que voltaram do Word sem lugar certo. Use para "revisa este draft", "me dá um peer review", "seja o advogado do diabo", "reconcilia os eventos ambíguos da revisão". Para reescrever o texto, use write.'
-allowed-tools: Read Glob Grep Bash(prumo validate *) Agent Bash(prumo write review events *) Bash(prumo doctor *) mcp__plugin_par_prumo__review_status mcp__plugin_par_prumo__review_events mcp__plugin_par_prumo__review_worklist mcp__plugin_par_prumo__propose_prose_edit
+description: 'Revisão de texto acadêmico: crítica de draft como a de um revisor de periódico e aplicação do que o coautor mudou ou comentou no Word. Use para "revisa este draft", "me dá um peer review", "seja o advogado do diabo", "o coautor devolveu o Word". Para reescrever o texto, use write.'
+allowed-tools: Read Glob Grep Bash(prumo validate *) Agent Edit Bash(prumo write returned *) Bash(prumo write extract-comments *)
 ---
 
 # review: revisão
@@ -15,7 +15,7 @@ servirem, faça uma pergunta só.
 | Modo | Resultado | Você diz |
 |---|---|---|
 | [`critique`](modes/critique.md) | Parecer estruturado sobre um draft (paper, capítulo, projeto): forças, fraquezas com correção, afirmações sem evidência e citações conferidas. | "revisa este draft"; "me dá um peer review"; "quais buracos no meu argumento"; "seja o advogado do diabo"; "seja duro"; "revisa antes de submeter" |
-| [`reconcile`](modes/reconcile.md) | Propõe no worklist da revisão as mudanças do Word que o CLI não conseguiu posicionar. Quem aceita é o pesquisador. | "reconcilia os eventos ambíguos da revisão"; "resolve as marcas sem âncora do docx" |
+| [`word`](modes/word.md) | Aplica no Markdown o que o coautor mudou e comentou no Word, com o sim do pesquisador e conferência no fim. | "o coautor devolveu o Word, aplica as mudanças"; "o que o coautor mudou no docx?"; "responde os comentários do Word" |
 <!-- prumo:modes-table:end -->
 
 <!-- prumo:guardrails:begin -->

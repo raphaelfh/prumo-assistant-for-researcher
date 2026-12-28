@@ -12,7 +12,7 @@ from par import PrumoError
 from par.core import feedback, pj_layout
 from par.core.cli_io import parse_json_list, read_stdin_text
 from par.core.cli_op import cli_run
-from par.domains.write import comments, compose, export, review
+from par.domains.write import comments, compose, export, returned
 from par.domains.write.schemas.v1 import WriteKind, WriteMode
 
 write_app = typer.Typer(
@@ -24,33 +24,11 @@ write_app = typer.Typer(
 _WRITE_KINDS = ("paper", "projeto-cep", "statistics", "scientific")
 _WRITE_MODES = ("drafts", "into", "out")
 
-FIRST_USE_DOCX_NOTE = (
-    "Primeiro uso no Word: o docx já sai com citações e bibliografia formatadas e com as "
-    "preferências do Zotero embutidas, então não precisa de Refresh. Se ele for para "
-    "revisão com `prumo write review ingest`, peça ao coautor para não usar os botões do "
-    "Zotero (Refresh, Add/Edit Citation) nesse arquivo: o Zotero reescreve os campos de "
-    "citação e o ingest recusa o arquivo. Para usar o Zotero no Word depois (Refresh, "
-    "trocar estilo), exporte a versão final com `--final`."
+DOCX_NOTE = (
+    "O docx serve para o coautor e para a submissão: citações e bibliografia já saem "
+    "formatadas, e o Zotero no Word funciona (Refresh, trocar estilo, editar citação). "
+    "Quando ele voltar: `prumo write returned <docx> --page <página.md>`."
 )
-
-
-FINAL_DOCX_NOTE = (
-    "Docx final: as citações saem sem trava, então o plugin do Zotero no Word pode dar "
-    "Refresh, trocar o estilo e editar citações. Não use este arquivo na rodada de "
-    "revisão (`prumo write review ingest`); para revisão, exporte sem `--final`."
-)
-
-
-def _truncate_detail(detail: str, limit: int = 80) -> str:
-    """Trunca ``detail`` em ``limit`` caracteres; ``…`` só aparece quando há corte."""
-    return detail if len(detail) <= limit else f"{detail[:limit]}…"
-
-
-review_app = typer.Typer(
-    help="Round-trip docx↔CriticMarkup do coautor: ingest da revisão, aplicação de decisões.",
-    no_args_is_help=True,
-)
-write_app.add_typer(review_app, name="review")
 
 
 @write_app.command("export")
@@ -75,16 +53,6 @@ def export_command(
         bool,
         typer.Option("--force", help="Sobrescreve a saída se já existir."),
     ] = False,
-    final: Annotated[
-        bool,
-        typer.Option(
-            "--final",
-            help=(
-                "Docx sem trava nas citações, para usar o Zotero no Word "
-                "(Refresh, trocar estilo). Não serve para a rodada de revisão."
-            ),
-        ),
-    ] = False,
     json_mode: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
     """Exporta uma página Markdown via Pandoc + CSL → DOCX/Typst/PDF/HTML."""
@@ -102,13 +70,12 @@ def export_command(
             reference_doc=reference_doc.resolve() if reference_doc else None,
             force=force,
             on_warning=avisos.append,
-            final=final,
         )
         console.success(f"exportado: {result}")
         for aviso in avisos:
             console.warn(aviso)
         if to == "docx":
-            console.info(FINAL_DOCX_NOTE if final else FIRST_USE_DOCX_NOTE)
+            console.info(DOCX_NOTE)
         payload: dict[str, object] = {
             "page": str(page_resolved),
             "output": str(result),
@@ -138,6 +105,62 @@ def zettlr_profile_command(
             "novo — o caminho não muda, então não precisa reimportar."
         )
         console.emit({"profile": str(out)})
+
+
+@write_app.command("returned")
+def returned_command(
+    docx: Annotated[Path, typer.Argument(help="O .docx que o coautor devolveu.")],
+    page: Annotated[Path, typer.Option("--page", help="A página .md que gerou o docx.")],
+    check: Annotated[
+        bool,
+        typer.Option(
+            "--check",
+            help="Depois de aplicar: lista o que ainda separa a página do docx com tudo aceito.",
+        ),
+    ] = False,
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """O que o coautor mudou no Word, em Markdown marcado; com ``--check``, o que falta aplicar."""
+    with cli_run(json_mode=json_mode, catches=(FileNotFoundError, ValueError)) as console:
+        docx, page = docx.resolve(), page.resolve()
+        for f in (docx, page):
+            if not f.is_file():
+                raise FileNotFoundError(f"{f} não existe.")
+        if check:
+            pending = returned.pending(docx, page)
+            if json_mode:
+                console.emit({"pending": pending})
+            elif pending:
+                console.info(f"{len(pending)} diferença(s), [-página-] {{+docx+}}:")
+                for item in pending:
+                    console.info(f"- {item}")
+            else:
+                console.success("A página tem tudo o que mudou no docx, e nada além disso.")
+            return
+        result = returned.read(docx, page)
+        out = export.detect_project_root(page) / "build" / "exports" / f"{docx.stem}.marcado.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(result.text, encoding="utf-8")
+        if json_mode:
+            console.emit(
+                {
+                    "marked": str(out),
+                    "insertions": result.insertions,
+                    "deletions": result.deletions,
+                    "comments": result.comments,
+                    "untracked": list(result.untracked),
+                }
+            )
+            return
+        console.success(f"texto marcado: {out}")
+        console.info(
+            f"{result.insertions} inserção(ões), {result.deletions} exclusão(ões), "
+            f"{result.comments} comentário(s)."
+        )
+        if result.untracked:
+            console.warn(f"{len(result.untracked)} mudança(s) SEM controle de alterações:")
+            for item in result.untracked:
+                console.info(f"- {item}")
 
 
 @write_app.command("extract-comments")
@@ -343,181 +366,3 @@ def draft_command(
             f"Draft gravado em {result.output_path} ({result.words_generated} palavras)."
         )
         console.emit(result.model_dump(mode="json"))
-
-
-@review_app.command("ingest")
-def review_ingest_command(
-    reviewed_docx: Annotated[Path, typer.Argument(help="Caminho do .docx revisado pelo coautor.")],
-    page: Annotated[
-        Path, typer.Option("--page", help="Página .md original — a mesma que gerou o docx.")
-    ],
-    force: Annotated[
-        bool,
-        typer.Option(
-            "--force",
-            help="Re-ingere mesmo com marcas pendentes no worklist (DESCARTA as pendências).",
-        ),
-    ] = False,
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """Ingere um docx revisado: guardas + transplante determinístico → ``reviews/<slug>/review.md``."""
-    with cli_run(json_mode=json_mode, catches=(FileNotFoundError, ValueError)) as console:
-        page_resolved = page.resolve()
-        reviewed_docx_resolved = reviewed_docx.resolve()
-        result = review.ingest(reviewed_docx_resolved, page_resolved, force=force)
-        pending_drops = review.count_pending_drops(result.events.events)
-
-        console.success(f"ingerido: {result.review_md}")
-        console.info(
-            f"{result.marks_applied} marca(s) aplicada(s), {len(result.events.events)} "
-            f"evento(s), {len(result.comments.comments)} comentário(s), {pending_drops} "
-            "drop(s) de citação pendente(s) de confirmação."
-        )
-        console.info(
-            f"Próximo passo: revise {result.review_md} e rode `prumo write review apply "
-            f"--page {page_resolved} ...` com o modo de decisão desejado."
-        )
-        console.emit(
-            {
-                "page": str(page_resolved),
-                "reviewed_docx": str(reviewed_docx_resolved),
-                "review_md": str(result.review_md),
-                "marks_applied": result.marks_applied,
-                "events": len(result.events.events),
-                "comments": len(result.comments.comments),
-                "pending_drops": pending_drops,
-            }
-        )
-
-
-@review_app.command("events")
-def review_events_command(
-    page: Annotated[
-        Path, typer.Option("--page", help="Página .md original — a mesma passada ao ingest.")
-    ],
-    checklist: Annotated[
-        bool, typer.Option("--checklist", help="Formato checklist numerado.")
-    ] = False,
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """Lista eventos de revisão de ``reviews/<slug>/events.yaml`` (modo degradado sem agente).
-
-    Sem flags: lista simples (kind, detail resumido).
-    --checklist: checklist numerado pt-BR com AÇÃO por kind.
-    --json: estrutura completa em JSON.
-    """
-    with cli_run(json_mode=json_mode, catches=(FileNotFoundError, ValueError)) as console:
-        page_resolved = page.resolve()
-        events_file = review.read_events_file(page_resolved)
-
-        if json_mode:
-            console.emit(events_file.model_dump(mode="json"))
-        elif checklist:
-            # Checklist numerado com AÇÃO por kind; o vocabulário é o das constantes
-            # EVENT_KIND_* de `review.py`.
-            lines = []
-            for i, event in enumerate(events_file.events, start=1):
-                lines.append(f"{i}. {event.kind}: {_truncate_detail(event.detail)}")
-                if event.kind == review.EVENT_KIND_CITATION_DROP:
-                    action = f"   AÇÃO: confirme com --confirm-citation-drops {event.occ_id}"
-                elif event.kind in (
-                    review.EVENT_KIND_UNANCHORED_MARK,
-                    review.EVENT_KIND_AMBIGUOUS_ANCHOR,
-                    review.EVENT_KIND_NON_IDENTITY_SPAN,
-                ):
-                    action = (
-                        "   AÇÃO: edite review.md inserindo a mudança manualmente "
-                        "no ponto certo, ou rode /par:review reconcile; "
-                        "após resolver (manualmente ou por proposta da skill), remova "
-                        "o evento de events.yaml"
-                    )
-                elif event.kind == review.EVENT_KIND_CITATION_TOUCHED_PROSE:
-                    action = "   AÇÃO: decisão humana: rejeite no Word ou edite a fonte"
-                elif event.kind == review.EVENT_KIND_APPLIED:
-                    action = "   AÇÃO: nenhuma ação — histórico"
-                else:
-                    action = f"   AÇÃO: revise este evento (kind desconhecido: {event.kind})"
-                lines.append(action)
-            console.emit("\n".join(lines))
-        else:
-            # Lista simples: kind, detail resumido
-            for event in events_file.events:
-                console.emit(f"{event.kind}: {_truncate_detail(event.detail)}")
-
-
-@review_app.command("apply")
-def review_apply_command(
-    page: Annotated[
-        Path, typer.Option("--page", help="Página .md original — a mesma passada ao ingest.")
-    ],
-    accept_all: Annotated[
-        bool, typer.Option("--accept-all", help="Aceita todas as marcas pendentes.")
-    ] = False,
-    reject_all: Annotated[
-        bool, typer.Option("--reject-all", help="Rejeita todas as marcas pendentes.")
-    ] = False,
-    by_author: Annotated[
-        str | None, typer.Option("--by-author", help="Decide só as marcas deste autor.")
-    ] = None,
-    mark: Annotated[
-        int | None, typer.Option("--mark", help="Decide só a marca deste índice (0-based).")
-    ] = None,
-    accept: Annotated[
-        bool, typer.Option("--accept", help="Junto de --by-author/--mark: aceita a(s) marca(s).")
-    ] = False,
-    reject: Annotated[
-        bool,
-        typer.Option("--reject", help="Junto de --by-author/--mark: rejeita a(s) marca(s)."),
-    ] = False,
-    confirm_citation_drops: Annotated[
-        str | None,
-        typer.Option(
-            "--confirm-citation-drops",
-            help="occ_id(s) de citação deletada a confirmar, separados por vírgula.",
-        ),
-    ] = None,
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """Aplica as decisões de ``reviews/<slug>/review.md`` de volta na página original."""
-    with cli_run(json_mode=json_mode, catches=(FileNotFoundError, ValueError)) as console:
-        from datetime import UTC, datetime
-
-        if accept and reject:
-            raise PrumoError("--accept e --reject são mutuamente exclusivos — escolha um.")
-
-        decision: bool | None = True if accept else (False if reject else None)
-
-        marks: dict[int, bool] | None = None
-        if mark is not None:
-            if decision is None:
-                raise PrumoError("--mark exige --accept ou --reject junto.")
-            marks = {mark: decision}
-
-        drops = (
-            [item.strip() for item in confirm_citation_drops.split(",") if item.strip()]
-            if confirm_citation_drops
-            else None
-        )
-
-        result = review.apply_review(
-            page.resolve(),
-            accept_all=accept_all,
-            reject_all=reject_all,
-            by_author=by_author,
-            author_decision=decision if by_author is not None else None,
-            marks=marks,
-            confirm_citation_drops=drops,
-            today=datetime.now(UTC).date().isoformat(),
-        )
-        console.success(
-            f"aplicado: {result.applied} marca(s) aceita(s), {result.rejected} marca(s) "
-            f"rejeitada(s), {len(result.drops_confirmed)} drop(s) de citação confirmado(s)."
-        )
-        console.emit(
-            {
-                "page": str(result.page),
-                "applied": result.applied,
-                "rejected": result.rejected,
-                "drops_confirmed": result.drops_confirmed,
-            }
-        )

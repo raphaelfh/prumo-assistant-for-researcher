@@ -16,10 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-import yaml
-from pydantic import ValidationError
-
-from par.core import criticmarkup, pj_layout
+from par.core import pj_layout
 from par.core.bib import parse_bib
 from par.core.note_paths import citekey_from_meta_path, extract_path, iter_note_meta_files
 from par.core.pj_layout import PjRootNotFoundError
@@ -33,12 +30,6 @@ from par.domains.paper.selection import selection_mismatch
 from par.domains.paper.sync import read_nota_yaml
 from par.domains.protocol.question_io import read_question, study_card_path
 from par.domains.write.export import EXT_BY_FORMAT, slugify
-from par.domains.write.review import (
-    EVENT_KIND_AMBIGUOUS_ANCHOR,
-    EVENT_KIND_NON_IDENTITY_SPAN,
-    EVENT_KIND_UNANCHORED_MARK,
-)
-from par.domains.write.schemas.v1 import ReviewEventsFile
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -47,7 +38,6 @@ __all__ = [
     "NextStep",
     "ProjectStatus",
     "QuestionStatus",
-    "ReviewSummary",
     "ScopeStatus",
     "Stage",
     "project_status",
@@ -56,11 +46,6 @@ __all__ = [
 ]
 
 SCHEMA_VERSION = "ProjectStatus/v1"
-
-#: Eventos que o modo ``review reconcile`` resolve — os que bloqueiam o ``apply``.
-RECONCILE_KINDS = frozenset(
-    {EVENT_KIND_UNANCHORED_MARK, EVENT_KIND_AMBIGUOUS_ANCHOR, EVENT_KIND_NON_IDENTITY_SPAN}
-)
 
 
 @dataclass(frozen=True)
@@ -95,17 +80,9 @@ class QuestionStatus:
 
 
 @dataclass(frozen=True)
-class ReviewSummary:
-    review: str
-    reconcile_events: int
-    pending_marks: int
-
-
-@dataclass(frozen=True)
 class ScopeStatus:
     slug: str
     drafts: tuple[str, ...]
-    reviews: tuple[ReviewSummary, ...]
 
 
 @dataclass(frozen=True)
@@ -225,42 +202,6 @@ def _drafts(scope: Path, not_drafts: frozenset[str]) -> tuple[str, ...]:
             if p.name not in not_drafts
             and not p.name.startswith((".", "_", *_PROTOCOL_DRAFTS.values()))
         )
-    )
-
-
-def _reconcile_events(events_yaml: Path) -> int:
-    """Eventos que pedem ``review reconcile``. Sidecar ausente ou ilegível conta 0.
-
-    ``status`` é informativo: sidecar corrompido é diagnosticado por
-    ``prumo write review events``, que tem a mensagem de correção.
-    """
-    try:
-        raw = yaml.safe_load(events_yaml.read_text(encoding="utf-8"))
-        events = ReviewEventsFile.model_validate(raw or {}).events
-    except (OSError, yaml.YAMLError, ValidationError):
-        return 0
-    return sum(1 for event in events if event.kind in RECONCILE_KINDS)
-
-
-def _pending_marks(review_md: Path) -> int:
-    try:
-        return len(criticmarkup.parse(review_md.read_text(encoding="utf-8")))
-    except (OSError, ValueError):
-        return 0
-
-
-def _reviews(pj_root: Path, slug: str) -> tuple[ReviewSummary, ...]:
-    root = pj_root / "reviews"
-    if not root.is_dir():
-        return ()
-    return tuple(
-        ReviewSummary(
-            review=d.name,
-            reconcile_events=_reconcile_events(d / "events.yaml"),
-            pending_marks=_pending_marks(d / "review.md"),
-        )
-        for d in sorted(root.glob(f"studies__{slug}__*"))
-        if d.is_dir()
     )
 
 
@@ -445,24 +386,6 @@ def _scope_checks(
             slug,
         )
     ]
-    if scope.reviews:
-        eventos = sum(r.reconcile_events for r in scope.reviews)
-        marcas = sum(r.pending_marks for r in scope.reviews)
-        checks.append(
-            _Check(
-                "review",
-                "Revisão",
-                eventos == 0,
-                f"{eventos} evento(s) ambíguo(s) · {marcas} marca(s) aguardando apply",
-                _step(
-                    SkillRef("review", "reconcile"),
-                    f"{eventos} evento(s) ambíguo(s) de revisão no escopo '{slug}'",
-                    registry,
-                    slug,
-                ),
-                slug,
-            )
-        )
     if scope.drafts:
         writing = pj_layout.writing_dir(pj_root / pj_layout.STUDIES_RELPATH / slug)
         exports = pj_root / "build" / "exports"
@@ -533,10 +456,7 @@ def project_status(
     question = _question(pj_root)
     not_drafts = module_writing_files()
     scope_paths = _scopes(pj_root, scope)
-    scopes = tuple(
-        ScopeStatus(slug=s.name, drafts=_drafts(s, not_drafts), reviews=_reviews(pj_root, s.name))
-        for s in scope_paths
-    )
+    scopes = tuple(ScopeStatus(slug=s.name, drafts=_drafts(s, not_drafts)) for s in scope_paths)
     registration = _registration_check(question, registry)
     checks = [
         _question_check(question, registry),

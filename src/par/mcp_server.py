@@ -1,25 +1,24 @@
-"""Servidor MCP local (stdio) do PAR, `prumo`: revisão e bibliografia.
+"""Servidor MCP local (stdio) do PAR, `prumo`: bibliografia.
 
-Vive no topo do pacote porque importa vários domínios (ADR-0017). Cada tool delega ao
+Cada tool delega ao
 domínio e devolve dado plano, nunca objeto de domínio; nenhuma lógica mora aqui.
 
 Contrato de erro: o FastMCP transforma qualquer exceção em erro de protocolo, mas só um
 `ValueError` com mensagem pt-BR e comando de correção é acionável pelo agente. Por isso
-`_domain_read` e `_paper_call` traduzem os erros do domínio para `ValueError`.
+`_paper_call` traduz os erros do domínio para `ValueError`.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Literal, TypeVar
+from typing import Any, TypeVar
 
 from mcp.server.fastmcp import FastMCP
 
 from par import PrumoError
 from par._version import __version__
 from par.domains.paper import api as paper_api
-from par.domains.write import review
 
 server = FastMCP("prumo")
 
@@ -35,98 +34,22 @@ server._mcp_server.version = __version__
 _ReadT = TypeVar("_ReadT")
 
 
-def _domain_read(reader: Callable[[Path], _ReadT], page: str) -> _ReadT:
-    """Chama um leitor read-side do domínio (`review.status`/
-    `read_events_file`/`read_worklist`) traduzindo só o tipo do erro:
-    `FileNotFoundError` pt-BR (sidecar ausente ou raiz de projeto não
-    localizada) vira `ValueError` com a MESMA mensagem — ver docstring do
-    módulo. `ValueError` de sidecar corrompido já sai pronto do domínio."""
-    try:
-        return reader(Path(page).resolve())
-    except FileNotFoundError as exc:
-        raise ValueError(str(exc)) from exc
-
-
-@server.tool()
-def review_status(page: str) -> dict[str, Any]:
-    """Contagens do ciclo de revisão de `page`: marcas pendentes em
-    `review.md`, eventos por `kind`, comentários extraídos do docx revisado
-    e drops de citação (`kind == "citation-drop"`) ainda pendentes de
-    confirmação no `apply` — fachada fina sobre `review.status`."""
-    return _domain_read(review.status, page)
-
-
-@server.tool()
-def review_events(page: str) -> dict[str, Any]:
-    """`events.yaml` completo de `page`, no envelope versionado
-    `ReviewEventsFile/v1` (`schema_version`, `page`, `events`) — o MESMO que o
-    `--json` do CLI emite. Os eventos vêm na ordem em que `ingest()` os
-    gravou."""
-    events_file = _domain_read(review.read_events_file, page)
-    return events_file.model_dump(mode="json")
-
-
-@server.tool()
-def review_worklist(page: str) -> str:
-    """Conteúdo cru de `review.md` de `page` — o worklist vivo do ciclo de
-    revisão (frontmatter + corpo com as marcas CriticMarkup ainda
-    pendentes)."""
-    return _domain_read(review.read_worklist, page)
-
-
-@server.tool()
-def propose_prose_edit(
-    page: str,
-    *,
-    anchor_excerpt: str,
-    position: Literal["before", "after", "replace"],
-    kind: Literal["ins", "del", "sub"],
-    a: str = "",
-    b: str = "",
-    author: str = "agente",
-) -> dict[str, Any]:
-    """Insere uma marca CriticMarkup PENDENTE no worklist (`review.md`) de
-    `page`, proposta por um agente.
-
-    A proposta NUNCA aplica nada sozinha: vira marca pendente que um humano decide via
-    `prumo write review apply --by-author agente`. Payload com citação, âncora que toca
-    citação (`[@key]` ou `@key`) e `anchor_excerpt`/`position` inválidos são recusados com a
-    mensagem do que corrigir.
-
-    Devolve `{"review_md": <caminho>, "inserted_mark_index": <índice>}`.
-    """
-    try:
-        result = review.propose_prose_edit(
-            Path(page),
-            anchor_excerpt=anchor_excerpt,
-            position=position,
-            kind=kind,
-            a=a,
-            b=b,
-            author=author,
-        )
-    except FileNotFoundError as exc:
-        raise ValueError(str(exc)) from exc
-
-    return {"review_md": str(result.review_md), "inserted_mark_index": result.inserted_mark_index}
-
-
 # ---------------------------------------------------------------------------
-# Domínio `paper` — mesmas fachadas finas, mesmo contrato de erro
+# Domínio `paper` — fachadas finas
 # ---------------------------------------------------------------------------
 
 #: Tools que mudam estado FORA do processo. `paper_connect` chama
 #: `autoexport.add` no Zotero do usuário (ADR-0020: "a primeira e única
-#: chamada MUTANTE"); `propose_prose_edit` grava marca pendente no worklist.
+#: chamada MUTANTE").
 #: Guarda de desenho coberta por teste — tool nova que mute algo tem de
 #: entrar aqui conscientemente.
-MUTATING_TOOLS = {"propose_prose_edit", "paper_connect"}
+MUTATING_TOOLS = {"paper_connect"}
 
 
 def _paper_call(op: Callable[..., _ReadT], *args: Any, **kwargs: Any) -> _ReadT:
     """Chama uma operação de ``domains.paper`` unificando o contrato de erro.
 
-    Mesma disciplina de :func:`_domain_read`: o agente só recebe
+    O agente só recebe
     ``ValueError`` com a mensagem pt-BR do domínio (que já embute o comando
     de correção), nunca traceback. ``PaperError`` e demais ``PrumoError`` já
     saem prontos do domínio; ``FileNotFoundError`` (bib ou pj ausente) também.

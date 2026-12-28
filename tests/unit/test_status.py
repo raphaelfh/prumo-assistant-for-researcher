@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import pytest
-import yaml
 from typer.testing import CliRunner
 
 from par.cli import app
@@ -88,18 +86,6 @@ def _draft(pj: Path, scope: str = "principal") -> None:
     writing = pj / "docs" / "studies" / scope / "writing"
     writing.mkdir(parents=True, exist_ok=True)
     (writing / "paper-2026-09-12-x.md").write_text("# draft\n", encoding="utf-8")
-
-
-def _review(pj: Path, kinds: tuple[str, ...], marks: str, scope: str = "principal") -> None:
-    d = pj / "reviews" / f"studies__{scope}__writing__paper-2026-09-12-x"
-    d.mkdir(parents=True)
-    events: dict[str, Any] = {
-        "schema_version": "ReviewEventsFile/v1",
-        "page": "docs/studies/principal/writing/paper-2026-09-12-x.md",
-        "events": [{"kind": k, "detail": "d"} for k in kinds],
-    }
-    (d / "events.yaml").write_text(yaml.safe_dump(events), encoding="utf-8")
-    (d / "review.md").write_text(marks, encoding="utf-8")
 
 
 def _states(st: ProjectStatus) -> dict[str, str]:
@@ -191,31 +177,6 @@ def test_pergunta_fechada_sem_draft_pede_manuscript(
     assert st.question.closed is True
     assert st.next is not None
     assert (st.next.skill, st.next.mode, st.next.scope) == ("write", "manuscript", "principal")
-
-
-def test_evento_ambiguo_pede_reconcile(tmp_path: Path, registry: SkillRegistry) -> None:
-    pj = _init(tmp_path)
-    _ready_for_writing(pj)
-    _draft(pj)
-    _review(pj, ("unanchored-mark", "applied"), "texto {++novo++} e {--velho--}\n")
-    st = project_status(pj, registry=registry)
-    review = st.scopes[0].reviews[0]
-    assert (review.reconcile_events, review.pending_marks) == (1, 2)
-    assert st.next is not None
-    assert (st.next.skill, st.next.mode, st.next.scope) == ("review", "reconcile", "principal")
-
-
-def test_eventos_nao_bloqueantes_nao_pedem_reconcile(
-    tmp_path: Path, registry: SkillRegistry
-) -> None:
-    pj = _init(tmp_path)
-    _ready_for_writing(pj)
-    _draft(pj)
-    _review(pj, ("applied", "citation-drop"), "texto limpo\n")
-    st = project_status(pj, registry=registry)
-    assert st.scopes[0].drafts == ("paper-2026-09-12-x.md",)
-    assert _states(st)["review:principal"] == "done"
-    assert st.next is not None and (st.next.skill, st.next.mode) == ("write", "export")
 
 
 def test_multi_escopo_lista_todos_e_scope_filtra(tmp_path: Path, registry: SkillRegistry) -> None:

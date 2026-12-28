@@ -21,6 +21,13 @@ Versões anteriores à 0.72.0: `git log` e as [releases do GitHub](https://githu
   `papers/<citekey>.md` (e o `prumo paper migrate-layout`), feedback fora de `feedback/` e os nomes
   antigos de skill. Antes de atualizar, rode `prumo update` e `prumo paper migrate-layout` com a 0.72.11.
 
+- **A volta do Word ficou direta.** Saem `prumo write review ingest`, `events` e `apply`, o modo
+  `review reconcile`, a pasta `reviews/`, as tools MCP `review_*` e `propose_prose_edit`, a opção `--final` e
+  a dependência `adeu`. No lugar, `review word` e `prumo write returned`: o modelo lê o que mudou no Word,
+  aplica o que você aceitar e o CLI confere o resultado. Agora valem mudança em tabela, nota e equação, e
+  aparece o que foi mudado sem controle de alterações. O docx é um só, com o Zotero liberado.
+  O ambiente do plugin será baixado de novo, menor.
+
 ### Reescrito
 
 - **Todas as skills, com menos texto.** Cada modo diz quando está pronto, os limites e o que o modelo não

@@ -17,12 +17,12 @@ nas mãos do pesquisador.
 | "fecha a pergunta do estudo" | `/par:protocol question` | Pergunta do estudo fechada, versionada e igual no protocolo e no guia do projeto, em qualquer desenho. |
 | "gera o plano de análise estatística" | `/par:protocol sap` | Rascunho do plano de análise estatística, com as seções que o tipo de estudo pede. |
 | "revisa este draft" | `/par:review critique` | Parecer estruturado sobre um draft (paper, capítulo, projeto): forças, fraquezas com correção, afirmações sem evidência e citações conferidas. |
-| "reconcilia os eventos ambíguos da revisão" | `/par:review reconcile` | Propõe no worklist da revisão as mudanças do Word que o CLI não conseguiu posicionar. Quem aceita é o pesquisador. |
+| "o coautor devolveu o Word, aplica as mudanças" | `/par:review word` | Aplica no Markdown o que o coautor mudou e comentou no Word, com o sim do pesquisador e conferência no fim. |
 | "por onde eu começo?" | `/par:start` | Porta de entrada do PAR: confere a instalação, cria ou diagnostica o projeto pj_* e indica o próximo passo. Use para "por onde eu começo?", "o que dá pra fazer aqui?", "que skill eu uso pra X?", "conecta minha base de conhecimento". Não executa a tarefa: encaminha para paper, wiki, protocol, write ou review. |
 | "adiciona esta fonte ao wiki" | `/par:wiki ingest` | Fonte nova (blog, tutorial, vídeo, relatório, decisão) guardada no wiki e ligada às páginas existentes. |
 | "audita o wiki" | `/par:wiki lint` | Relatório de saúde do wiki: links e citekeys quebrados, páginas órfãs, contradições e afirmações desatualizadas. |
 | "o que a literatura diz sobre X" | `/par:wiki query` | Resposta a uma pergunta a partir do wiki e do acervo, com citação em cada afirmação. |
-| "exporta o docx para o coautor revisar" | `/par:write export` | Docx do manuscrito com citações vivas do Zotero, para a revisão do coautor ou final, e a declaração de uso de IA. |
+| "exporta o docx para o coautor revisar" | `/par:write export` | Docx do manuscrito com citações vivas do Zotero, para o coautor e para a submissão, e a declaração de uso de IA. |
 | "escreve um draft do meu paper" | `/par:write manuscript` | Rascunho do manuscrito inteiro, de uma seção ou de um parágrafo, na estrutura do tipo de estudo e com citação só do acervo. |
 | "aplica as convenções de escrita científica" | `/par:write style` | Passe editorial de forma num draft em Markdown: citação, pontuação, léxico, voz e inglês americano, sem mudar o que o texto afirma. |
 <!-- prumo:skills-table:end -->

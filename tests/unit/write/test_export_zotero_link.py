@@ -20,8 +20,8 @@ from par.core.deps import pandoc_floor_hint, pandoc_path, zotero_base
 from par.domains.write import export as export_mod
 from par.domains.write.export import (
     BbtLookup,
-    _read_docx_citations,
     _redo_command,
+    _unlinked_citekeys,
     docx_link_warning,
     fetch_bbt_zotero_metadata,
 )
@@ -50,13 +50,10 @@ def _field_payloads(docx: Path) -> list[dict[str, Any]]:
         raw = match.group(1)
         if export_mod._ZOTERO_ITEM_CSL_MARKER not in raw:
             continue
-        i = len(payloads) + 1  # 1-based, só campos Zotero (contrato de _parse_csl_payload)
         payloads.append(
             cast(
                 dict[str, Any],
-                export_mod._parse_csl_payload(
-                    html.unescape(raw), i, error_cls=export_mod.CiteMapMismatchError
-                ),
+                json.loads(html.unescape(raw).split(export_mod._ZOTERO_ITEM_CSL_MARKER, 1)[1]),
             )
         )
     return payloads
@@ -87,7 +84,6 @@ def test_lua_uris_is_always_a_json_array(tmp_path: Path) -> None:
                 "linked2020": {
                     "itemID": 42,
                     "uri": "http://zotero.org/users/local/abcd/items/ABCD1234",
-                    "fingerprint": "sha256:x",
                 }
             }
         )
@@ -188,7 +184,7 @@ def test_lua_uris_ignores_non_string_uri(tmp_path: Path) -> None:
         ).stdout
     )
     (tmp_path / "zotero_lookup.json").write_text(
-        json.dumps({"k2020": {"itemID": None, "uri": None, "fingerprint": "x"}})
+        json.dumps({"k2020": {"itemID": None, "uri": None}})
     )
     (tmp_path / "in.md").write_text("Cita [@k2020].\n\n::: {#refs}\n:::\n")
     cmd = export_mod._build_pandoc_cmd(
@@ -209,7 +205,7 @@ def test_lua_uris_ignores_non_string_uri(tmp_path: Path) -> None:
     (item,) = [i for p in _field_payloads(tmp_path / "out.docx") for i in p["citationItems"]]
     assert item["uris"] == []
     assert "zoteroItemID" not in item
-    assert _read_docx_citations(tmp_path / "out.docx")[0]["unlinked"] == ["k2020"]
+    assert _unlinked_citekeys(tmp_path / "out.docx") == ["k2020"]
 
 
 # ---------- fetch_bbt_zotero_metadata: lookup melhor-esforço (B1, B3) ----------
@@ -412,7 +408,7 @@ def test_fetch_without_citekeys_does_not_call(monkeypatch: pytest.MonkeyPatch) -
     assert calls == []
 
 
-# ---------- _read_docx_citations: chave "unlinked" por ocorrência ----------
+# ---------- _unlinked_citekeys ----------
 
 
 def _payload(items: list[dict[str, object]], occ: str = "00000001") -> str:
@@ -420,19 +416,17 @@ def _payload(items: list[dict[str, object]], occ: str = "00000001") -> str:
     return json.dumps(
         {
             "citationID": occ,
-            "prumoOcc": occ,
             "citationItems": items,
             "properties": {"formattedCitation": "(X)"},
         }
     )
 
 
-def test_read_docx_citations_marks_unlinked(tmp_path: Path) -> None:
+def test_unlinked_citekeys(tmp_path: Path) -> None:
     first = _payload([{"id": "a2020", "uris": ["u"]}, {"id": "b2021", "uris": []}])
     second = _payload([{"id": "c2022"}], occ="00000002")
     docx = _write_minimal_docx_with_payloads(tmp_path / "u.docx", [first, second])
-    occs = _read_docx_citations(docx)
-    assert [o["unlinked"] for o in occs] == [["b2021"], ["c2022"]]
+    assert _unlinked_citekeys(docx) == ["b2021", "c2022"]
 
 
 # ---------- docx_link_warning: um aviso por causa (E1–E4) ----------
@@ -494,11 +488,11 @@ def test_warning_not_found_e4_lists_keys_and_library(tmp_path: Path) -> None:
     assert "(My Library, a padrão)" in default
 
 
-def test_read_docx_citations_null_uri_is_unlinked(tmp_path: Path) -> None:
+def test_null_uri_is_unlinked(tmp_path: Path) -> None:
     """``uris`` sem nenhuma string não vazia (``[null]``, ``[""]``) conta como sem vínculo."""
     payload = _payload([{"id": "a2020", "uris": [None]}, {"id": "b2021", "uris": [""]}])
     docx = _write_minimal_docx_with_payloads(tmp_path / "n.docx", [payload])
-    assert _read_docx_citations(docx)[0]["unlinked"] == ["a2020", "b2021"]
+    assert _unlinked_citekeys(docx) == ["a2020", "b2021"]
 
 
 def test_warning_duplicates_get_own_sentence(tmp_path: Path) -> None:
@@ -569,7 +563,7 @@ def test_redo_with_all_options() -> None:
 # ---------- fiação: export() sem gate, aviso por on_warning ----------
 
 _WIRING_PAYLOAD = (
-    '{"citationID":"00000001","prumoOcc":"00000001",'
+    '{"citationID":"00000001",'
     '"citationItems":[{"id":"smith2020","uris":[],"prumoFingerprint":"doi:10.1/x"}],'
     '"properties":{"formattedCitation":"(Smith, 2020)"}}'
 )
@@ -669,84 +663,6 @@ def test_check_pandoc_uses_zettlr_binary(tmp_path: Path, monkeypatch: pytest.Mon
     assert export_mod._check_pandoc() == str(fake)
 
 
-def _export_docx_with_real_pandoc(tmp_path: Path, *, lock: bool) -> Path:
-    assert _PANDOC is not None
-    (tmp_path / "refs.bib").write_text(
-        "@article{a2020, author={Silva, Ana}, title={T}, journal={J}, year={2020}}\n"
-    )
-    (tmp_path / "style.csl").write_text(
-        subprocess.run(
-            [_PANDOC, "--print-default-data-file", "default.csl"],
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-    )
-    (tmp_path / "in.md").write_text("Cita [@a2020].\n\n::: {#refs}\n:::\n")
-    cmd = export_mod._build_pandoc_cmd(
-        pandoc_bin=_PANDOC,
-        input_md=tmp_path / "in.md",
-        output=tmp_path / "out.docx",
-        bib=tmp_path / "refs.bib",
-        csl=tmp_path / "style.csl",
-        style="apa",
-        metadata_file=None,
-        template=None,
-        reference_doc=None,
-        to_format="docx",
-        resource_path=tmp_path,
-        lock_citations=lock,
-    )
-    export_mod._run_pandoc_checked(cmd)
-    return tmp_path / "out.docx"
-
-
-@requires_pandoc
-def test_lua_trava_as_citacoes_por_padrao(tmp_path: Path) -> None:
-    """Padrão (rodada de revisão): cada campo vai num content control travado (I4)."""
-    with zipfile.ZipFile(_export_docx_with_real_pandoc(tmp_path, lock=True)) as z:
-        xml = z.read("word/document.xml").decode()
-    assert xml.count("sdtContentLocked") == xml.count("ZOTERO_ITEM") == 1
-
-
-@requires_pandoc
-def test_lua_final_sai_sem_trava(tmp_path: Path) -> None:
-    """``--final``: sem trava, o plugin do Zotero consegue reescrever o campo no
-    Refresh (G1: OSStatus -1708 no setCode de campo travado)."""
-    with zipfile.ZipFile(_export_docx_with_real_pandoc(tmp_path, lock=False)) as z:
-        xml = z.read("word/document.xml").decode()
-    assert xml.count("ZOTERO_ITEM") == 1
-    assert "sdtContentLocked" not in xml
-    assert "prumo-citation" not in xml
-
-
-def test_build_pandoc_cmd_final_manda_metadado() -> None:
-    kw: dict[str, Any] = {
-        "pandoc_bin": "pandoc",
-        "input_md": Path("in.md"),
-        "output": Path("out.docx"),
-        "bib": Path("r.bib"),
-        "csl": Path("s.csl"),
-        "style": "apa",
-        "metadata_file": None,
-        "template": None,
-        "reference_doc": None,
-        "to_format": "docx",
-    }
-    assert not any("prumo_unlocked" in a for a in export_mod._build_pandoc_cmd(**kw))
-    cmd = export_mod._build_pandoc_cmd(**kw, lock_citations=False)
-    assert "--metadata=prumo_unlocked_citations:true" in cmd
-
-
-def test_export_final_so_vale_para_docx(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="--final"):
-        export_mod.export(tmp_path / "p.md", to="html", final=True)
-
-
-def test_redo_command_final() -> None:
-    assert _redo_command(Path("p.md"), final=True).endswith("--final")
-
-
 def test_fetch_config_toml_invalido_nao_levanta(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -759,3 +675,9 @@ def test_fetch_config_toml_invalido_nao_levanta(
     assert lookup.failure == "rpc_error"
     assert "config.toml" in lookup.detail
     assert lookup.items == {}
+
+
+def test_campo_do_zotero_com_json_invalido(tmp_path: Path) -> None:
+    docx = _write_minimal_docx_with_payloads(tmp_path / "x.docx", ["{quebrado"])
+    with pytest.raises(export_mod.BrokenCitationFieldError, match="prumo write export"):
+        _unlinked_citekeys(docx)

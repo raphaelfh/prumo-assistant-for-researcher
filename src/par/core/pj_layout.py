@@ -3,7 +3,7 @@
 Dois conceitos:
 
 - **projeto** (:func:`find_pj_root`) — marcado por ``.claude/pj_config.toml``.
-  Guarda a bibliografia (``docs/references/``), ``build/exports/`` e ``reviews/``.
+  Guarda a bibliografia (``docs/references/``), e ``build/exports/``.
 - **escopo** (:func:`find_scope_root`) — uma unidade de escrita, resolvida por
   POSIÇÃO: todo filho direto de ``docs/studies/`` é um escopo. Não há arquivo
   sentinela — nada a criar, nada a perder num ``git mv``.

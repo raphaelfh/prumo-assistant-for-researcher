@@ -1,23 +1,6 @@
-"""Servidor MCP `prumo` (stdio) — tools de revisão e do domínio paper.
+"""Servidor MCP `prumo` (stdio): as tools do domínio paper.
 
-As fixtures constroem um "ciclo pós-ingest sintético" gravando
-`reviews/<slug>/{review.md,events.yaml,review-comments.yaml}` à mão via
-`init_project`/`write_review_artifacts` (fixtures compartilhadas de
-`tests/unit/conftest.py` — simulam a saída de `review.ingest()` sem rodar o
-pipeline docx/adeu de verdade), porque as 3 tools read-only só LEEM esses
-artefatos, nunca o docx original.
-
-`propose_prose_edit` é a ÚNICA tool de ESCRITA do
-servidor (fachada fina sobre `domains.write.review.propose_prose_edit`; a
-lógica/guardas I1/I3b são testadas em unidade em
-`tests/unit/write/test_review_apply.py` — aqui só a delegação/tradução de
-Path/tipos e erros da fachada).
-
-As tools são chamadas como FUNÇÕES Python diretas (`mcp_server.review_status(...)`):
-o decorator `@server.tool()` do FastMCP registra a tool como efeito colateral
-e devolve a função original inalterada — chamar direto pula inteiramente o
-transporte MCP/validação de schema, que este módulo não testa em unidade
-(per plano: "transporte stdio não é testado em unidade").
+As tools são chamadas como funções Python: `@server.tool()` devolve a função original.
 """
 
 from __future__ import annotations
@@ -31,170 +14,13 @@ from typer.testing import CliRunner
 from par import mcp_server
 from par._version import __version__
 from par.cli import app
-from par.domains.write.schemas import v1
-from par.domains.write.schemas.v1 import ReviewComment, ReviewEvent
-from tests.unit.conftest import InitProject, WriteReviewArtifacts
 
 runner = CliRunner()
 
 
-# --- 1. review_status: counts certos de um ciclo pós-ingest sintético ------
-
-
-def test_review_status_counts_from_synthetic_post_ingest_cycle(
-    init_project: InitProject, write_review_artifacts: WriteReviewArtifacts
-) -> None:
-    project_root, page = init_project()
-    review_md = "Texto {++inserido++} e outro {--removido--} trecho."
-    events = [
-        ReviewEvent(kind="citation-drop", detail="d1", occ_id="00000001", citekeys=["smith2020"]),
-        ReviewEvent(kind="citation-drop", detail="d2", occ_id="00000002", citekeys=["jones2021"]),
-        ReviewEvent(kind="unanchored-mark", detail="d3"),
-    ]
-    comments = [
-        ReviewComment(id="0", author="Alice", text="comentario 1"),
-        ReviewComment(id="1", author="Bob", text="comentario 2"),
-    ]
-    write_review_artifacts(
-        project_root, page, review_md=review_md, events=events, comments=comments
-    )
-
-    status = mcp_server.review_status(str(page))
-
-    assert status["pending_marks"] == 2
-    assert status["events_by_kind"] == {"citation-drop": 2, "unanchored-mark": 1}
-    assert status["comments"] == 2
-    assert status["pending_drops"] == 2
-
-
-# --- 2. review_events: lista completa, kinds na ordem do events.yaml -------
-
-
-def test_review_events_lists_kinds(
-    init_project: InitProject, write_review_artifacts: WriteReviewArtifacts
-) -> None:
-    project_root, page = init_project()
-    events = [
-        ReviewEvent(kind="citation-drop", detail="d1", occ_id="00000001", citekeys=["smith2020"]),
-        ReviewEvent(kind="non-identity-span", detail="d2"),
-    ]
-    write_review_artifacts(
-        project_root, page, review_md="conteudo qualquer", events=events, comments=[]
-    )
-
-    result = mcp_server.review_events(str(page))
-
-    events = result["events"]
-    assert [event["kind"] for event in events] == ["citation-drop", "non-identity-span"]
-    assert events[0]["occ_id"] == "00000001"
-    assert events[0]["citekeys"] == ["smith2020"]
-
-
-# --- 3. review_worklist: conteúdo == review.md gravado ----------------------
-
-
-def test_review_worklist_returns_review_md_content(
-    init_project: InitProject, write_review_artifacts: WriteReviewArtifacts
-) -> None:
-    project_root, page = init_project()
-    review_md = "---\ntitle: X\n---\n\nCorpo com {++marca++} pendente."
-    write_review_artifacts(project_root, page, review_md=review_md, events=[], comments=[])
-
-    assert mcp_server.review_worklist(str(page)) == review_md
-
-
-# --- 4. sem sidecars (ingest nunca rodou) → ValueError pt-BR ----------------
-
-
-def test_review_tools_without_ingest_raise_value_error_pt_br(init_project: InitProject) -> None:
-    """Wording UNIFICADO no domínio (consolidação do achado do /simplify
-    2026-07-25): as 3 tools delegam aos leitores `review.read_*` e propagam
-    a MESMA mensagem pt-BR — a fachada não compõe mais a sua própria
-    variante ("Artefato de review ausente: ...", divergente)."""
-    _project_root, page = init_project()
-
-    for tool in (mcp_server.review_status, mcp_server.review_events, mcp_server.review_worklist):
-        with pytest.raises(ValueError) as exc:
-            tool(str(page))
-        message = str(exc.value)
-        assert "Sidecar de review ausente em" in message
-        assert "prumo write review ingest" in message
-
-
-# --- 4b. events.yaml fora do schema → ValueError pt-BR "sidecar corrompido" -
-#         (MUST-DO da review da Task 1: `pydantic.ValidationError` cru não --
-#         tinha o polimento pt-BR+comando das demais mensagens) -------------
-
-
-def test_review_events_with_malformed_events_yaml_raises_corrupt_sidecar_error(
-    init_project: InitProject, write_review_artifacts: WriteReviewArtifacts
-) -> None:
-    project_root, page = init_project()
-    review_dir = write_review_artifacts(
-        project_root, page, review_md="conteudo qualquer", events=[], comments=[]
-    )
-    # `detail` é obrigatório em `ReviewEvent` (schemas/v1.py) — evento sem
-    # ele viola o schema (`pydantic.ValidationError`), simulando um
-    # events.yaml corrompido/editado à mão incorretamente.
-    (review_dir / "events.yaml").write_text(
-        "schema_version: ReviewEventsFile/v1\n"
-        "page: pagina.md\n"
-        "events:\n"
-        "  - kind: unanchored-mark\n",
-        encoding="utf-8",
-    )
-
-    with pytest.raises(ValueError) as exc:
-        mcp_server.review_events(str(page))
-
-    message = str(exc.value)
-    assert "sidecar corrompido" in message
-    assert "events.yaml" in message
-    assert "prumo write review ingest" in message
-
-
-# --- 4c. review-comments.yaml fora do schema → mesma disciplina do 4b ------
-#         (guarda de regressão da consolidação: a leitura+validação agora
-#         mora em `review.read_comments_file`, não mais na fachada) ---------
-
-
-def test_review_status_with_malformed_comments_yaml_raises_corrupt_sidecar_error(
-    init_project: InitProject, write_review_artifacts: WriteReviewArtifacts
-) -> None:
-    project_root, page = init_project()
-    review_dir = write_review_artifacts(
-        project_root, page, review_md="conteudo qualquer", events=[], comments=[]
-    )
-    # `text` é obrigatório em `ReviewComment` (schemas/v1.py) — ausência
-    # viola o schema, simulando sidecar corrompido/editado à mão.
-    (review_dir / "review-comments.yaml").write_text(
-        "schema_version: ReviewCommentsFile/v1\n"
-        "page: pagina.md\n"
-        "comments:\n"
-        "  - id: '0'\n"
-        "    author: Alice\n",
-        encoding="utf-8",
-    )
-
-    with pytest.raises(ValueError) as exc:
-        mcp_server.review_status(str(page))
-
-    message = str(exc.value)
-    assert "sidecar corrompido" in message
-    assert "review-comments.yaml" in message
-    assert "prumo write review ingest" in message
-
-
-# --- 5. server registra exatamente as tools read-only + a de proposta ------
-
-
-def test_server_registers_exactly_the_review_and_paper_tools() -> None:
+def test_server_registers_exactly_the_paper_tools() -> None:
     tools = asyncio.run(mcp_server.server.list_tools())
     assert {tool.name for tool in tools} == {
-        "review_status",
-        "review_events",
-        "review_worklist",
-        "propose_prose_edit",
         "paper_sync",
         "paper_find",
         "paper_lint",
@@ -202,7 +28,7 @@ def test_server_registers_exactly_the_review_and_paper_tools() -> None:
         "paper_verify_refs",
         "paper_connect",
     }
-    assert len(tools) == 10
+    assert len(tools) == 6
 
 
 def test_paper_connect_is_the_only_mutating_paper_tool() -> None:
@@ -211,7 +37,7 @@ def test_paper_connect_is_the_only_mutating_paper_tool() -> None:
     Guarda de desenho: qualquer tool `paper_*` nova que mute estado externo
     tem de ser adicionada aqui conscientemente, não por descuido.
     """
-    assert {"propose_prose_edit", "paper_connect"} == mcp_server.MUTATING_TOOLS
+    assert {"paper_connect"} == mcp_server.MUTATING_TOOLS
 
 
 def test_paper_connect_mcp_nao_expoe_create() -> None:
@@ -230,9 +56,6 @@ def test_paper_connect_mcp_nao_expoe_create() -> None:
     assert "create" not in params
 
 
-# --- 6. CLI `prumo mcp serve` chama run_stdio (fachada) ---------------------
-
-
 def test_mcp_serve_command_calls_run_stdio(monkeypatch: pytest.MonkeyPatch) -> None:
     called = False
 
@@ -248,124 +71,6 @@ def test_mcp_serve_command_calls_run_stdio(monkeypatch: pytest.MonkeyPatch) -> N
     assert called
 
 
-# --- 7. propose_prose_edit: fachada delega ao domínio e traduz Path/tipos --
-
-
-def test_propose_prose_edit_delegates_to_domain_and_writes_pending_mark(
-    init_project: InitProject, write_review_artifacts: WriteReviewArtifacts
-) -> None:
-    project_root, page = init_project(body="Frase-alvo para a proposta aqui.")
-    review_dir = write_review_artifacts(
-        project_root,
-        page,
-        review_md="Frase-alvo para a proposta aqui.",
-        events=[],
-        comments=[],
-    )
-
-    result = mcp_server.propose_prose_edit(
-        str(page),
-        anchor_excerpt="Frase-alvo",
-        position="after",
-        kind="ins",
-        b=" extra",
-    )
-
-    assert result == {
-        "review_md": str(review_dir / "review.md"),
-        "inserted_mark_index": 0,
-    }
-    review_md_text = (review_dir / "review.md").read_text()
-    assert review_md_text == "Frase-alvo{++ extra++}{>>prumo-autor: agente<<} para a proposta aqui."
-
-
-# --- 8. propose_prose_edit propaga as guardas I1/I3b do domínio (fachada não
-#         reimplementa nada, só repassa o ValueError) ----------------------
-
-
-def test_propose_prose_edit_propagates_domain_citation_guard_error(
-    init_project: InitProject, write_review_artifacts: WriteReviewArtifacts
-) -> None:
-    project_root, page = init_project(body="Frase-alvo para a proposta aqui.")
-    write_review_artifacts(
-        project_root,
-        page,
-        review_md="Frase-alvo para a proposta aqui.",
-        events=[],
-        comments=[],
-    )
-
-    with pytest.raises(ValueError) as exc:
-        mcp_server.propose_prose_edit(
-            str(page),
-            anchor_excerpt="Frase-alvo",
-            position="after",
-            kind="ins",
-            b=" conforme [@smith2020]",
-        )
-
-    assert "I3b" in str(exc.value)
-
-
-# --- 9. propose_prose_edit sem ingest → ValueError pt-BR (mesma disciplina -
-#        das 3 tools read-only) ---------------------------------------------
-
-
-def test_propose_prose_edit_without_ingest_raises_value_error_pt_br(
-    init_project: InitProject,
-) -> None:
-    _project_root, page = init_project()
-
-    with pytest.raises(ValueError) as exc:
-        mcp_server.propose_prose_edit(
-            str(page),
-            anchor_excerpt="qualquer coisa",
-            position="after",
-            kind="ins",
-            b=" x",
-        )
-
-    assert "prumo write review ingest" in str(exc.value)
-
-
-# --- 10. Fix pós-review (Crítico 1): fachada propaga a recusa do round-trip
-#         guard (injeção de delimitador via `author`) sem reescrever nada --
-
-
-def test_propose_prose_edit_propagates_author_injection_guard_error(
-    init_project: InitProject, write_review_artifacts: WriteReviewArtifacts
-) -> None:
-    """Mesma disciplina do teste 8 (guardas do domínio atravessam a fachada
-    sem reimplementação): o repro do reviewer (`author` hostil fechando a
-    âncora prematuramente e soltando `[@injetado]` livre no worklist)
-    chega aqui como `ValueError` pt-BR ("author inválido"), e `review.md`
-    permanece intocado."""
-    project_root, page = init_project(body="Frase-alvo para a proposta aqui.")
-    review_dir = write_review_artifacts(
-        project_root,
-        page,
-        review_md="Frase-alvo para a proposta aqui.",
-        events=[],
-        comments=[],
-    )
-
-    with pytest.raises(ValueError) as exc:
-        mcp_server.propose_prose_edit(
-            str(page),
-            anchor_excerpt="Frase-alvo",
-            position="after",
-            kind="ins",
-            b=" extra",
-            author="agente<<} [@injetado] {>>x",
-        )
-
-    assert "author inválido" in str(exc.value)
-    assert (review_dir / "review.md").read_text() == "Frase-alvo para a proposta aqui."
-
-
-# --- Dívida de versionamento da ADR-0017 (quitada em 2026-08-23) -----------
-
-
 def test_server_reports_the_prumo_version_not_the_sdk_version() -> None:
     """`serverInfo.version` do handshake tem de identificar o prumo.
 
@@ -377,38 +82,6 @@ def test_server_reports_the_prumo_version_not_the_sdk_version() -> None:
     options = mcp_server.server._mcp_server.create_initialization_options()
 
     assert options.server_version == __version__
-
-
-def test_review_status_carries_a_schema_version() -> None:
-    assert v1.ReviewStatus.model_fields["schema_version"].default == "ReviewStatus/v1"
-
-
-def test_review_status_result_is_versioned(
-    init_project: InitProject, write_review_artifacts: WriteReviewArtifacts
-) -> None:
-    project_root, page = init_project()
-    write_review_artifacts(project_root, page, review_md="x", events=[], comments=[])
-
-    status = mcp_server.review_status(str(page))
-
-    assert status["schema_version"] == "ReviewStatus/v1"
-
-
-def test_review_events_returns_the_versioned_envelope(
-    init_project: InitProject, write_review_artifacts: WriteReviewArtifacts
-) -> None:
-    """Alinha a tool com o `--json` do CLI, que já carrega o envelope."""
-    project_root, page = init_project()
-    events = [ReviewEvent(kind="citation-drop", detail="d1", occ_id="00000001")]
-    write_review_artifacts(project_root, page, review_md="x", events=events, comments=[])
-
-    result = mcp_server.review_events(str(page))
-
-    assert result["schema_version"] == "ReviewEventsFile/v1"
-    assert [event["kind"] for event in result["events"]] == ["citation-drop"]
-
-
-# --- Domínio paper exposto como tools (ADR emendando a 0017) ---------------
 
 
 def _bootstrap_pj(tmp_path: Path, bib_text: str) -> Path:
@@ -438,7 +111,7 @@ def test_paper_find_returns_the_same_shape_as_the_cli(tmp_path: Path) -> None:
 
 
 def test_paper_tool_translates_domain_error_to_value_error(tmp_path: Path) -> None:
-    """Mesmo contrato de erro das tools de review: pt-BR acionável, nunca traceback."""
+    """Mesmo contrato de erro do servidor: pt-BR acionável, nunca traceback."""
     vazio = tmp_path / "sem_bib"
     vazio.mkdir()
 
