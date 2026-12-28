@@ -1,4 +1,4 @@
-# Configurações do projeto — lidas por skills e scripts do monorepo.
+# Configurações do projeto — lidas pelo PAR.
 # Todas as chaves são opcionais; faltantes caem no default.
 
 [interaction]
@@ -42,9 +42,3 @@ subagents_per_wave = 8
 # texto existente. Documento de CEP/CONEP é sempre pt-BR, independente desta chave.
 # Valores aceitos: "en-US" | "pt-BR"
 language = "en-US"
-
-[wiki]
-# Reservado para futuras configs das skills wiki-* (ingest/query/lint).
-
-[citation]
-# Reservado para futuras configs das skills cite/find.

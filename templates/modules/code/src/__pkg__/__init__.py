@@ -4,7 +4,7 @@ O projeto é instalado em editable no `.venv` (`uv sync`), então o import
 resolve por instalação e não pelo `cwd`. Notebook, pytest, papermill, CI e
 IDE veem exatamente a mesma coisa. Nada de `sys.path.insert`.
 
-Onde cada coisa mora (ADR-0027):
+Onde cada coisa mora:
 
 - `__pkg__/<modulo>.py` — código usado por MAIS DE UM estudo ou notebook.
   A raiz do pacote é o compartilhado; é o caminho curto de propósito.

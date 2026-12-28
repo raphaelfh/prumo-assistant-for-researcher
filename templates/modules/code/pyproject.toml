@@ -7,7 +7,7 @@ dependencies = [
     "ipykernel>=7.2.0",
 ]
 
-# O projeto é um PACOTE INSTALÁVEL (ADR-0027): `uv sync` o instala em editable
+# O projeto é um PACOTE INSTALÁVEL: `uv sync` o instala em editable
 # no `.venv`, e o import de código próprio passa a resolver por instalação em
 # vez de `cwd` + `sys.path`. É o que mata o `sys.path.insert` nos notebooks, o
 # `# noqa: E402` e o unresolved import do PyCharm/VS Code de uma vez só.

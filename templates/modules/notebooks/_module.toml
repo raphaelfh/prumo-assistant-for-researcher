@@ -1,4 +1,4 @@
 description = "Exploração e análise em notebook: notebooks/<escopo>/ numerados por etapa, com cabeçalho e índice gerado; marimo (.py) ou Jupyter (.ipynb)."
 when_to_use = "Primeira análise exploratória em notebook."
-# ADR-0047: o módulo instala a rule; o notebook nasce do `prumo add notebook`.
+# O módulo instala a rule; o notebook nasce do `prumo add notebook`.
 anchor = ".claude/rules/notebooks.md"
