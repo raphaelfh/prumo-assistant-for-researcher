@@ -5,8 +5,7 @@ Relato: CARE (série cirúrgica: PROCESS). O texto é descritivo, sem hipótese.
 ## Fluxo
 
 1. O que o caso ensina, em uma frase, e busca do que já foi publicado.
-2. Consentimento do paciente para publicação e CEP, conforme a regra vigente e a instituição.
-3. Linha do tempo do caso; manuscrito; o paciente ou responsável lê a versão final, se possível.
+2. Linha do tempo do caso; manuscrito; o paciente ou responsável lê a versão final, se possível.
 
 ## Protocolo
 
@@ -27,6 +26,6 @@ Não é IMRaD. Use: Introduction, Patient information, Clinical findings, Timeli
 
 ## Revisão
 
-- Paciente identificável, ou consentimento não declarado.
+- Paciente identificável, ou seção do CARE ausente (inclusive Informed consent).
 - "Primeiro caso" sem descrever a busca.
 - Eficácia ou causa afirmada a partir de um caso.

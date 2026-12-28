@@ -7,7 +7,7 @@ Relato: GRAMMS, mais a diretriz de cada componente. Leia também o cartão do co
 1. Pergunta que exige os dois componentes, mais uma pergunta de cada um.
 2. Desenho: convergente, sequencial explanatório ou sequencial exploratório, e qual componente pesa mais.
 3. Ponto de **integração** definido antes da coleta.
-4. CEP cobrindo os dois componentes; coleta na ordem do desenho; manuscrito.
+4. Coleta na ordem do desenho; manuscrito.
 
 ## Protocolo
 

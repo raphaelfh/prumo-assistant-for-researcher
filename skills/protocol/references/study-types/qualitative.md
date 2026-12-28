@@ -6,7 +6,7 @@ Relato: COREQ (entrevista e grupo focal) ou SRQR (qualquer abordagem).
 
 1. Pergunta em PICo ou SPIDER, com objetivo e sem hipótese.
 2. Abordagem (temática, fenomenologia, teoria fundamentada, etnografia) e referencial teórico.
-3. Roteiro com piloto; CEP.
+3. Roteiro com piloto.
 4. Coleta e análise em paralelo, até o critério de parada.
 5. Manuscrito.
 
@@ -26,7 +26,7 @@ Não há plano estatístico. Descreva a **análise qualitativa** em `/par:write 
 
 ## Manuscrito
 
-- **Methods:** abordagem, equipe e reflexividade, contexto, amostragem, coleta, análise, rigor, ética.
+- **Methods:** abordagem, equipe e reflexividade, contexto, amostragem, coleta, análise, rigor.
 - **Results:** por tema, com falas de participantes diferentes e código que não identifique ninguém.
 - **Discussion:** transferibilidade, não generalização estatística.
 

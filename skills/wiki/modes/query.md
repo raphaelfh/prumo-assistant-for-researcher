@@ -1,17 +1,8 @@
 ---
 name: query
-description: "Responde pergunta ancorada no wiki do pj_* (docs/ + docs/references/) usando qmd + leitura de páginas, sempre com citações ([[wikilinks]] e [@citekeys]). Oferece arquivar a resposta como finding (type: finding) em docs/studies/<slug>/notes/ quando útil. NÃO é para perguntas de código."
-argument-hint: "<pergunta>"
+description: "Resposta a uma pergunta a partir do wiki e do acervo, com citação em cada afirmação."
 allowed-tools: Read Glob Grep Bash(qmd *) Bash(prumo wiki *) Bash(prumo paper find *) Bash(cat *)
 prumo:
-  version: 1.0.0
-  schema: WikiQueryResponse/v1
-  determinism: agentic
-  agent_compat: [claude-code]
-  cost_estimate: ~5-15k tokens (depende da cobertura)
-  inputs:
-    question: required
-  requires: [qmd]
   phrases:
     - "o que a literatura diz sobre X"
     - "compara Y e Z"
@@ -20,129 +11,65 @@ prumo:
   disclosure_task: "synthesis of answers grounded in the project knowledge base"
 ---
 
-# Wiki Query — responder com citações e arquivar
+# query: responder com o que o projeto sabe
 
-<!-- prumo:preflight:begin -->
-> **Preflight — antes de qualquer operação deste modo:**
->
-> 1. **Busca semântica (qmd):** rode `qmd --version`; só
->    `command not found` significa ausente. Se ausente, diga isso explicitamente ("busca semântica
->    indisponível — resultados via leitura direta, mais lentos/parciais") e
->    prossiga só no fallback documentado por esta skill; sem fallback, recuse a
->    operação com o hint do `prumo doctor`. Se precisar do stack completo, roteie para `/par:start`.
-<!-- prumo:preflight:end -->
+**Pronto quando** a pergunta foi respondida em 2 ou 3 linhas, com detalhes em que cada afirmação leva
+a `[[página]]` ou `[@citekey]`, ressalvas e lacunas.
 
-## Pressupostos
+## Buscar
 
-- cwd é um `pj_*` com `docs/_index.md`, `docs/_log.md` e subdirs.
-- qmd instalado (`npm install -g @tobilu/qmd`) e o wiki indexado ao menos uma vez (`prumo wiki index`).
+- `docs/_index.md` é o catálogo; `prumo paper find "<termos>"` busca no acervo.
+- `qmd query "<pergunta>" -c <pasta do projeto>` faz a busca semântica. Sem `-c`, ela traz páginas de
+  outros projetos. Zero resultado costuma ser índice velho: `qmd update && qmd embed`.
+- Sem `qmd`, use busca textual em `docs/` e avise que a cobertura é menor.
 
-## Fluxo
+Leia inteiras as páginas que sustentam a resposta, não só o trecho encontrado. Se a pergunta for
+ampla demais, peça um recorte uma vez; se a pessoa insistir, declare a interpretação usada.
 
-### 1. Entender a pergunta
+## Responder
 
-Se a pergunta for ambígua ou genérica ("tudo sobre X"), pedir refinamento em **uma** rodada — nunca mais de uma. Se o usuário insistir, prosseguir com a interpretação mais provável e deixar claro na resposta.
+- Comparação vira tabela, com a coorte ou o dataset de cada número.
+- O que o wiki não cobre é dito como lacuna, com sugestão de fonte para `/par:wiki ingest`. Conhecimento
+  geral do modelo não preenche a lacuna.
+- Página de `feedback/` ou `submissions/` não é evidência: só entra atribuída a quem opinou.
+- `_extract.md` é resumo automático. Se a resposta depende de um número dele, confira no PDF ou diga
+  que não conferiu.
 
-### 2. Localizar candidatas
+## Guardar
 
-1. **`Read docs/_index.md`** → identificar seções/entidades/conceitos relacionados.
-2. **Busca qmd** (se o CLI existir): `qmd query "<pergunta>"` pelo Bash (hybrid com rerank) → top 10.
-3. **Fallback sem qmd**: `Grep` com termos-chave em `docs/ docs/references/papers/`.
-4. Se o tópico é bibliográfico puro, considerar também `docs/references/_references.bib` e `/par:paper library list`.
-
-### 3. Ler as páginas mais relevantes
-
-Ler ≤ 5–8 páginas selecionadas na íntegra (não só trechos). Se a pergunta exigir mais, pedir ao usuário para refinar OU responder em partes e arquivar como 2 findings ligados por `related:`. Extrair:
-- **Claim** (o que cada página afirma sobre a pergunta).
-- **Evidência** (fonte citada pela página — paper, source, notebook, decision).
-- **Ressalva** (limitações, coorte específica, dataset).
-
-### 4. Sintetizar resposta
-
-Formato padrão (adaptar quando a pergunta pedir tabela/diagrama explícito):
-
-```markdown
-**Resposta curta:** <2–3 linhas direto ao ponto>
-
-**Detalhes:**
-- <bullet 1> — ver [[página-a]], [@citekey]
-- <bullet 2> — ver [[página-b]]
-- <bullet 3> — ver [[finding-anterior]]
-
-**Ressalvas:**
-- <limitação 1>
-- <limitação 2>
-
-**Gaps identificados** _(opcional)_:
-- <nenhuma página cobre X — candidato a /par:wiki ingest ou pergunta a ir buscar na literatura>
-```
-
-Regras:
-- **Toda afirmação tem citação** (wikilink `[[…]]` ou citação `[@citekey]`). Sem afirmações sem fonte.
-- **Nunca inventar citekey** — se uma claim não tem fonte no wiki, marcar explicitamente como gap.
-- **Feedback não é evidência.** Página de `feedback/` ou `submissions/` só entra atribuída a quem opinou ("o orientador sugeriu…"), nunca como sustentação de uma afirmação.
-- **Preferir tabelas** quando a pergunta for comparativa (`| modelo | AUROC | coorte | ... |`).
-
-### 5. Oferecer arquivamento
-
-Depois da resposta, perguntar **exatamente uma vez**:
-
-> Quer arquivar essa resposta como finding? (`docs/studies/<escopo>/notes/<slug>.md`, `type: finding`) — útil se a síntese for reutilizada.
-
-Se **sim**, executar via `Bash`:
+Ofereça uma vez arquivar a resposta como finding. Com um "sim", o comando cria a nota e atualiza
+`_index.md` e `_log.md`:
 
 ```bash
-cat <<'BODY' | prumo wiki finding \
-    --slug "<slug>" \
-    --title "<pergunta ou síntese>" \
-    --date "<hoje ISO>" \
-    --tags '[<tags JSON>]' \
-    --sources '[<wikilinks JSON>]' \
-    --generator wiki/query --json
+prumo wiki finding --slug "<slug>" --title "<título>" --date "<AAAA-MM-DD>" \
+  --tags '["<tag>"]' --sources '["[[pagina]]", "[@citekey]"]' --generator wiki/query --json <<'MD'
 ## Pergunta
-
-<pergunta>
+...
 
 ## Resposta consolidada
-
-<resposta>
+...
 
 ## Evidências
-
-<lista de wikilinks>
+...
 
 ## Limitações
-
-<ressalvas>
-BODY
+...
+MD
 ```
 
-`prumo wiki finding` cria o arquivo e atualiza `_index.md` e `_log.md` em uma operação.
+- Slug que já existe é sobrescrito sem aviso: confira antes em `docs/studies/<escopo>/notes/`.
+- Com mais de um escopo, acrescente `--path docs/studies/<escopo>`.
 
-Para o `prumo wiki finding`, use `prumo`; se ele não existir nesta sessão, use a forma `sh` do bloco PAR da porta. Se a saída trouxer uma linha `PAR:`, repasse-a e siga sem este passo.
+Sem arquivar, registre só a pergunta, no fim de `docs/_log.md`:
 
-Se **não**: registrar no log via:
 ```bash
-cat <<'LOG' >> docs/_log.md
+cat >> docs/_log.md <<'MD'
 
-## [<data>] query | <pergunta curta>
+## [AAAA-MM-DD] query | <pergunta curta>
 
-- Respondida sem arquivar.
-LOG
+- Respondida sem arquivar. <lacuna, se houver>
+MD
 ```
 
-### 6. Visualizações inline
-
-Quando a resposta pedir gráfico (comparação numérica, distribuição, timeline):
-- Gerar bloco Python com **seaborn + matplotlib** (ver `.claude/rules/coding_style.md`, se existir), renderizado em notebook ou salvo em `docs/studies/<escopo>/notes/_assets/<slug>.png` referenciado no markdown do finding.
-- Plotly **só** se o usuário pedir explicitamente um dashboard interativo.
-
-## Boundaries
-
-- **Não executa notebooks** nem roda código de modelagem.
-- **Não cria páginas `concept`/`entity`** — isso é `/par:wiki ingest`.
-
-## Erros comuns
-
-- **qmd retorna 0 resultados** → rodar `qmd embed` antes; ou recair em `Grep` + `Read docs/_index.md`.
-- **Usuário pergunta algo que não está no wiki** → responder "Não há páginas sobre isso no wiki" + sugerir `/par:wiki ingest` com fontes candidatas + registrar no log como `query | <pergunta> — gap`.
+**Limites**
+- Este modo não roda análise nem cria página `concept` ou `entity`.

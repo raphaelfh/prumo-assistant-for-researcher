@@ -47,11 +47,14 @@ jobs:
       - name: Pytest
         run: uv run pytest --cov=par --cov-report=term-missing
 
-      - name: Índices gerados em dia (constitution VII)
+      - name: Blocos gerados em dia
         run: uv run python .github/scripts/gen_indexes.py --check
 
       - name: Versão sincronizada nos manifests
         run: uv run python .github/scripts/sync_manifest_version.py --check
+
+      - name: Manifests válidos (Claude e Antigravity)
+        run: uv run --with jsonschema==4.23.0 python .github/scripts/validate_manifests.py
 
   launcher-smoke:
     runs-on: ${{ matrix.os }}

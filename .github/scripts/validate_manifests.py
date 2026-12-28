@@ -5,16 +5,15 @@ Uso:
 
 Falha (exit 1) se qualquer manifest for inválido. Pensado para rodar:
 - localmente antes de commit;
-- no GitHub Actions (workflow validate-manifests.yml);
-- como pre-commit hook futuro.
+- no GitHub Actions (ci.yml).
 
 Também valida coerência cruzada:
 - plugin.version == marketplace.plugins[<self>].version
 - plugin.displayName == marketplace.plugins[<self>].displayName (o do marketplace
   vence no card do Desktop; divergir mostraria títulos diferentes por superfície)
 - plugin.name aparece em marketplace.plugins
-- os manifests do Antigravity e do Codex (ADR-0040) repetem name, version e
-  description do manifest do Claude, e o MCP de cada host roda o mesmo lançador
+- o manifest do Antigravity (ADR-0040) repete name, version e description do
+  manifest do Claude, e o MCP de cada host roda o mesmo lançador
 - o contrato do Antigravity (ADR-0050): manifesto só com chaves conhecidas (ele
   recusa as outras), `mcp_config.json` só com o `prumo`, `rules/AGENTS.md` com o
   bloco gerado e nenhum `hooks.json` na raiz
@@ -79,12 +78,10 @@ def cross_check(plugin: dict, marketplace: dict) -> list[str]:
 
 
 # Manifests por host (ADR-0040): mesma identidade, MCP pelo mesmo lançador.
-HOST_MANIFESTS = (".antigravity-plugin/plugin.json", ".codex-plugin/plugin.json")
-# O Codex (0.163) não expande ${PLUGIN_ROOT}, mas resolve `cwd: "."` na raiz do plugin.
+HOST_MANIFESTS = (".antigravity-plugin/plugin.json",)
 HOST_MCP = {
     ".mcp.json": "${CLAUDE_PLUGIN_ROOT}",
     "mcp_config.json": "${PLUGIN_ROOT}",
-    "mcp.json": ".",
 }
 
 
@@ -175,10 +172,10 @@ def main() -> int:
 
     host_issues = hosts_check(plugin)
     if host_issues:
-        failures.append("coerência entre hosts (Claude, Antigravity, Codex):")
+        failures.append("coerência entre hosts (Claude, Antigravity):")
         failures.extend(host_issues)
     else:
-        print("✓ coerência entre hosts (Claude, Antigravity, Codex)")
+        print("✓ coerência entre hosts (Claude, Antigravity)")
 
     ag_issues = antigravity_check()
     if ag_issues:
