@@ -326,8 +326,7 @@ def stale_guideline_warnings(
 def bundled_skill_registry() -> SkillRegistry | None:
     """Registry do bundle de skills do plugin, ou ``None`` quando o bundle não existe.
 
-    Usado por ``prumo status`` (CLI) e pela tool MCP ``project_status`` para a frase
-    de cada modo; sem bundle, a frase cai na própria invocação.
+    Usado por ``prumo status`` para a frase de cada modo; sem bundle, a frase cai na própria invocação.
     """
     from par.core.paths import find_resource
 

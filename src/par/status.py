@@ -125,7 +125,7 @@ class NextStep:
 
 StageState = Literal["done", "current", "attention", "todo"]
 
-#: Marcador de cada estado no texto do terminal (o painel "Projeto" usa os mesmos).
+#: Marcador de cada estado no texto do terminal.
 STAGE_MARKS: dict[str, str] = {"done": "✓", "current": "●", "attention": "!", "todo": "○"}
 
 

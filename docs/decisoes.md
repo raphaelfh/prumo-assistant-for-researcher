@@ -22,7 +22,7 @@ como uma linha; decisão revista troca a linha.
 - **0003, 0032** O frontmatter é a única metadata; são o `start` e cinco skills com modos.
 - **0004** O pacote Python nunca chama LLM.
 - **0038** Um lançador só (`shims/prumo`), com o venv chaveado por `uv.lock` + lançador. Não criar `bin/`: chat e Cowork recusam o plugin.
-- **0039, 0043** A lógica do painel fica no Python; o mod só desenha.
+- Sem painel nem mod: a etapa do estudo sai no `prumo status`. O painel existiu e não foi usado.
 - **0040, 0050** Um manifesto por host, todos apontando para as mesmas skills. Sem hooks no Antigravity.
 - **0033** Os três agents só leem. O `_extract.md` orienta, mas nunca é evidência: quem julga lê o PDF.
 - **0051** `~/.config/prumo/config.toml` inválido nunca derruba o comando: a mensagem diz a correção.

@@ -1,4 +1,4 @@
-"""Servidor MCP local (stdio) do PAR, `prumo`: revisão, bibliografia e status do projeto.
+"""Servidor MCP local (stdio) do PAR, `prumo`: revisão e bibliografia.
 
 Vive no topo do pacote porque importa vários domínios (ADR-0017). Cada tool delega ao
 domínio e devolve dado plano, nunca objeto de domínio; nenhuma lógica mora aqui.
@@ -16,10 +16,8 @@ from typing import Any, Literal, TypeVar
 
 from mcp.server.fastmcp import FastMCP
 
-from par import PrumoError, status
+from par import PrumoError
 from par._version import __version__
-from par.core.pj_layout import find_pj_roots
-from par.core.skills import bundled_skill_registry
 from par.domains.paper import api as paper_api
 from par.domains.write import review
 
@@ -221,31 +219,6 @@ def paper_connect(
         "bib_path": str(result.bib_path),
         "exported": result.exported,
     }
-
-
-@server.tool()
-def project_status(pj_path: str) -> dict[str, Any]:
-    """Onde o estudo está: etapas, sinais do disco e o próximo passo (``ProjectStatus/v1``).
-
-    Só leitura. Mesmo JSON de ``prumo status --json``; é o que o painel "Projeto" do
-    mod desenha (ADR-0043). ``pj_path`` pode ser qualquer pasta dentro do ``pj_*``."""
-    result = _paper_call(
-        status.project_status,
-        Path(pj_path).resolve(),
-        registry=bundled_skill_registry(),
-        live=True,
-    )
-    return status.status_to_dict(result)
-
-
-@server.tool()
-def project_list(path: str) -> dict[str, Any]:
-    """Os ``pj_*`` alcançáveis a partir de ``path``: ele mesmo, ou os filhos diretos.
-
-    Só leitura. O painel "Projeto" usa quando a sessão abre numa pasta com vários
-    projetos, para a pesquisadora escolher qual ver. Nenhum é ``{"projects": []}``."""
-    roots = find_pj_roots(Path(path).resolve())
-    return {"projects": [{"name": root.name, "path": str(root)} for root in roots]}
 
 
 def run_stdio() -> None:

@@ -12,6 +12,8 @@ Versões anteriores à 0.72.0: `git log` e as [releases do GitHub](https://githu
   `prumo write compose`, `prumo write list-styles` e `prumo wiki stats`, e o modo `protocol picot`
   (use `protocol question`, que continua aceitando PICOT).
 - **O suporte ao Codex e ao app ChatGPT saiu.** Ficam o Claude e o Antigravity.
+- **O painel "Projeto" saiu**, com o `/projeto`, a linha de status, a pergunta do estudo no system prompt e
+  as tools MCP `project_status` e `project_list`. A etapa do estudo continua em `prumo status`.
 
 ### Reescrito
 
@@ -38,8 +40,6 @@ Versões anteriores à 0.72.0: `git log` e as [releases do GitHub](https://githu
 
 ### Corrigido
 
-- **O painel "Projeto" não se abre mais sozinho.** Voltava a cada sessão, retomada e reload, mesmo
-  depois de fechado. Agora só o `/projeto` abre; a etapa atual segue na linha de status.
 - **`write export` avisa quando o pandoc é anterior a 3.8.2.** O erro culpava a legenda da tabela, e
   o docx podia sair com citações que o Zotero não lê, sem aviso.
 - **Plano de análise e projeto CEP não contam mais como draft do manuscrito** no `prumo status`.
