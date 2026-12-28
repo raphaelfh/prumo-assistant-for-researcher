@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -144,6 +145,50 @@ def test_arquivo_que_nao_e_docx_da_mensagem_clara(page: Path) -> None:
     broken.write_text("não é um zip")
     with pytest.raises(WriteError, match=r"\.docx"):
         returned.read(broken, page)
+
+
+def _rewrite(docx: Path, *swaps: tuple[str, str]) -> Path:
+    """Troca texto no ``document.xml``, como faria outro programa ao salvar."""
+    out = docx.with_name("rewritten.docx")
+    with zipfile.ZipFile(docx) as src, zipfile.ZipFile(out, "w") as dst:
+        for info in src.infolist():
+            data = src.read(info)
+            if info.filename == "word/document.xml":
+                xml = data.decode("utf-8")
+                for old, new in swaps:
+                    assert old in xml
+                    xml = xml.replace(old, new)
+                data = xml.encode("utf-8")
+            dst.writestr(info, data)
+    return out
+
+
+@requires_pandoc
+def test_citacao_apagada_por_dentro_do_campo_aparece(page: Path) -> None:
+    """O código do campo segue vivo, e o pandoc sozinho devolveria ``[@b2021]`` intacta."""
+    docx = _docx(page, _BODY)
+    shown = '<w:r><w:rPr><w:noProof/></w:rPr><w:t xml:space="preserve">(Beta 2021)</w:t></w:r>'
+    gone = shown.replace("w:t>", "w:delText>").replace("<w:t ", "<w:delText ")
+    docx = _rewrite(docx, (shown, f'<w:del w:id="9" w:author="Coauthor">{gone}</w:del>'))
+    assert '.edited-citation keys="@b2021"' in returned.read(docx, page).text
+    assert len(returned.pending(docx, page)) == 1
+
+
+@requires_pandoc
+@pytest.mark.parametrize("with_key", [True, False])
+def test_citekey_volta_depois_do_refresh_do_zotero(page: Path, with_key: bool) -> None:
+    """O Refresh troca o id pelo número do item, e o Word parte o código do campo em dois."""
+    key = "&quot;citation-key&quot;:&quot;a2020&quot;," if with_key else ""
+    split = '</w:instrText></w:r><w:r><w:instrText xml:space="preserve">'
+    docx = _rewrite(
+        _docx(page, _BODY),
+        ("&quot;id&quot;:&quot;a2020&quot;", f"{key}&quot;id&quot;:731"),
+        ("&quot;itemData&quot;", f"&quot;item{split}Data&quot;"),
+    )
+    result = returned.read(docx, page)
+    assert "[@a2020]" in result.text
+    assert result.untracked == ()
+    assert returned.pending(docx, page) == []
 
 
 def test_cli_docx_inexistente(tmp_path: Path) -> None:

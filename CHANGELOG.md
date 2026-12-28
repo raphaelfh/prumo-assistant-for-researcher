@@ -25,7 +25,7 @@ Versões anteriores à 0.72.0: `git log` e as [releases do GitHub](https://githu
   `review reconcile`, a pasta `reviews/`, as tools MCP `review_*` e `propose_prose_edit`, a opção `--final` e
   a dependência `adeu`. No lugar, `review word` e `prumo write returned`: o modelo lê o que mudou no Word,
   aplica o que você aceitar e o CLI confere o resultado. Agora valem mudança em tabela, nota e equação, e
-  aparece o que foi mudado sem controle de alterações. O docx é um só, com o Zotero liberado.
+  aparece o que foi mudado sem controle de alterações, inclusive dentro de uma citação. O docx é um só, com o Zotero liberado.
   O ambiente do plugin será baixado de novo, menor.
 
 ### Reescrito
