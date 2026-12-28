@@ -8,6 +8,8 @@ on:
 
 jobs:
   lint-and-test:
+    # Nome fixo: é o check que a proteção da main exige.
+    name: lint-and-test (${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
