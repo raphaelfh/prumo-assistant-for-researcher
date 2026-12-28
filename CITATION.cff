@@ -10,14 +10,9 @@ authors:
 repository-code: "https://github.com/raphaelfh/prumo-assistant-for-researcher"
 url: "https://github.com/raphaelfh/prumo-assistant-for-researcher"
 abstract: >-
-  PAR is a CLI + Claude Code plugin for health research workflows
-  (clinical, observational, experimental, reviews, qualitative, computational).
-  It connects Zotero (Better BibTeX), Zettlr (writing front-end), and the researcher's
-  agent-host (Claude Code, Cursor, Codex, Gemini) around four pillars:
-  bibliography management, knowledge management (wiki ingest/query/lint),
-  unified capture, and academic writing (Pandoc/Typst export, peer review).
-  Skills follow the universal SKILL.md format; the deterministic core is
-  testable Python with forward-only schemas for long-term reproducibility.
+  PAR is a plugin for AI coding agents (Claude and Antigravity), backed by a Python CLI,
+  that supports health research from the study question to the manuscript: bibliography
+  (Zotero), knowledge base, protocol, scientific writing and critical review.
 keywords:
   - research-software
   - health-research
@@ -29,4 +24,3 @@ keywords:
   - claude-code
   - academic-writing
 license: MIT
-version: 0.72.11

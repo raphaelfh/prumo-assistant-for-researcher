@@ -8,19 +8,9 @@ __pycache__/
 .worktrees/
 .claude/worktrees/
 
-# config local do Codex CLI (espelho de .claude/settings.json + .mcp.json)
-.codex/
-
 # coverage
 .coverage
 htmlcov/
-
-# stubs "Untitled" acidentais do editor (qualquer variante)
-docs/Untitled*
-
-# graphify — grafo de conhecimento local (regenerável)
-graphify-out/
-
 
 # notas de pesquisa pessoais (.claude/rules/privacy.md)
 pesquisa-mods.md
