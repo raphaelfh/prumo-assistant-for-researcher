@@ -6,6 +6,8 @@ Versões anteriores à 0.72.0: `git log` e as [releases do GitHub](https://githu
 
 ## [Não publicado]
 
+## [0.73.1] - 2026-12-29
+
 ### Adicionado
 
 - **Manuscrito que só existe em Word entra no projeto.** `prumo write import <docx> --to <página.md>` cria a
