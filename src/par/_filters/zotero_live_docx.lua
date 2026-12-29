@@ -23,10 +23,9 @@ Pré-requisitos:
 - Pandoc ≥ 3.8.2: piso único do export (o `crossref.lua` precisa da extensão `table_attributes`).
 - O comando do pandoc precisa ter `--citeproc --bibliography=refs.bib
   --csl=<style>.csl` ANTES de `--lua-filter=zotero_live_docx.lua`.
-- `meta.zotero_lookup_file` aponta para JSON `{citekey: {itemID, uri,
-  fingerprint}}` fornecido pelo export.py após query no BBT JSON-RPC. Sem
+- `meta.zotero_lookup_file` aponta para JSON `{citekey: {itemID, uri}}` fornecido pelo export.py após query no BBT JSON-RPC. Sem
   isso, os campos ainda funcionam mas sem URI para o plugin Word relinkar
-  com a biblioteca do Zotero (e sem `prumoFingerprint` no item).
+  com a biblioteca do Zotero.
 - `meta.zotero_csl_style` carrega o nome curto do estilo (ex. "apa").
 
 Limitação conhecida: o display text de cada citação é texto puro
@@ -39,11 +38,7 @@ local json = pandoc.json
 local zotero_lookup = {}
 local csl_style_id = 'apa'
 local citation_counter = 0
-local occ_counter = 0
 local references_by_key = {}
--- `prumo write export --final` manda `prumo_unlocked_citations`: sem trava, o
--- plugin do Zotero consegue reescrever o campo no Refresh (G1, ADR-0037).
-local lock_citations = true
 
 local function xmlescape(s)
   return (tostring(s)
@@ -114,7 +109,7 @@ local function build_csl_citation(cite)
   for _, c in ipairs(cite.citations) do
     local key = c.id
     local lookup = zotero_lookup[key] or {}
-    -- I1/I2b (spec da ponte): id SEMPRE = citekey (átomo opaco chaveado);
+    -- id SEMPRE = citekey: é o que o leitor de docx do pandoc devolve como `[@key]`;
     -- o id numérico do Zotero viaja em zoteroItemID.
     local item = { id = key }
     -- `type()` e não truthiness: `pandoc.json` decodifica `null` como userdata truthy.
@@ -127,7 +122,6 @@ local function build_csl_citation(cite)
     -- sai `{}` sempre.
     item.uris = (type(lookup.uri) == 'string' and lookup.uri ~= '') and { lookup.uri }
       or json.decode('[]')
-    if type(lookup.fingerprint) == 'string' then item.prumoFingerprint = lookup.fingerprint end
     if references_by_key[key] then
       item.itemData = references_by_key[key]
     end
@@ -142,15 +136,8 @@ local function build_csl_citation(cite)
     end
     table.insert(items, item)
   end
-  -- I2b (spec da ponte): prumoOcc é um contador PRÓPRIO do prumo, distinto
-  -- de citationID (que o plugin Word/Zotero pode reescrever no Refresh) —
-  -- o citemap usa esse contador pra parear ocorrências 1:1 com o texto
-  -- normalizado; o Zotero descarta `prumoOcc` no Refresh e no Add/Edit
-  -- Citation; o ingest recusa esse docx com mensagem própria (ADR-0037).
-  occ_counter = occ_counter + 1
   return {
     citationID = next_citation_id(),
-    prumoOcc = string.format('%08d', occ_counter),
     properties = {
       formattedCitation = plain_text,
       plainCitation = plain_text,
@@ -175,21 +162,7 @@ local function wrap_cite_in_field(cite)
     '</w:t></w:r>',
     '<w:r><w:fldChar w:fldCharType="end"/></w:r>',
   })
-  -- I4 (spec da ponte): campo travado por content control — o coautor não
-  -- redigita a citação; só pode deletar o campo inteiro (evento drop limpo)
-  -- ou comentar. sdtContentLocked bloqueia edição do CONTEÚDO do sdt no
-  -- Word (bookmark não travaria nada). Bibliografia (wrap_bibliography)
-  -- NÃO é travada nesta fase.
-  if not lock_citations then
-    return pandoc.RawInline('openxml', field)
-  end
-  local locked_field = table.concat({
-    '<w:sdt><w:sdtPr><w:alias w:val="prumo-citation"/>',
-    '<w:lock w:val="sdtContentLocked"/></w:sdtPr><w:sdtContent>',
-    field,
-    '</w:sdtContent></w:sdt>',
-  })
-  return pandoc.RawInline('openxml', locked_field)
+  return pandoc.RawInline('openxml', field)
 end
 
 local function wrap_bibliography(div)
@@ -220,9 +193,6 @@ function Pandoc(doc)
 
   if doc.meta.zotero_lookup_file then
     load_lookup_file(pandoc.utils.stringify(doc.meta.zotero_lookup_file))
-  end
-  if doc.meta.prumo_unlocked_citations then
-    lock_citations = false
   end
   if doc.meta.zotero_csl_style then
     csl_style_id = pandoc.utils.stringify(doc.meta.zotero_csl_style)

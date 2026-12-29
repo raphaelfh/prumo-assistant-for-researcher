@@ -1,4 +1,4 @@
-"""Tests para geração e parsing de ADRs picot-v<N>."""
+"""Tests para geração e parsing de ADRs question-v<N>."""
 
 from __future__ import annotations
 
@@ -15,29 +15,24 @@ from par.domains.protocol.adr import (
     parse_snapshot,
 )
 from par.domains.protocol.diff import FieldChange, QuestionDiff
-from par.domains.protocol.schemas.v1 import (
-    Hypothesis,
-    PicotSpec,
-    QuestionSpec,
-    question_from_picot,
-)
+from par.domains.protocol.schemas.v1 import Hypothesis, QuestionSpec
 
 
 def _spec(version: int = 1, population: str = "DS_A") -> QuestionSpec:
-    return question_from_picot(_picot(version, population))
-
-
-def _picot(version: int = 1, population: str = "DS_A") -> PicotSpec:
-    return PicotSpec(
+    return QuestionSpec(
         type="clinical",
+        question=f"Em {population}, IntervencaoX melhora o AUROC?",
         created_at="2026-05-03",
         last_updated="2026-05-03",
         version=version,
-        population=population,
-        intervention="IntervencaoX",
-        comparison="best baseline",
-        outcome="AUROC ≥ 0.85",
-        time="retrospectivo",
+        framework="PICOT",
+        elements={
+            "population": population,
+            "intervention": "IntervencaoX",
+            "comparison": "best baseline",
+            "outcome": "AUROC ≥ 0.85",
+            "time": "retrospectivo",
+        },
         hypothesis=Hypothesis(
             statement="combinado supera comparador em ≥5 pts",
             rationale="piloto",
@@ -108,10 +103,10 @@ def test_compose_adr_supersedes_link() -> None:
         spec=_spec(version=3, population="B"),
         diff=diff,
         motivation="motivo",
-        supersedes_path=Path("docs/decisions/adr-0002-picot-v2.md"),
+        supersedes_path=Path("docs/decisions/adr-0002-question-v2.md"),
         date="2026-05-03",
     )
-    assert "supersedes: adr-0002-picot-v2" in body
+    assert "supersedes: adr-0002-question-v2" in body
 
 
 def test_extract_snapshot_round_trip() -> None:
@@ -139,11 +134,11 @@ def test_find_last_question_adr(tmp_path: Path) -> None:
     decisions = tmp_path / "decisions"
     decisions.mkdir(parents=True)
     (decisions / "adr-0001-foo.md").write_text("# foo")
-    (decisions / "adr-0002-picot-v1-initial.md").write_text("# v1")
-    (decisions / "adr-0003-picot-v2-coorte.md").write_text("# v2")
+    (decisions / "adr-0002-question-v1-initial.md").write_text("# v1")
+    (decisions / "adr-0003-question-v2-coorte.md").write_text("# v2")
     found = find_last_question_adr(tmp_path)
     assert found is not None
-    assert found.name == "adr-0003-picot-v2-coorte.md"
+    assert found.name == "adr-0003-question-v2-coorte.md"
 
 
 def test_find_last_adr_none(tmp_path: Path) -> None:
@@ -155,20 +150,11 @@ def test_find_last_adr_none(tmp_path: Path) -> None:
 
 def test_adr_number_from_filename_works_4_digits() -> None:
     decisions_dir_pat = re.compile(r"adr-(\d{4})-")
-    m = decisions_dir_pat.match("adr-0042-picot-v3-foo.md")
+    m = decisions_dir_pat.match("adr-0042-question-v3-foo.md")
     assert m is not None and m.group(1) == "0042"
 
 
-def test_find_last_adr_mixes_question_and_picot(tmp_path: Path) -> None:
-    decisions = tmp_path / "decisions"
-    decisions.mkdir(parents=True)
-    (decisions / "adr-0001-picot-v1-initial.md").write_text("# v1")
-    (decisions / "adr-0002-question-v2-ampliacao.md").write_text("# v2")
-    found = find_last_question_adr(tmp_path)
-    assert found is not None and found.name == "adr-0002-question-v2-ampliacao.md"
-
-
-def test_parse_snapshot_new_and_legacy() -> None:
+def test_parse_snapshot_roundtrip() -> None:
     body = compose_adr(
         adr_number=1,
         spec=_spec(),
@@ -179,13 +165,3 @@ def test_parse_snapshot_new_and_legacy() -> None:
     )
     snap = extract_snapshot(body)
     assert snap is not None and parse_snapshot(snap) == _spec()
-    legacy = (
-        "<!-- picot-snapshot:begin -->\n```toml\n[picot]\n"
-        'type = "clinical"\ncreated_at = "2026-05-03"\nlast_updated = "2026-05-03"\n'
-        'version = 1\npopulation = "DS_A"\nintervention = "IntervencaoX"\n'
-        'comparison = "best baseline"\noutcome = "AUROC ≥ 0.85"\ntime = "retrospectivo"\n\n'
-        '[picot.hypothesis]\nstatement = "combinado supera comparador em ≥5 pts"\n'
-        'rationale = "piloto"\nmetrics = ["AUROC"]\n```\n<!-- picot-snapshot:end -->'
-    )
-    legacy_snap = extract_snapshot(legacy)
-    assert legacy_snap is not None and parse_snapshot(legacy_snap) == _spec()

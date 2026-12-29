@@ -1,12 +1,4 @@
-"""Sincroniza ``references/_references.bib`` → ``references/notes/<key>/_meta.md`` (layout α).
-
-Migrado de ``monorepo-anterior/.claude/scripts/paper_sync.py``. Comportamento
-preservado; mudanças exclusivamente de packaging:
-
-- Imports relativos (``from par.core.bib import ...``).
-- ``FRONTMATTER_RE``, ``read_nota_yaml``, ``write_nota`` reexportados aqui pois
-  ``graph``, ``find`` e ``callout`` dependem deles.
-"""
+"""Sincroniza ``_references.bib`` → ``docs/references/papers/<citekey>/_meta.md``."""
 
 from __future__ import annotations
 
@@ -223,12 +215,7 @@ def sync(pj_path: Path) -> dict[str, Any]:
             created += 1
 
     orphan_keys: list[str] = []
-    for child in notes_dir.iterdir():
-        # Subdir layout α: pasta com _meta.md
-        if child.is_dir() and (child / "_meta.md").is_file():
-            if child.name not in bib_keys:
-                orphan_keys.append(child.name)
-        # Legado: arquivo único <key>.md (suportado em transição)
-        elif child.is_file() and child.suffix == ".md" and child.stem not in bib_keys:
-            orphan_keys.append(child.stem)
+    for meta_file in notes_dir.glob("*/_meta.md"):
+        if meta_file.parent.name not in bib_keys:
+            orphan_keys.append(meta_file.parent.name)
     return {"created": created, "updated": updated, "orphans": sorted(orphan_keys)}

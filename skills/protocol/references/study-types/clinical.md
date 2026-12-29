@@ -6,9 +6,8 @@ O pesquisador decide quem recebe a intervenção. Relato: CONSORT 2025. Protocol
 
 1. Pergunta em PICOT, com um único desfecho primário.
 2. Protocolo e plano de análise (SPIRIT) fechados.
-3. CEP aprovado, com TCLE.
-4. Registro público (ReBEC ou ClinicalTrials.gov) **antes do primeiro participante**.
-5. Recrutamento, análise conforme o plano, manuscrito (CONSORT).
+3. Registro público (ReBEC ou ClinicalTrials.gov) **antes do primeiro participante**.
+4. Recrutamento, análise conforme o plano, manuscrito (CONSORT).
 
 ## Protocolo
 

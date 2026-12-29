@@ -1,7 +1,7 @@
-# Feedback e submissões: onde guardar e em que formato
+# Feedback e submissões: onde e em que formato
 
-Vale para todo retorno sobre um produto do projeto (texto, código, figura) que pede resposta.
-Resposta de participante, entrevista e questionário são dado de pesquisa e nunca entram aqui.
+Para todo retorno sobre um produto do projeto (texto, código, figura) que pede resposta. Resposta de
+participante, entrevista e questionário são dado de pesquisa e não entram aqui.
 
 ## Onde
 
@@ -12,8 +12,8 @@ Resposta de participante, entrevista e questionário são dado de pesquisa e nun
 | Decisão tomada numa reunião | `decisions/` do escopo |
 
 As pastas ficam em `docs/studies/<slug>/`. Se os alvos são de mais de um escopo, ou estão fora de
-`docs/studies/`, ficam em `docs/`. Crie sob demanda. Segundo feedback da mesma origem no mesmo dia:
-sufixo `-2`. Nunca sobrescreva um feedback. Com anexo, o feedback vira pasta de mesmo nome, com o
+`docs/studies/`, ficam em `docs/`. Crie sob demanda. Segundo feedback da mesma origem no mesmo dia
+leva o sufixo `-2`, sem sobrescrever o primeiro. Com anexo, o feedback vira pasta de mesmo nome, com o
 texto em `README.md`. Antes de commitar um anexo, confira que ele não traz dado de paciente.
 
 ## Feedback
@@ -27,8 +27,8 @@ targets: [docs/studies/principal/writing/draft.md]
 status: open             # open | closed
 ```
 
-Com `source: ai`, também `_meta` e `human_reviewed`. Docx com comentários:
-`prumo write extract-comments <docx> --source advisor --target <texto comentado>` cria o arquivo.
+Com `source: ai`, também `_meta` e `human_reviewed`. Docx com comentários: leia com
+[`review word`](../modes/word.md) e escreva a tabela.
 
 ## Submissão
 

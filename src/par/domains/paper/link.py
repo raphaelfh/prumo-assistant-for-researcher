@@ -3,7 +3,7 @@
 O Better BibTeX não expõe os autoexports por RPC (não há ``autoexport.list``) e o
 ``.bib`` exportado não diz de qual coleção veio. A única hora em que o PAR sabe a
 coleção é no ``prumo paper connect``; este módulo guarda essa resposta para o
-``prumo status`` e o painel "Projeto" mostrarem (ADR-0044).
+``prumo status`` mostrar (ADR-0044).
 
 Só I/O de arquivo: quem fala com o Zotero é ``connect.py``, que grava aqui.
 """

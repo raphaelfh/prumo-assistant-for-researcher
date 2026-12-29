@@ -1,11 +1,6 @@
 """PAR — knowledge, bibliography & academic writing for health research.
 
-API pública (estável a partir de v0.2.0):
-
-    from par import api
-    api.paper.list(project="pj_x")
-
-Tudo dentro de submódulos com prefixo `_` é interno e pode mudar sem aviso.
+A porta de entrada é o CLI ``prumo`` (``par.cli``).
 """
 
 from __future__ import annotations

@@ -3,7 +3,7 @@
 Cobre:
 
 - Roteamento por formato em ``_build_pandoc_cmd`` (docx → ``crossref.lua`` +
-  citeproc + ``zotero_live_docx.lua``; html/typst → ``--citeproc`` com CSL local).
+  citeproc + ``zotero_live_docx.lua``; html → ``--citeproc`` com CSL local).
 - Resolução dos filtros vendored.
 - Guarda de citekey ausente (``_assert_no_citeproc_missing``) e checagens
   pós-build do docx.
@@ -54,7 +54,6 @@ def _cmd(
         csl=Path("apa.csl"),
         style=style,
         metadata_file=None,
-        template=None,
         reference_doc=None,
         to_format=to_format,
         zotero_lookup_file=zotero_lookup_file,
@@ -93,7 +92,7 @@ def test_docx_omits_lookup_metadata_when_no_uris() -> None:
 # ---------- _build_pandoc_cmd: outros formatos preservam citeproc ----------
 
 
-@pytest.mark.parametrize("fmt", ["html", "typst", "pdf"])
+@pytest.mark.parametrize("fmt", ["html"])
 def test_non_docx_formats_keep_citeproc_pipeline(fmt: str) -> None:
     cmd = _cmd(fmt)
     assert "--citeproc" in cmd
@@ -107,12 +106,6 @@ def test_html_uses_html5_standalone_embedded() -> None:
     assert "--to=html5" in cmd
     assert "--standalone" in cmd
     assert "--embed-resources" in cmd
-
-
-@pytest.mark.parametrize("fmt", ["typst", "pdf"])
-def test_typst_path_uses_typst_writer(fmt: str) -> None:
-    cmd = _cmd(fmt)
-    assert "--to=typst" in cmd
 
 
 # ---------- _assert_no_citeproc_missing ----------

@@ -19,10 +19,10 @@ from par.domains.write.compose import (
 def test_resolve_template_default_from_skill_bundle(tmp_path: Path) -> None:
     """O template do plugin mora em skills/<skill>/templates/<modo>.md."""
     expected = {
-        "paper": "write/templates/manuscript.md",
-        "scientific": "write/templates/section.md",
-        "statistics": "protocol/templates/sap.md",
-        "projeto-cep": "protocol/templates/cep.md",
+        "paper": "write/templates/paper.md",
+        "scientific": "write/templates/scientific.md",
+        "statistics": "protocol/templates/statistics.md",
+        "projeto-cep": "protocol/templates/projeto-cep.md",
     }
     for kind, suffix in expected.items():
         out = resolve_template(pj_path=tmp_path, kind=kind)  # type: ignore[arg-type]
@@ -115,7 +115,7 @@ def test_compose_path_into_and_out_conflict(tmp_path: Path) -> None:
 
 
 def test_template_candidates_espelha_a_chain_de_resolve(tmp_path: Path) -> None:
-    """`list-templates` reporta os mesmos caminhos que `resolve_template` escolhe.
+    """Os candidatos são os mesmos caminhos que `resolve_template` escolhe.
 
     Guarda contra a divergência real que já aconteceu: o CLI apontava para
     `templates/writing/<kind>.md` (vazio desde a migração) enquanto a resolução
@@ -179,7 +179,7 @@ def test_pasta_do_usuario_sem_o_kind_cai_no_plugin(
     _user_template(_user_dir(tmp_path, monkeypatch), kind="statistics")
 
     out = resolve_template(pj_path=tmp_path, kind="paper")
-    assert out.as_posix().endswith("write/templates/manuscript.md")
+    assert out.as_posix().endswith("write/templates/paper.md")
 
 
 def test_guias_so_do_kind_em_ordem(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

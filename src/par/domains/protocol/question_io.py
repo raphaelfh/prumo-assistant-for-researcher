@@ -1,9 +1,5 @@
 """Read/write canônico de ``.claude/question.toml`` (``QuestionSpec/v1``, ADR-0041).
 
-Sem ``question.toml``, lê o ``.claude/picot.toml`` antigo e converte sem perda.
-A primeira escrita grava ``question.toml`` e remove ``picot.toml``: o snapshot
-no ADR e o git guardam o formato antigo.
-
 Hash sha256[:8] do arquivo vigente marca os blocos delimitados dos destinos.
 """
 
@@ -17,8 +13,7 @@ from typing import Any
 import tomli_w
 
 from par.core.paths import find_resource
-from par.domains.protocol.picot_io import picot_path, read_picot
-from par.domains.protocol.schemas.v1 import QuestionSpec, question_from_picot
+from par.domains.protocol.schemas.v1 import QuestionSpec
 
 
 def question_path(pj_path: Path) -> Path:
@@ -39,22 +34,15 @@ def study_card_path(question_type: str) -> Path | None:
 
 
 def current_question_file(pj_path: Path) -> Path | None:
-    """Arquivo vigente: ``question.toml``, senão o ``picot.toml`` antigo, senão ``None``."""
-    for path in (question_path(pj_path), picot_path(pj_path)):
-        if path.exists():
-            return path
-    return None
+    """``question.toml``, ou ``None`` se a pergunta ainda não foi fechada."""
+    path = question_path(pj_path)
+    return path if path.exists() else None
 
 
 def read_question(pj_path: Path) -> QuestionSpec:
-    """Lê e valida a pergunta do estudo; converte o ``picot.toml`` antigo se for o caso.
-
-    Levanta ``FileNotFoundError`` se nenhum dos dois existir.
-    """
+    """Lê e valida a pergunta do estudo; ``FileNotFoundError`` se não existir."""
     path = question_path(pj_path)
     if not path.exists():
-        if picot_path(pj_path).exists():
-            return question_from_picot(read_picot(pj_path))
         raise FileNotFoundError(
             f"{path} não encontrado. Rode `/par:protocol question` para fechar a pergunta "
             "do estudo."
@@ -71,11 +59,10 @@ def read_question(pj_path: Path) -> QuestionSpec:
 
 
 def write_question(pj_path: Path, spec: QuestionSpec) -> Path:
-    """Escreve ``.claude/question.toml`` e remove o ``picot.toml`` antigo, se houver."""
+    """Escreve ``.claude/question.toml``."""
     path = question_path(pj_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(tomli_w.dumps(spec_to_toml_payload(spec)), encoding="utf-8")
-    picot_path(pj_path).unlink(missing_ok=True)
     return path
 
 

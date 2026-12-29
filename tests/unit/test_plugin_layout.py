@@ -1,4 +1,4 @@
-"""Layout do plugin: o que o `.mcp.json` distribui aos consumidores."""
+"""Layout do plugin: o que chega aos consumidores."""
 
 from __future__ import annotations
 
@@ -10,19 +10,6 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-
-
-def test_mcp_json_eh_so_o_prumo_pelo_lancador() -> None:
-    """Só o servidor `prumo`, via `/bin/sh` no lançador do plugin; sem qmd (A5, A9)."""
-    data = json.loads((REPO / ".mcp.json").read_text(encoding="utf-8"))
-    assert data == {
-        "mcpServers": {
-            "prumo": {
-                "command": "/bin/sh",
-                "args": ["${CLAUDE_PLUGIN_ROOT}/shims/prumo", "mcp", "serve"],
-            }
-        }
-    }
 
 
 def test_shims_so_tem_prumo() -> None:
@@ -77,48 +64,7 @@ def test_settings_do_template_liga_o_auto_update() -> None:
     }
 
 
-def test_ci_tem_job_launcher_smoke() -> None:
-    """O CI roda o lançador de verdade (uv real, rede) nas três plataformas (spec §CI)."""
-    import yaml
-
-    ci = yaml.safe_load((REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
-    job = ci["jobs"]["launcher-smoke"]
-    assert job["strategy"]["fail-fast"] is False
-    assert job["strategy"]["matrix"]["os"] == ["ubuntu-latest", "macos-latest", "macos-15-intel"]
-    runs = "\n".join(str(s.get("run", "")) for s in job["steps"])
-    for needle in (
-        "PRUMO_CACHE_DIR=$RUNNER_TEMP/pc",
-        "shellcheck -s sh shims/prumo hooks/session-start.sh",
-        "git archive --format=tar HEAD",
-        'chmod -R a-w "$ROOT"',
-        'sh "$ROOT/shims/prumo" --version',
-        "bash --posix",
-        "/bin/dash",
-        "UV_OFFLINE=1",
-        '"mcp", "serve"',
-        "serverInfo",
-        "init pj_smoke --yes",
-        "test ! -e pj_smoke/.claude/skills",
-        "CLAUDE_ENV_FILE=",
-        "command -v prumo",
-    ):
-        assert needle in runs, needle
-
-
 # --- Antigravity (ADR-0040, ADR-0050) ------------------------------------------
-
-
-def test_mcp_config_do_antigravity_eh_so_o_prumo_pelo_lancador() -> None:
-    """O Antigravity expande `${PLUGIN_ROOT}` e abre o servidor na raiz do plugin (ADR-0040)."""
-    data = json.loads((REPO / "mcp_config.json").read_text(encoding="utf-8"))
-    assert data == {
-        "mcpServers": {
-            "prumo": {
-                "command": "/bin/sh",
-                "args": ["${PLUGIN_ROOT}/shims/prumo", "mcp", "serve"],
-            }
-        }
-    }
 
 
 def test_manifesto_do_antigravity_sem_chave_de_outro_host() -> None:
@@ -135,7 +81,6 @@ def test_rules_do_antigravity_e_gerado() -> None:
     assert "<!-- prumo:antigravity-rules:begin -->" in text
     assert "<!-- prumo:antigravity-rules:end -->" in text
     assert "shims/prumo" in text
-    assert "_prumo" in text
 
 
 def test_sem_hooks_json_na_raiz() -> None:
@@ -145,12 +90,3 @@ def test_sem_hooks_json_na_raiz() -> None:
     """
     assert not (REPO / "hooks.json").exists()
     assert (REPO / "hooks" / "hooks.json").is_file()
-
-
-def test_bloco_runtime_ensina_o_antigravity() -> None:
-    """Forma `sh` com a raiz por extenso, prefixo pela pasta e subagent opcional."""
-    text = (REPO / "skills" / "start" / "SKILL.md").read_text(encoding="utf-8")
-    block = text.split("<!-- prumo:runtime:begin -->")[1].split("<!-- prumo:runtime:end -->")[0]
-    assert "cada comando abre um shell novo" in block
-    assert "`<pasta>_prumo`" in block
-    assert "invoke_subagent" in block

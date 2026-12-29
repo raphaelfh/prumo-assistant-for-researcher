@@ -67,7 +67,6 @@ class WikiIssue:
 
 def lint(pj_path: Path) -> dict[str, Any]:
     """Roda os checks do wiki, um escopo por vez. Retorna ``{"ok", "issues", "summary"}``."""
-    pj_layout.assert_current_layout(pj_path)
     issues: list[WikiIssue] = []
     docs = pj_path / "docs"
 

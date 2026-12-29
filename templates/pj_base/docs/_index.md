@@ -1,6 +1,6 @@
 # Wiki do projeto — pj_<NOME>
 
-Catálogo **content-oriented** do wiki, agrupado pelo `type:` do frontmatter — as páginas em si moram todas em `studies/<escopo>/notes/`. Cada linha referencia uma página existente com um resumo de uma linha. A skill `/par:wiki ingest` mantém este arquivo atualizado.
+Catálogo do wiki, agrupado pelo `type:` do frontmatter: uma linha por página de `studies/<escopo>/notes/`, com resumo. O `/par:wiki ingest` mantém este arquivo.
 
 ---
 

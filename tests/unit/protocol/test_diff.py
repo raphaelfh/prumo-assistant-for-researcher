@@ -1,4 +1,4 @@
-"""Tests para deep diff entre PicotSpec atual e snapshot do último ADR."""
+"""Tests para deep diff entre QuestionSpec atual e snapshot do último ADR."""
 
 from __future__ import annotations
 
@@ -7,33 +7,31 @@ from par.domains.protocol.diff import (
     diff_question,
     is_structural_field,
 )
-from par.domains.protocol.schemas.v1 import (
-    Hypothesis,
-    PicotSpec,
-    QuestionSpec,
-    question_from_picot,
-)
+from par.domains.protocol.schemas.v1 import Hypothesis, QuestionSpec
 
 
-def _spec(**overrides: object) -> QuestionSpec:
-    base = dict(
+def _spec(population: str = "DS_A", **overrides: object) -> QuestionSpec:
+    spec = QuestionSpec(
         type="clinical",
+        question=f"Em {population}, IntervencaoX melhora o AUROC?",
         created_at="2026-05-03",
         last_updated="2026-05-03",
         version=1,
-        population="DS_A",
-        intervention="IntervencaoX",
-        comparison="best baseline",
-        outcome="AUROC ≥ 0.85",
-        time="retrospectivo",
+        framework="PICOT",
+        elements={
+            "population": population,
+            "intervention": "IntervencaoX",
+            "comparison": "best baseline",
+            "outcome": "AUROC ≥ 0.85",
+            "time": "retrospectivo",
+        },
         hypothesis=Hypothesis(
             statement="combinado supera comparador em ≥5 pts",
             rationale="piloto",
             metrics=["AUROC"],
         ),
     )
-    base.update(overrides)
-    return question_from_picot(PicotSpec(**base))  # type: ignore[arg-type]
+    return spec.model_copy(update=overrides)
 
 
 def test_diff_no_changes() -> None:

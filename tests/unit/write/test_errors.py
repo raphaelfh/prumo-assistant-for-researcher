@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from par import PrumoError
-from par.domains.write import export, review
+from par.domains.write import export
 from par.domains.write.errors import WriteError
 
 _WRITE_LEAVES = (
@@ -13,14 +13,8 @@ _WRITE_LEAVES = (
     export.ZoteroCitekeyNotFoundError,
     export.MissingBibliographyPlaceholderError,
     export.MissingZoteroPrefsError,
-    export.MissingFieldLockError,
-    export.CiteMapMismatchError,
+    export.BrokenCitationFieldError,
     export.CorruptDocxError,
-    review.SourceChangedError,
-    review.StructuralChangeError,
-    review.MarkLostError,
-    review.CitationConservationError,
-    review.AdeuUnavailableError,
 )
 
 

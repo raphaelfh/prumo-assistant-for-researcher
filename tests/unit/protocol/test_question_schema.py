@@ -9,10 +9,8 @@ from pydantic import ValidationError
 
 from par.domains.protocol.schemas.v1 import (
     FRAMEWORK_ELEMENTS,
-    PicotSpec,
     QuestionSpec,
     QuestionType,
-    question_from_picot,
 )
 
 _HYP = {"statement": "s", "rationale": "r", "metrics": ["HR"]}
@@ -166,60 +164,3 @@ def test_all_frameworks_valid_with_required_elements() -> None:
         QuestionSpec.model_validate(
             _base("other", objective="o", framework=name, elements=elements)
         )
-
-
-def _picot(**over: Any) -> PicotSpec:
-    data: dict[str, Any] = {
-        "type": "clinical",
-        "created_at": "2026-05-03",
-        "last_updated": "2026-05-04",
-        "version": 2,
-        "population": "P",
-        "intervention": "I",
-        "comparison": "C",
-        "outcome": "O",
-        "time": "T",
-        "hypothesis": _HYP,
-    }
-    data.update(over)
-    return PicotSpec.model_validate(data)
-
-
-def test_from_picot_clinical() -> None:
-    q = question_from_picot(_picot())
-    assert q.type == "clinical"
-    assert q.framework == "PICOT"
-    assert q.elements == {
-        "population": "P",
-        "intervention": "I",
-        "comparison": "C",
-        "outcome": "O",
-        "time": "T",
-    }
-    assert q.version == 2 and q.created_at == "2026-05-03" and q.last_updated == "2026-05-04"
-    assert "P" in q.question and q.question.endswith("?")
-    assert q.hypothesis is not None and q.hypothesis.statement == "s"
-
-
-def test_from_picot_prediction_without_comparison() -> None:
-    q = question_from_picot(_picot(type="prediction", comparison=None))
-    assert q.framework == "PICOT"
-    assert "comparison" not in (q.elements or {})
-
-
-def test_from_picot_methodological() -> None:
-    q = question_from_picot(
-        _picot(
-            type="methodological",
-            population=None,
-            intervention=None,
-            comparison=None,
-            outcome=None,
-            time=None,
-            contribution="Ctb",
-            hypothesis_validity_condition="Cond",
-        )
-    )
-    assert q.framework is None and q.elements is None
-    assert q.contribution == "Ctb" and q.hypothesis_validity_condition == "Cond"
-    assert "Ctb" in q.question

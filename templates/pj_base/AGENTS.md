@@ -9,10 +9,9 @@ Idioma de **interação**: pt-BR. Idioma de **escrita científica**: en-US (`[wr
 
 ## Saídas seguras (dado de paciente)
 
-Referência: Five Safes / controle estatístico de divulgação (UK Data Service).
+Dado de paciente **anonimizado** (`[safe_outputs].identifiable = false`): linha e ponto individual podem aparecer na conversa, em tabela e em figura quando a análise pede.
 
-- **Mínimo necessário.** Nunca copie dado linha-a-linha ou identificável (nome, prontuário, CPF, data de nascimento, endereço, texto livre de prontuário) para prosa, notas, findings, wiki ou contexto da conversa além do que a tarefa exige. Para entender um dataset, leia esquema e agregados, não linhas.
-- **Célula mínima = 5.** Tabela ou texto com contagem de **pacientes** entre 1 e 4 (e o percentual ou a diferença que a revela) é suprimido ou agregado com a categoria vizinha. Contagem de não-pacientes (clínicos respondentes, "1 de 33"; estudos incluídos) não entra na regra.
+- **Identificador nunca.** Nome, prontuário, CPF, data de nascimento, endereço e texto livre de prontuário não vão para prosa, notas, findings, wiki, figura ou conversa. Se achar um deles no dado, pare e avise o usuário: o dado não está anonimizado, e o projeto precisa de `identifiable = true` na config.
 - **Dado fora do git.** `content/` (dado bruto e processado) e `.prumo/` (trace local de LLM) ficam no `.gitignore` e nunca são rastreados. `prumo doctor` confere.
 <!-- prumo:project-rules:end -->
 
@@ -29,7 +28,7 @@ Referência: Five Safes / controle estatístico de divulgação (UK Data Service
 - **Editor:** o front humano é o Zettlr (workspace na raiz). Setup one-time e limitações
   em `docs/project_guide.md`, seção "Editor (Zettlr)".
 - **Não sabe por onde começar:** a skill `start` do PAR (`/par:start` no Claude,
-  `$par:start` no Codex e no app ChatGPT, `/start` no Antigravity).
+  `/start` no Antigravity).
 - **Evoluir o projeto:** `prumo add` (sem argumento) lista e ativa módulos.
 - **Antes de dizer que terminou:** `prumo doctor` sem issue nova; em projeto com código,
   também `uv run ruff check .` e `uv run pytest`. Mostre a saída.

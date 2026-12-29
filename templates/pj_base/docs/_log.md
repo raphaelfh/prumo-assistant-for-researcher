@@ -1,8 +1,8 @@
 # Log do projeto — pj_<NOME>
 
-Registro cronológico append-only. As skills `/par:wiki ingest`, `/par:wiki query` e `/par:wiki lint` adicionam entradas automaticamente. Decisões relevantes também entram aqui (linkadas em `docs/studies/<slug>/decisions/`).
+Diário cronológico: entrada nova vai no fim, e entrada antiga não se edita. O `/par:wiki` escreve aqui; decisões entram com link para `docs/studies/<slug>/decisions/`.
 
-**Formato fixo:**
+**Formato:**
 
 ```
 ## [YYYY-MM-DD] <action> | <título curto>
@@ -11,16 +11,10 @@ Registro cronológico append-only. As skills `/par:wiki ingest`, `/par:wiki quer
 - <detalhe 2>
 ```
 
-**Actions suportadas:** `ingest`, `query`, `lint`, `decision`, `milestone`, `note`.
+**Ações:** `ingest`, `query`, `lint`, `decision`, `milestone`, `note`.
 
-**Parsing rápido:**
-
-```bash
-grep "^## \[" docs/_log.md | tail -10       # últimos 10 eventos
-grep "^## \[.*ingest" docs/_log.md          # só ingests
-grep "^## \[2026-04" docs/_log.md           # eventos de abril/2026
-```
+Últimos eventos: `grep "^## \[" docs/_log.md | tail -10`.
 
 ---
 
-<!-- As entradas abaixo aparecem em ordem cronológica (mais recentes acima). -->
+<!-- Entradas em ordem cronológica, mais recentes no fim. -->

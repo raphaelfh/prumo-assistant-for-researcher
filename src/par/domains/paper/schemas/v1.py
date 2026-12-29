@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class Locator(BaseModel):
-    """Onde, no PDF, está o que uma seção do extract afirma (spec 2026-09-12, D3).
+    """Onde, no PDF, está o que uma seção do extract afirma.
 
     Só orienta o ``verifier``: o veredito sai da leitura do PDF, nunca do locator.
     """

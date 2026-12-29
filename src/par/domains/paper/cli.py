@@ -1,6 +1,6 @@
 """Subcomandos ``prumo paper *`` — Typer fachada.
 
-Lógica fica nos módulos de domínio (``sync``, ``graph``, ``find``, ``lint``,
+Lógica fica nos módulos de domínio (``sync``, ``find``, ``lint``,
 ``pdfs``, ``connect``, ``callout``). Aqui só parsing de args + saída.
 """
 
@@ -19,9 +19,7 @@ from par.core.output import Console
 from par.domains.paper import (
     connect,
     find,
-    graph,
     lint,
-    migrate,
     pdfs,
     selection,
     sync,
@@ -43,26 +41,12 @@ def sync_command(
     path: Annotated[Path, typer.Argument(help="Diretório do pj_*.")] = Path("."),
     json_mode: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
-    """``.bib`` → ``docs/references/papers/<citekey>/_meta.md`` (Better BibTeX, layout α)."""
+    """``.bib`` → ``docs/references/papers/<citekey>/_meta.md`` (Better BibTeX)."""
     with cli_run(json_mode=json_mode, catches=(FileNotFoundError,)) as console:
         report = sync.sync(path.resolve())
         console.success(
             f"{report['created']} novas, {report['updated']} atualizadas, "
             f"{len(report['orphans'])} órfãs."
-        )
-        console.emit(report)
-
-
-@paper_app.command("graph")
-def graph_command(
-    path: Annotated[Path, typer.Argument(help="Diretório do pj_*.")] = Path("."),
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """Grafo passivo de citação: lê ``[@key]``/``@key`` no body, popula ``cites:`` no YAML."""
-    with cli_run(json_mode=json_mode) as console:
-        report = graph.update_graph(path.resolve())
-        console.success(
-            f"+{report['edges_added']} arestas adicionadas, -{report['edges_removed']} removidas."
         )
         console.emit(report)
 
@@ -356,27 +340,6 @@ def extract_prep_command(
                 "meta_path": str(prep.meta_path),
             }
         )
-
-
-@paper_app.command("migrate-layout")
-def migrate_layout_command(
-    path: Annotated[Path, typer.Argument(help="Diretório do pj_*.")] = Path("."),
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """One-shot: migra ``<key>.md`` legado pra ``<key>/_meta.md`` (+ _extract, _annotations).
-
-    Idempotente. Preserva histórico via ``git mv`` quando o pj_* é repo git.
-    """
-    with cli_run(json_mode=json_mode) as console:
-        report = migrate.migrate_pj(path.resolve())
-        console.success(
-            f"{len(report['migrated'])} migradas, "
-            f"{len(report['already_migrated'])} já estavam em layout α."
-        )
-        if report["warnings"]:
-            for w in report["warnings"]:
-                console.warn(w)
-        console.emit(report)
 
 
 @paper_app.command("extract")

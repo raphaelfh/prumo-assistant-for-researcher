@@ -20,7 +20,7 @@ def test_prep_returns_inputs_and_template(tmp_path: Path) -> None:
     assert isinstance(result, WritePrep)
     assert isinstance(result.inputs, ComposeInputs)
     assert result.template_path.exists()
-    assert result.template_path.name == "manuscript.md"
+    assert result.template_path.name == "paper.md"
 
 
 def _scope(tmp_path: Path) -> Path:

@@ -3,10 +3,10 @@
 prumo orquestra ferramentas que vivem fora do pacote Python:
 
 - **qmd** — CLI de busca (BM25 + vector + rerank) que os modos ``wiki query``,
-  ``wiki ingest`` e ``wiki study`` usam. Binário no PATH.
+  ``wiki ingest`` usam. Binário no PATH.
 - **Zotero + Better BibTeX** — citation keys, auto-export do ``.bib``
   (``paper connect``) e vínculo das citações do docx.
-- **Pandoc** — ``write export``/``write compose``; o do PATH ou o que vem dentro
+- **Pandoc** — ``write export``; o do PATH ou o que vem dentro
   do Zettlr.app, com o piso 3.8.2 (ADR-0037).
 
 Este módulo é puramente declarativo: retorna ``DepStatus`` por dependência.
@@ -28,7 +28,6 @@ from pathlib import Path
 
 from par import ConfigError
 from par.core.config import load_user_config
-from par.core.wsl import wsl_version
 
 _DEFAULT_ZOTERO_BASE = "http://127.0.0.1:23119"
 _ZETTLR_PANDOC = Path("/Applications/Zettlr.app/Contents/Resources/pandoc")
@@ -66,7 +65,7 @@ def zotero_base() -> str:
     """Base HTTP do Zotero local (connector + Better BibTeX).
 
     Ordem: ``PRUMO_ZOTERO_BASE`` (ADR-0007) > ``[zotero].base`` do
-    ``~/.config/prumo/config.toml`` (ADR-0051: o MCP aberto pelo app não herda o
+    ``~/.config/prumo/config.toml`` (agente aberto pelo app não herda o
     shell) > ``http://127.0.0.1:23119``. String vazia conta como ausente.
 
     Raises:
@@ -152,19 +151,28 @@ _PANDOC_ABSENT_HINT = (
     "(o do apt costuma ser antigo). Depois rode: prumo doctor"
 )
 _PANDOC_OLD_HINT = (
-    "O pandoc {v} é anterior a 3.8.2: tabelas numeradas (`{{#tbl:…}}`) falham no export. "
+    "O pandoc {v} é anterior a 3.8.2: tabelas numeradas (`{{#tbl:…}}`) falham no "
+    "export e as citações do docx podem sair ilegíveis para o Zotero. "
     "Atualize (macOS: `brew upgrade pandoc`; Linux: pacote oficial em "
     "https://github.com/jgm/pandoc/releases) e rode: prumo doctor"
 )
+
+
+def pandoc_floor_hint(path: str) -> str | None:
+    """Aviso de pandoc abaixo do piso; ``None`` se serve ou se a versão não foi detectada."""
+    version = _pandoc_version(path)
+    if version is None or tuple(int(p) for p in re.findall(r"\d+", version)) >= _PANDOC_FLOOR:
+        return None
+    return _PANDOC_OLD_HINT.format(v=version)
 
 
 def _pandoc_status() -> DepStatus:
     """Linha ``pandoc`` do doctor: presença e piso 3.8.2 (ADR-0037).
 
     Versão não detectada conta como presente — o mesmo fail-safe da linha
-    ``zotero``. O export não checa versão; quem avisa é o doctor.
+    ``zotero``. O export usa a mesma regra para avisar (:func:`pandoc_floor_hint`).
     """
-    required_by = ["write export", "write compose"]
+    required_by = ["write export"]
     path = pandoc_path()
     if not path:
         return DepStatus(
@@ -184,13 +192,13 @@ def _pandoc_status() -> DepStatus:
             detail=f"pandoc {where} (versão não detectada)",
             hint="",
         )
-    below_floor = tuple(int(p) for p in re.findall(r"\d+", version)) < _PANDOC_FLOOR
+    old_hint = pandoc_floor_hint(path)
     return DepStatus(
         name="pandoc",
-        present=not below_floor,
+        present=old_hint is None,
         required_by=required_by,
         detail=f"pandoc {version} {where}",
-        hint=_PANDOC_OLD_HINT.format(v=version) if below_floor else "",
+        hint=old_hint or "",
         version=version,
     )
 
@@ -200,20 +208,11 @@ _ZOTERO_CLOSED_HINT = (
     "Abra o Zotero 9 ou mais novo, com o Better BibTeX, e rode: prumo doctor. "
     "Só o `prumo paper connect` e o vínculo das citações do docx precisam dele; "
     "o resto do PAR funciona sem ele."
-)
-#: Zotero fechado OU fora de alcance no WSL2 (ADR-0051): no modo de rede NAT, o
-#: padrão, o ``127.0.0.1`` do WSL não é o do Windows. Fonte única para o doctor e o
-#: ``paper connect``.
-ZOTERO_WSL_HINT = (
-    "No WSL2, abra o Zotero no Windows e ligue a rede espelhada: no arquivo "
-    "%USERPROFILE%\\.wslconfig, seção [wsl2], ponha networkingMode=mirrored (Windows 11 "
-    "22H2 ou mais novo), rode `wsl --shutdown` no PowerShell e abra o terminal de novo. "
-    "Sem rede espelhada, aponte o PAR para o endereço que alcança o Zotero em "
-    '~/.config/prumo/config.toml: [zotero] base = "http://<endereço>:23119". '
-    "Depois rode: prumo doctor"
+    " No WSL2 com o Zotero já aberto no Windows, ligue a rede espelhada: `networkingMode=mirrored` "
+    "em [wsl2], no `.wslconfig` do Windows, e rode `wsl --shutdown` no PowerShell."
 )
 #: Receita para o ``prumo`` sair do sandbox do Bash do Claude Code de vez — fonte
-#: única (Princípio I) para o doctor, o ``paper connect`` e o ``write export``.
+#: única para o doctor, o ``paper connect`` e o ``write export``.
 SANDBOX_EXCLUDE_HINT = (
     'Para o `prumo` rodar sempre fora do sandbox, acrescente `"prumo *"` em '
     "`sandbox.excludedCommands` no `~/.claude/settings.json`."
@@ -227,7 +226,7 @@ _ZOTERO_OLD_HINT = (
     "reabra o app. Depois atualize o Better BibTeX em Tools → Plugins se ele avisar "
     "(o BBT acompanha o major do Zotero)."
 )
-#: Dica de Better BibTeX ausente ou iniciando (E12, HTTP 404) — o ``paper connect``
+#: Dica de Better BibTeX ausente ou iniciando (HTTP 404) — o ``paper connect``
 #: reusa o mesmo texto quando o JSON-RPC do BBT responde 404.
 ZOTERO_NO_BBT_HINT = (
     "Sem Better BibTeX (ou ainda iniciando — aguarde e rode prumo doctor). Para "
@@ -237,11 +236,11 @@ ZOTERO_NO_BBT_HINT = (
 
 
 def _zotero_status() -> DepStatus:
-    """Linha ``zotero`` do doctor: uma sonda só ao Better BibTeX (ADR-0037, B10).
+    """Linha ``zotero`` do doctor: uma sonda só ao Better BibTeX (ADR-0037).
 
-    Não depende da API local do Zotero (o toggle "Allow other applications").
-    Estados, o primeiro que casa decide: E10/E11 (nada escutando), E14 (major
-    abaixo de 9, inclusive no 404), E12 (404), E13 (outro HTTP), ✓ (200).
+    Não depende da API local do Zotero (o toggle "Allow other applications"). O primeiro
+    estado que casa decide: nada escutando, major abaixo de 9 (inclusive no 404), 404,
+    outro HTTP, 200.
     """
     try:
         base = zotero_base()
@@ -265,7 +264,7 @@ def _zotero_status() -> DepStatus:
             hint = _ZOTERO_SANDBOX_HINT
         else:
             detail = f"nada escutando em {base}"
-            hint = ZOTERO_WSL_HINT if wsl_version() == 2 else _ZOTERO_CLOSED_HINT
+            hint = _ZOTERO_CLOSED_HINT
     elif major is not None and major < _SUPPORTED_ZOTERO_MAJOR:
         detail = (
             f"Zotero {v} rodando em {base} — abaixo do par suportado "
@@ -305,7 +304,7 @@ def check_external_deps() -> list[DepStatus]:
         DepStatus(
             name="qmd",
             present=qmd_path is not None,
-            required_by=["wiki query", "wiki ingest", "wiki study"],
+            required_by=["wiki query", "wiki ingest"],
             detail=f"qmd em {qmd_path}" if qmd_path else "qmd não está no PATH",
             hint=(
                 "Instale o qmd: `npm install -g @tobilu/qmd` "

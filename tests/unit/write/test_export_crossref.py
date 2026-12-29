@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from par.core.deps import pandoc_path
+from par.core.deps import pandoc_floor_hint, pandoc_path
 from par.domains.write import export as export_mod
 from par.domains.write.export import (
     PandocFailedError,
@@ -30,7 +30,8 @@ _PNG_1PX = base64.b64decode(
 _PANDOC = pandoc_path()
 
 requires_pandoc = pytest.mark.skipif(
-    _PANDOC is None, reason="pandoc ausente (nem no PATH nem no Zettlr.app)"
+    _PANDOC is None or pandoc_floor_hint(_PANDOC) is not None,
+    reason="pandoc ausente ou anterior ao piso 3.8.2 (ADR-0037)",
 )
 
 
@@ -45,7 +46,6 @@ def _cmd(
         csl=csl or tmp / "style.csl",
         style="apa",
         metadata_file=None,
-        template=None,
         reference_doc=None,
         to_format=to_format,
         resource_path=tmp,
@@ -58,7 +58,7 @@ def test_crossref_filter_resolves_to_real_file() -> None:
     assert _crossref_filter().name == "crossref.lua"
 
 
-@pytest.mark.parametrize("fmt", ["docx", "html", "typst", "pdf"])
+@pytest.mark.parametrize("fmt", ["docx", "html"])
 def test_crossref_filter_runs_before_citeproc(fmt: str, tmp_path: Path) -> None:
     """Antes do citeproc, ``@fig:x`` nunca chega a ser tratado como citekey."""
     cmd = _cmd(fmt, tmp_path)

@@ -1,10 +1,6 @@
 """Normalizador do Markdown do wiki (wikilink, embed, callout, block ID) → Pandoc Markdown.
 
-Citação é gramática Pandoc pura (``[@key]``/``@key`` — ver
-``core/citations``); este módulo não tem nenhuma regra de citação, só o
-wikilink de página e os demais átomos de wiki abaixo (spec 2026-07-22,
-retirada do legado ``[[@key]]``). Regras (ver spec sec. 4.2 do export
-pipeline):
+Citação é gramática Pandoc pura (``core/citations``); aqui não há regra de citação.
 
 - ``[[file]]`` → ``file`` (texto plano)
 - ``[[file|alias]]`` → ``alias``
@@ -15,8 +11,7 @@ pipeline):
   (``^1^``, ``R^2^``) passa intacto
 - Code blocks, footnotes, tags: passthrough.
 
-``normalize_markdown_with_map`` roda um motor de edits (coleta única sobre o
-texto-fonte) e devolve, junto do texto normalizado, um span-map lossless
+``normalize_markdown_with_map`` devolve, junto do texto, um span-map lossless
 norm↔source (``SpanFragment``); ``normalize_markdown`` é o wrapper textual.
 """
 
@@ -65,29 +60,6 @@ def split_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     return meta, text[match.end() :]
 
 
-def split_frontmatter_raw(text: str) -> tuple[str, str]:
-    """Separa o BLOCO de frontmatter VERBATIM (delimitadores ``---`` inclusos)
-    do corpo — sem passar por ``yaml.safe_load``/``yaml.safe_dump``.
-
-    Diferente de :func:`split_frontmatter` (que parseia o YAML e portanto
-    perde comentários e formatação num eventual re-dump), esta função devolve
-    ``raw_block`` byte a byte tal como aparece na fonte — usada pela ponte
-    docx↔CriticMarkup (``domains/write/review.py``) para write-back
-    byte-fiel de frontmatter (Fix pós-review da Fase 2/Task 9, achado
-    Crítico 1: reserializar via ``yaml.safe_dump`` deletava comentários YAML
-    e reformatava o bloco).
-
-    Retorna ``(raw_block, body)``; ``("", text)`` se não houver frontmatter
-    — ``raw_block + body == text`` sempre (round-trip exato), pela mesma
-    razão que ``split_frontmatter`` reusa: ``text[match.end():]`` é o
-    complemento exato de ``match.group(0)``.
-    """
-    match = _FRONTMATTER_RE.match(text)
-    if not match:
-        return "", text
-    return match.group(0), text[match.end() :]
-
-
 def set_frontmatter_key(text: str, key: str, value: Any) -> str:
     """Grava ou substitui UMA chave de topo no frontmatter, sem re-dump do bloco.
 
@@ -122,30 +94,12 @@ def set_frontmatter_key(text: str, key: str, value: Any) -> str:
 
 
 @dataclass(frozen=True)
-class SpanFragment:
-    """Fragmento do mapa norm↔source (offsets absolutos, fim exclusivo).
-
-    ``kind`` é um de ``identity | wikilink | image | callout | block-id |
-    code``. Fragmentos são contíguos e cobrem ``[0, len(source))``
-    e ``[0, len(norm))`` sem buracos nem sobreposição (ver invariantes em
-    ``tests/unit/core/test_markdown_spanmap.py``).
-    """
-
-    source_start: int
-    source_end: int
-    norm_start: int
-    norm_end: int
-    kind: str
-
-
-@dataclass(frozen=True)
 class _Edit:
     """Substituição pontual coletada sobre o texto-fonte original (não aplicada ainda)."""
 
     start: int
     end: int
     replacement: str
-    kind: str
 
 
 def _code_spans(text: str) -> list[tuple[int, int]]:
@@ -186,29 +140,29 @@ def _collect_edits(text: str, page_dir: Path | None, code: list[tuple[int, int]]
     """
     edits: list[_Edit] = []
 
-    def add(start: int, end: int, replacement: str, kind: str) -> None:
+    def add(start: int, end: int, replacement: str) -> None:
         if _in_spans(start, code):
             return
-        edits.append(_Edit(start, end, replacement, kind))
+        edits.append(_Edit(start, end, replacement))
 
     for m in _IMAGE_EMBED_RE.finditer(text):
         ref = m.group(1)
         if "#page=" in ref:
             logger.warning("Embed PDF com page âncora não suportado em export: %s", ref)
-            add(m.start(), m.end(), "", "image")
+            add(m.start(), m.end(), "")
             continue
         path = _resolve_image(ref, page_dir)
         if path is None:
             logger.warning("Imagem não encontrada: %s", ref)
-            add(m.start(), m.end(), f"![]({ref})", "image")
+            add(m.start(), m.end(), f"![]({ref})")
         else:
-            add(m.start(), m.end(), f"![]({path})", "image")
+            add(m.start(), m.end(), f"![]({path})")
 
     for m in _WIKILINK_RE.finditer(text):
         if m.start() > 0 and text[m.start() - 1] == "!":
             continue  # embed de imagem — já coberto pela regra de imagem, que tem precedência
         target, alias = m.group(1), m.group(2)
-        add(m.start(), m.end(), alias if alias else target, "wikilink")
+        add(m.start(), m.end(), alias if alias else target)
 
     offset = 0
     for line in text.split("\n"):
@@ -219,18 +173,18 @@ def _collect_edits(text: str, page_dir: Path | None, code: list[tuple[int, int]]
                 # Título vira um PAR de edits (prefixo/sufixo), não uma edit única:
                 # o interior do título fica de fora, para que padrões aninhados
                 # (citação, wikilink, block-id) sobrevivam ao _dedupe e componham.
-                add(offset, offset + callout_match.start(2), "> **", "callout")
+                add(offset, offset + callout_match.start(2), "> **")
                 title_end = offset + callout_match.start(2) + len(title.rstrip())
-                add(title_end, offset + len(line), "**", "callout")
+                add(title_end, offset + len(line), "**")
             else:
                 end = offset + len(line)
                 if end < len(text) and text[end] == "\n":
                     end += 1  # sem título: remove a linha inteira, incluindo o \n
-                add(offset, end, "", "callout")
+                add(offset, end, "")
         offset += len(line) + 1
 
     for m in _BLOCK_ID_RE.finditer(text):
-        add(m.start(), m.end(), "", "block-id")
+        add(m.start(), m.end(), "")
 
     return edits
 
@@ -246,79 +200,6 @@ def _dedupe(edits: list[_Edit]) -> list[_Edit]:
     return picked
 
 
-def normalize_markdown_with_map(
-    text: str, page_dir: Path | None = None
-) -> tuple[str, list[SpanFragment]]:
-    """Normaliza Markdown do wiki→Pandoc e emite o mapa lossless norm↔source.
-
-    O mapa é a base do transplante da ponte docx↔CriticMarkup: nunca se
-    inverte a normalização (many-to-one) — inverte-se o mapa.
-
-    Motor: localiza spans de código (intocáveis), coleta edits de cada regra
-    sobre o texto-fonte original, remove sobreposições (``_dedupe``) e aplica
-    tudo em uma única passada esquerda→direita, emitindo fragments.
-    """
-    code = _code_spans(text)
-    edits = _dedupe(_collect_edits(text, page_dir, code))
-
-    frags: list[SpanFragment] = []
-    out: list[str] = []
-    cursor = 0
-    norm_pos = 0
-    code_idx = 0
-
-    def emit_verbatim(start: int, end: int, kind: str) -> None:
-        """Emite ``text[start:end]`` tal-qual (comprimento norm == comprimento source)."""
-        nonlocal norm_pos
-        if end <= start:
-            return
-        piece = text[start:end]
-        out.append(piece)
-        frags.append(SpanFragment(start, end, norm_pos, norm_pos + len(piece), kind))
-        norm_pos += len(piece)
-
-    def emit_identity(upto: int) -> None:
-        """Emite ``[cursor, upto)``, fatiando qualquer span de código contido em fragment próprio.
-
-        Sem isto, um code fence adjacente a prosa viraria parte do mesmo
-        fragment ``identity`` — o teste ``test_code_block_is_atomic_and_untouched``
-        exige que o código apareça como fragment ``kind="code"`` isolado.
-        """
-        nonlocal cursor, code_idx
-        while code_idx < len(code) and code[code_idx][1] <= cursor:
-            code_idx += 1  # spans já consumidos por uma chamada anterior
-        while cursor < upto:
-            if code_idx < len(code) and code[code_idx][0] < upto:
-                cs, ce = code[code_idx]
-                emit_verbatim(cursor, cs, "identity")
-                cursor = cs
-                ce_eff = min(ce, upto)
-                emit_verbatim(cursor, ce_eff, "code")
-                cursor = ce_eff
-                if ce_eff >= ce:
-                    code_idx += 1
-                else:
-                    break  # defensivo: um edit não deveria invadir um span de código
-            else:
-                emit_verbatim(cursor, upto, "identity")
-                cursor = upto
-
-    for e in edits:
-        emit_identity(e.start)
-        out.append(e.replacement)
-        frags.append(SpanFragment(e.start, e.end, norm_pos, norm_pos + len(e.replacement), e.kind))
-        norm_pos += len(e.replacement)
-        cursor = e.end
-
-    emit_identity(len(text))
-
-    if not frags:
-        # texto-fonte vazio: nenhum emit disparou, mas o mapa nunca é vazio.
-        frags.append(SpanFragment(0, 0, 0, 0, "identity"))
-
-    return "".join(out), frags
-
-
 def normalize_markdown(text: str, page_dir: Path | None = None) -> str:
     """Aplica todas as regras de normalização do Markdown do wiki → Pandoc.
 
@@ -326,4 +207,10 @@ def normalize_markdown(text: str, page_dir: Path | None = None) -> str:
         text: markdown do wiki (sem frontmatter; chame ``split_frontmatter`` antes).
         page_dir: diretório da página-fonte para resolver embeds de imagem.
     """
-    return normalize_markdown_with_map(text, page_dir)[0]
+    code = _code_spans(text)
+    out: list[str] = []
+    cursor = 0
+    for edit in _dedupe(_collect_edits(text, page_dir, code)):
+        out += [text[cursor : edit.start], edit.replacement]
+        cursor = edit.end
+    return "".join(out) + text[cursor:]

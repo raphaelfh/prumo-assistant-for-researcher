@@ -398,7 +398,7 @@ def test_pandoc_line_present_with_3_10_1(monkeypatch: pytest.MonkeyPatch) -> Non
     assert line.present is True
     assert line.version == "3.10.1"
     assert line.detail == "pandoc 3.10.1 em /opt/bin/pandoc"
-    assert line.required_by == ["write export", "write compose"]
+    assert line.required_by == ["write export"]
 
 
 def test_pandoc_line_is_last(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -502,7 +502,7 @@ def test_pandoc_version_none_on_garbage(monkeypatch: pytest.MonkeyPatch) -> None
     assert _REAL_PANDOC_VERSION("/opt/bin/pandoc") is None
 
 
-# --- WSL2 e config.toml da máquina (ADR-0051) ---------------------------------
+# --- config.toml da máquina ---------------------------------------------------
 
 
 def _user_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str) -> None:
@@ -539,12 +539,3 @@ def test_config_toml_invalido_vira_linha_do_doctor(
     assert zot.present is False
     assert "config.toml" in zot.detail
     assert 'base = "http://127.0.0.1:23119"' in zot.hint
-
-
-def test_zotero_fora_de_alcance_no_wsl2(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("WSL_DISTRO_NAME", "Ubuntu")
-    zot = _zotero_line(_BbtProbe(None, None))
-    assert zot.present is False
-    assert "networkingMode=mirrored" in zot.hint
-    assert ".wslconfig" in zot.hint
-    assert "prumo doctor" in zot.hint

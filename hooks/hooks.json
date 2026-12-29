@@ -12,6 +12,5 @@
         ]
       }
     ]
-  },
-  "modules": ["./mods/register.ts"]
+  }
 }

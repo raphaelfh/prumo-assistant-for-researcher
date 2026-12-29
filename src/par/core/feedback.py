@@ -22,16 +22,11 @@ import yaml
 from par.core import pj_layout
 from par.core.citations import body_lines
 from par.core.markdown import split_frontmatter
-from par.core.note_paths import slugify
 
 FEEDBACK_SOURCES = ("coauthor", "advisor", "peer", "ai")
 FEEDBACK_STATUS = ("open", "closed")
 SUBMISSION_STATUS = ("draft", "submitted", "revision", "accepted", "rejected", "withdrawn")
 POINT_STATUS = ("open", "done", "declined")
-
-POINTS_HEADER = (
-    "| ID | Comentário | Resposta | Mudança | Local | Status |\n|---|---|---|---|---|---|"
-)
 
 _CELL_SEP_RE = re.compile(r"(?<!\\)\|")
 
@@ -58,36 +53,6 @@ class OpenItem:
     kind: str  # "feedback" | "submission"
     origin: str
     points: tuple[Point, ...]
-
-
-def base_for_targets(pj_root: Path, targets: Sequence[Path]) -> Path:
-    """O escopo, se todos os alvos são dele; senão ``docs/``."""
-    studies = (pj_root / pj_layout.STUDIES_RELPATH).resolve()
-    scopes: set[Path | None] = set()
-    for target in targets:
-        resolved = target.resolve()
-        parts = resolved.relative_to(studies).parts if resolved.is_relative_to(studies) else ()
-        scope = studies / parts[0] if parts else None
-        scopes.add(scope if scope is not None and scope.is_dir() else None)
-    only = scopes.pop() if len(scopes) == 1 else None
-    return only or pj_root / "docs"
-
-
-def new_feedback_path(folder: Path, date: str, origin: str) -> Path:
-    """``<folder>/<date>_<origin>.md``, com sufixo ``-2``, ``-3``… se já houver um."""
-    stem = f"{date}_{slugify(origin)}"
-    n = 1
-    while True:
-        name = stem if n == 1 else f"{stem}-{n}"
-        if not (folder / f"{name}.md").exists() and not (folder / name).exists():
-            return folder / f"{name}.md"
-        n += 1
-
-
-def point_row(point_id: str, comment: str) -> str:
-    """Linha de um ponto ainda sem resposta."""
-    text = " ".join(comment.split()).replace("|", "\\|")
-    return f"| {point_id} | {text} |  |  |  | open |"
 
 
 def _cells(line: str) -> list[str]:
@@ -252,25 +217,3 @@ def _point_problems(text: str) -> list[str]:
     if invalid := [p.id or "?" for p in points if p.status not in POINT_STATUS]:
         problems.append(f"status fora de {' | '.join(POINT_STATUS)}: {', '.join(invalid)}")
     return problems
-
-
-def legacy_feedback_warnings(pj_root: Path) -> list[str]:
-    """Aviso ``[feedback_antigo]``: saídas do PAR nos lugares anteriores à ADR-0052."""
-    found: list[str] = []
-    old = [
-        p
-        for p in sorted((pj_root / "docs" / "comments").glob("*.md"))
-        if (_frontmatter(p.read_text(encoding="utf-8")) or {}).get("type") == "review-checklist"
-    ]
-    if old:
-        found.append(f"{len(old)} checklist(s) em docs/comments/")
-    for scope in pj_layout.iter_scopes(pj_root):
-        if n := len(list(pj_layout.notes_dir(scope).glob("_peer_review_*.md"))):
-            found.append(f"{n} crítica(s) em {scope.relative_to(pj_root).as_posix()}/notes/")
-    if not found:
-        return []
-    return [
-        f"[feedback_antigo] {'; '.join(found)}. Continuam legíveis, e o lugar novo é "
-        "`feedback/` do escopo (ADR-0052). Se quiser mover, peça ao agente: `leve o feedback "
-        "antigo deste projeto para feedback/`."
-    ]

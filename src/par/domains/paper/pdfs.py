@@ -1,13 +1,10 @@
-"""Symlinks ``references/pdfs/<citekey>.pdf`` → PDF no ``~/Zotero/storage/...``.
+"""Symlinks ``docs/references/pdfs/<citekey>.pdf`` → PDF no ``~/Zotero/storage/...``.
 
-Migrado de ``sync_zotero_pdfs.py``. Idempotente: pula o que já está correto,
-corrige apontamentos desatualizados, nunca sobrescreve arquivo real.
+Idempotente: pula o que já está correto, corrige apontamentos desatualizados, nunca
+sobrescreve arquivo real.
 
-Resolve o caminho **offline**, pelo campo ``file`` do ``.bib`` que o Better
-BibTeX exporta — nunca pela API local. É deliberado: este é o único comando de
-``paper`` que funciona com o Zotero fechado, e a spec
-``2026-08-23-ponte-zotero-auditoria-design`` registra por que a alternativa
-online foi recusada (escolha de anexo pior e dois gates opt-in).
+Resolve o caminho **offline**, pelo campo ``file`` do ``.bib`` que o Better BibTeX
+exporta, nunca pela API local: assim o comando funciona com o Zotero fechado.
 """
 
 from __future__ import annotations
@@ -18,7 +15,6 @@ from typing import Any
 
 from par.core import pj_layout
 from par.core.bib import extract_field, parse_bib
-from par.core.wsl import win_to_posix
 
 _DEFAULT_ZOTERO_DATA_DIR = "~/Zotero"
 
@@ -67,10 +63,6 @@ def _pdf_candidates(body: str) -> list[str]:
     Devolve os candidatos **sem** checar existência em disco — quem chama
     distingue "não há anexo" (lista vazia) de "anexo declarado, arquivo
     ausente" (lista não-vazia, nada existe).
-
-    Caminho do Windows (Better BibTeX do host com o PAR no WSL2) vira o mesmo
-    arquivo visto do WSL, ``/mnt/<drive>/...`` (ADR-0051). Fora do WSL o caminho
-    traduzido não existe e o anexo sai como não baixado, como antes.
     """
     raw = extract_field(body, "file")
     if not raw:
@@ -80,8 +72,6 @@ def _pdf_candidates(body: str) -> list[str]:
         candidate = piece.strip()
         if not candidate.lower().endswith(".pdf"):
             continue
-        # Relativo do Better BibTeX do Windows (`storage\AAA\x.pdf`): separador POSIX.
-        candidate = win_to_posix(candidate) or candidate.replace("\\", "/")
         out.append(candidate if os.path.isabs(candidate) else str(_zotero_data_dir() / candidate))
     return out
 

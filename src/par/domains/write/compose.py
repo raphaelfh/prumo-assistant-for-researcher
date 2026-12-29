@@ -53,7 +53,6 @@ def read_inputs(scope: Path) -> ComposeInputs:
     pj_root = pj_layout.find_pj_root(scope)
     return ComposeInputs(
         question=_read_question(pj_root),
-        picot=_read_picot(pj_root),
         citekeys=_read_citekeys(pj_root),
         papers=_read_papers(pj_root),
         protocol=_read_text(pj_layout.writing_dir(scope) / "protocol.md"),
@@ -90,7 +89,7 @@ class KnowledgeEntry:
 
 
 def _mode_for_kind(kind: WriteKind) -> SkillManifest | None:
-    """Modo que declara ``prumo.write_kind == kind``, lido do bundle de skills.
+    """Modo que declara ``kind`` em ``prumo.write_kind``, lido do bundle de skills.
 
     Fonte única é o frontmatter do modo (``skills/<skill>/modes/<modo>.md``) — o
     mesmo lugar de onde saem o template e a trava de idioma. Um mapa
@@ -102,7 +101,7 @@ def _mode_for_kind(kind: WriteKind) -> SkillManifest | None:
     if skills_root is None:
         return None
     registry, _ = load_skill_registry(skills_root, strict=False)
-    return next((m for _, m in registry.iter_modes() if m.write_kind == kind), None)
+    return next((m for _, m in registry.iter_modes() if kind in m.write_kind), None)
 
 
 def locale_lock(kind: WriteKind) -> str | None:
@@ -197,21 +196,6 @@ def _read_question(pj_path: Path):  # type: ignore[no-untyped-def]
         return None
 
 
-def _read_picot(pj_path: Path):  # type: ignore[no-untyped-def]
-    """``PicotSpec`` do ``picot.toml`` antigo, se ainda existir (ADR-0041).
-
-    ``ComposeInputs.picot`` é forward-only; o campo vigente é ``question``.
-    """
-    try:
-        from par.domains.protocol.picot_io import read_picot
-    except ImportError:
-        return None
-    try:
-        return read_picot(pj_path)
-    except (FileNotFoundError, ValueError):
-        return None
-
-
 def _read_citekeys(pj_root: Path) -> list[str]:
     bib = pj_layout.bib_path(pj_root)
     if not bib.exists():
@@ -294,13 +278,12 @@ _VALID_KINDS = ("paper", "projeto-cep", "statistics", "scientific")
 def template_candidates(*, pj_path: Path, kind: WriteKind) -> dict[str, Path | None]:
     """Candidatos a template de ``kind``, na ordem da chain (projeto > usuário > plugin).
 
-    Fonte única dos caminhos: ``resolve_template`` escolhe o primeiro que existe e
-    ``write list-templates`` reporta os três. O projeto vence a pasta do usuário
+    Fonte única dos caminhos: ``resolve_template`` escolhe o primeiro que existe. O projeto vence a pasta do usuário
     (ADR-0045) porque é o que reproduz o estudo. O default do plugin mora ao lado do
-    modo que declara o ``kind``: ``skills/<skill>/templates/<modo>.md``.
+    modo que declara o ``kind``: ``skills/<skill>/templates/<kind>.md``.
     """
     mode = _mode_for_kind(kind)
-    plugin_default = mode.path.parent.parent / "templates" / f"{mode.name}.md" if mode else None
+    plugin_default = mode.path.parent.parent / "templates" / f"{kind}.md" if mode else None
     personal = user_dir()
     return {
         "project_override": pj_path / ".claude" / "writing_templates" / f"{kind}.md",
@@ -454,7 +437,7 @@ def write_output(
             updated = block_specific_re.sub(new_block, existing, count=1)
         else:
             updated = existing.rstrip() + "\n\n" + new_block + "\n"
-        target.write_text(_stamp_meta(updated, "write/section"), encoding="utf-8")
+        target.write_text(_stamp_meta(updated, "write/manuscript"), encoding="utf-8")
     else:  # drafts | out
         if mode == "out" and target.exists() and not force:
             raise FileExistsError(f"{target} já existe. Use force=True pra sobrescrever.")
@@ -474,7 +457,7 @@ def write_output(
 
 
 def _stamp_meta(text: str, skill: str) -> str:
-    """Grava ``_meta`` (Princípio V) no frontmatter; demais linhas e corpo preservados.
+    """Grava ``_meta`` no frontmatter; demais linhas e corpo preservados.
 
     A chave ``_meta`` é machine-owned; comentários, ordem de chaves e corpo
     humanos ficam byte a byte intactos (ADR-0009).

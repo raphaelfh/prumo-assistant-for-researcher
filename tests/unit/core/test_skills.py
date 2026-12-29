@@ -32,38 +32,7 @@ def test_parses_minimal_skill(tmp_path: Path) -> None:
     m = parse_skill_file(skill)
     assert m.name == "demo"
     assert m.description == "A demo skill."
-    assert m.version == "0.0.0"
-    assert m.determinism == "agentic"
     assert m.body.startswith("Body here.")
-
-
-def test_parses_full_prumo_block(tmp_path: Path) -> None:
-    skill = _write(
-        tmp_path / "extract" / "SKILL.md",
-        (
-            "---\n"
-            "name: paper-extract\n"
-            "description: Extract.\n"
-            "prumo:\n"
-            "  version: 1.2.0\n"
-            "  schema: PaperCallout/v1\n"
-            "  determinism: agentic\n"
-            "  agent_compat: [claude-code, cursor]\n"
-            "  cost_estimate: ~4k tokens\n"
-            "  inputs:\n"
-            "    citekey: required\n"
-            "  custom_field: kept\n"
-            "---\n"
-            "Prompt body.\n"
-        ),
-    )
-    m = parse_skill_file(skill)
-    assert m.version == "1.2.0"
-    assert m.schema == "PaperCallout/v1"
-    assert m.agent_compat == ("claude-code", "cursor")
-    assert m.cost_estimate == "~4k tokens"
-    assert m.inputs == {"citekey": "required"}
-    assert m.extra == {"custom_field": "kept"}
 
 
 def test_missing_frontmatter_raises(tmp_path: Path) -> None:
@@ -75,15 +44,6 @@ def test_missing_frontmatter_raises(tmp_path: Path) -> None:
 def test_missing_name_raises(tmp_path: Path) -> None:
     skill = _write(tmp_path / "x" / "SKILL.md", "---\ndescription: x\n---\nbody\n")
     with pytest.raises(ManifestError, match="'name' obrigatório"):
-        parse_skill_file(skill)
-
-
-def test_invalid_determinism_raises(tmp_path: Path) -> None:
-    skill = _write(
-        tmp_path / "x" / "SKILL.md",
-        "---\nname: x\ndescription: y\nprumo:\n  determinism: magical\n---\nbody\n",
-    )
-    with pytest.raises(ManifestError, match="determinism="):
         parse_skill_file(skill)
 
 
@@ -164,14 +124,6 @@ def test_guidelines_reviewed_defaults_none(tmp_path: Path) -> None:
     assert parse_skill_file(skill).guidelines_reviewed is None
 
 
-def test_guidelines_reviewed_not_in_extra(tmp_path: Path) -> None:
-    skill = _write(
-        tmp_path / "x" / "SKILL.md",
-        '---\nname: x\ndescription: d\nprumo:\n  guidelines_reviewed: "2026-01-01"\n---\nbody\n',
-    )
-    assert "guidelines_reviewed" not in parse_skill_file(skill).extra
-
-
 def test_stale_guideline_warnings_flags_old(tmp_path: Path) -> None:
     from datetime import date
 
@@ -208,58 +160,7 @@ def test_stale_guideline_warnings_flags_malformed_date(tmp_path: Path) -> None:
     assert any("bad" in w and "inválid" in w for w in warns)
 
 
-def test_requires_lista_canonica(tmp_path: Path) -> None:
-    skill = _write(
-        tmp_path / "demo" / "SKILL.md",
-        "---\nname: demo\ndescription: D.\nprumo:\n  requires: [cli, qmd]\n---\n\nBody.\n",
-    )
-    assert parse_skill_file(skill).requires == ("cli", "qmd")
-
-
-def test_requires_string_unica(tmp_path: Path) -> None:
-    skill = _write(
-        tmp_path / "demo" / "SKILL.md",
-        "---\nname: demo\ndescription: D.\nprumo:\n  requires: zotero\n---\n\nBody.\n",
-    )
-    assert parse_skill_file(skill).requires == ("zotero",)
-
-
-def test_requires_ausente_eh_vazio(tmp_path: Path) -> None:
-    skill = _write(
-        tmp_path / "demo" / "SKILL.md",
-        "---\nname: demo\ndescription: D.\n---\n\nBody.\n",
-    )
-    assert parse_skill_file(skill).requires == ()
-
-
-def test_requires_valor_invalido_manifest_error(tmp_path: Path) -> None:
-    skill = _write(
-        tmp_path / "demo" / "SKILL.md",
-        "---\nname: demo\ndescription: D.\nprumo:\n  requires: [terminal]\n---\n\nBody.\n",
-    )
-    with pytest.raises(ManifestError, match="requires"):
-        parse_skill_file(skill)
-
-
-def test_requires_duplicata_deduplicada(tmp_path: Path) -> None:
-    skill = _write(
-        tmp_path / "demo" / "SKILL.md",
-        "---\nname: demo\ndescription: D.\nprumo:\n  requires: [cli, cli, qmd]\n---\n\nBody.\n",
-    )
-    assert parse_skill_file(skill).requires == ("cli", "qmd")
-
-
-def test_prose_defaults_to_false(tmp_path: Path) -> None:
-    skill = _write(
-        tmp_path / "demo" / "SKILL.md",
-        "---\nname: demo\ndescription: A demo skill.\n---\n\nBody.\n",
-    )
-    m = parse_skill_file(skill)
-    assert m.prose is False
-    assert m.locale_lock is None
-
-
-def test_parses_prose_and_locale_lock(tmp_path: Path) -> None:
+def test_parses_locale_lock(tmp_path: Path) -> None:
     skill = _write(
         tmp_path / "cep" / "SKILL.md",
         (
@@ -267,47 +168,23 @@ def test_parses_prose_and_locale_lock(tmp_path: Path) -> None:
             "name: write-projeto-cep\n"
             "description: CEP.\n"
             "prumo:\n"
-            "  prose: true\n"
             "  locale_lock: pt-BR\n"
             "---\n\nBody.\n"
         ),
     )
     m = parse_skill_file(skill)
-    assert m.prose is True
     assert m.locale_lock == "pt-BR"
-    # campos conhecidos não vazam pra `extra`
-    assert "prose" not in m.extra and "locale_lock" not in m.extra
-
-
-def test_prose_must_be_boolean(tmp_path: Path) -> None:
-    skill = _write(
-        tmp_path / "bad" / "SKILL.md",
-        "---\nname: bad\ndescription: X.\nprumo:\n  prose: sim\n---\n\nBody.\n",
-    )
-    with pytest.raises(ManifestError) as ei:
-        parse_skill_file(skill)
-    assert "prumo.prose" in str(ei.value)
 
 
 def test_invalid_locale_lock_raises(tmp_path: Path) -> None:
     skill = _write(
         tmp_path / "bad" / "SKILL.md",
-        "---\nname: bad\ndescription: X.\nprumo:\n  prose: true\n  locale_lock: en\n---\n\nBody.\n",
+        "---\nname: bad\ndescription: X.\nprumo:\n  locale_lock: en\n---\n\nBody.\n",
     )
     with pytest.raises(ManifestError) as ei:
         parse_skill_file(skill)
     assert "locale_lock" in str(ei.value)
     assert "en-US" in str(ei.value)
-
-
-def test_locale_lock_without_prose_raises(tmp_path: Path) -> None:
-    skill = _write(
-        tmp_path / "bad" / "SKILL.md",
-        "---\nname: bad\ndescription: X.\nprumo:\n  locale_lock: pt-BR\n---\n\nBody.\n",
-    )
-    with pytest.raises(ManifestError) as ei:
-        parse_skill_file(skill)
-    assert "prose: true" in str(ei.value)
 
 
 # ---------------------------------------------------------------------------
@@ -321,17 +198,14 @@ def _skill_with_modes(root: Path) -> Path:
         root / "paper" / "modes" / "extract.md",
         "---\nname: extract\ndescription: Extrai PDF.\n"
         "allowed-tools: Read Bash(prumo paper *) Agent\n"
-        'argument-hint: "[citekey]"\n'
         'prumo:\n  phrases: ["resuma o paper X"]\n'
-        "  legacy: [paper-extract, paper-extract-all]\n"
         "  disclosure_task: structured extraction\n"
-        "  write_kind: paper\n"
-        "  requires: [cli]\n---\n\n# extract\n",
+        "  write_kind: [paper]\n---\n\n# extract\n",
     )
     _write(
         root / "paper" / "modes" / "library.md",
         '---\nname: library\ndescription: Sync.\nprumo:\n  phrases: ["sincroniza"]\n'
-        "  legacy: paper-manager\n---\n\n# library\n",
+        "---\n\n# library\n",
     )
     return root
 
@@ -340,17 +214,9 @@ def test_allowed_tools_tokeniza_parenteses_com_espaco(tmp_path: Path) -> None:
     root = _skill_with_modes(tmp_path)
     m = parse_skill_file(root / "paper" / "modes" / "extract.md")
     assert m.allowed_tools == ("Read", "Bash(prumo paper *)", "Agent")
-    assert m.argument_hint == "[citekey]"
     assert m.phrases == ("resuma o paper X",)
-    assert m.legacy == ("paper-extract", "paper-extract-all")
     assert m.disclosure_task == "structured extraction"
-    assert m.write_kind == "paper"
-    assert "phrases" not in m.extra and "legacy" not in m.extra
-
-
-def test_legacy_string_unica_vira_tupla(tmp_path: Path) -> None:
-    root = _skill_with_modes(tmp_path)
-    assert parse_skill_file(root / "paper" / "modes" / "library.md").legacy == ("paper-manager",)
+    assert m.write_kind == ("paper",)
 
 
 def test_load_modes_ordena_e_valida_nome_igual_ao_arquivo(tmp_path: Path) -> None:
@@ -382,31 +248,18 @@ def test_registry_anexa_modos_e_resolve_referencias(tmp_path: Path) -> None:
     ref = SkillRef("paper", "extract")
     assert ref.slug == "paper/extract"
     assert ref.invocation == "par:paper extract"
-    assert reg.legacy_map()["paper-extract-all"] == ref
     for value in (
         "paper/extract",
         "par:paper extract",
         "/par:paper extract",
-        "paper-extract",
-        "par:paper-extract",
     ):
         assert reg.resolve(value) == ref, value
     assert reg.resolve("paper") is None
+    assert reg.resolve("par:paper-extract") is None
     assert reg.resolve("nada/aqui") is None
     assert reg.find_mode(ref) is not None
     assert reg.find_mode(SkillRef("wiki", "query")) is None
     assert [r.slug for r, _ in reg.iter_modes()] == ["paper/extract", "paper/library"]
-
-
-def test_legacy_duplicado_entre_modos_eh_erro(tmp_path: Path) -> None:
-    root = _skill_with_modes(tmp_path)
-    _write(root / "wiki" / "SKILL.md", "---\nname: wiki\ndescription: w\n---\n")
-    _write(
-        root / "wiki" / "modes" / "query.md",
-        "---\nname: query\ndescription: q\nprumo:\n  phrases: [q]\n  legacy: paper-manager\n---\n",
-    )
-    with pytest.raises(ManifestError, match="paper-manager"):
-        load_skill_registry(root)
 
 
 def test_registry_tolerante_pula_skill_com_modo_malformado(tmp_path: Path) -> None:
@@ -430,41 +283,7 @@ def test_stale_guideline_warnings_olha_os_modos(tmp_path: Path) -> None:
     assert len(out) == 1 and "review critique" in out[0]
 
 
-# ---------------------------------------------------------------------------
-# Subcomando ausente = sem CLI (CLI global mais antigo que o plugin, 2026-09-12)
-# ---------------------------------------------------------------------------
-
 _REPO_SKILLS = Path(__file__).resolve().parents[3] / "skills"
-
-
-def _sem_bloco_runtime(text: str) -> str:
-    """Tira o bloco `prumo:runtime`, o único lugar que cita o nome das tools no Codex (ADR-0040)."""
-    return re.sub(
-        r"<!-- prumo:runtime:begin -->.*?<!-- prumo:runtime:end -->", "", text, flags=re.S
-    )
-
-
-def test_skills_use_plugin_mcp_prefix() -> None:
-    """No Claude o servidor do plugin é `mcp__plugin_par_prumo__*` (ADR-0037, B8); o
-    `mcp__prumo__*` do Codex só aparece no bloco runtime gerado."""
-    offenders = [
-        str(p.relative_to(_REPO_SKILLS))
-        for p in sorted(_REPO_SKILLS.rglob("*.md"))
-        if "mcp__prumo__" in _sem_bloco_runtime(p.read_text(encoding="utf-8"))
-    ]
-    assert offenders == []
-
-
-def test_skills_sem_contorno_de_subcomando_ausente() -> None:
-    """Com o lançador, o CLI vem pinado na versão do plugin: sem contorno de drift (A7)."""
-    agents = _REPO_SKILLS.parent / "agents"
-    files = sorted(_REPO_SKILLS.rglob("*.md")) + sorted(agents.glob("*.md"))
-    offenders = [
-        str(p.relative_to(_REPO_SKILLS.parent))
-        for p in files
-        if "No such command" in p.read_text(encoding="utf-8")
-    ]
-    assert offenders == []
 
 
 def test_skills_nao_citam_tools_mcp_do_qmd() -> None:
@@ -546,18 +365,6 @@ def test_paper_connect_fora_de_todo_frontmatter() -> None:
     assert [tok for tok in _all_allowed_tools() if "paper_connect" in tok] == []
 
 
-def test_porta_com_modo_cli_libera_prumo_version() -> None:
-    """O preflight `cli` manda rodar `prumo --version` primeiro: a porta pré-aprova (D5)."""
-    reg, _ = load_skill_registry(_REPO_SKILLS, strict=True)
-    offenders = [
-        n
-        for n in reg.names()
-        if any("cli" in m.requires for m in (reg.get(n), *reg.skills[n].modes))
-        and not any(_bash_rule_matches(t, "prumo --version") for t in reg.get(n).allowed_tools)
-    ]
-    assert offenders == []
-
-
 _REPO = Path(__file__).resolve().parents[3]
 _RETIRED_ZOTERO_TERMS = ("sync-annotations", "sync-notes", "sync-all", "paper_sync_all")
 
@@ -569,17 +376,6 @@ def test_nenhum_texto_do_plugin_cita_comando_zotero_aposentado() -> None:
             text = md.read_text(encoding="utf-8")
             hits += [f"{md.relative_to(_REPO)}: {t}" for t in _RETIRED_ZOTERO_TERMS if t in text]
     assert hits == [], hits
-
-
-def test_library_roteia_anotacoes_para_fora_do_par() -> None:
-    text = (_REPO / "skills" / "paper" / "modes" / "library.md").read_text(encoding="utf-8")
-    assert "### Anotações, notas e a biblioteca inteira do Zotero (fora do PAR)" in text
-    assert "Isso fica fora do PAR: o PAR não lê destaques nem notas do Zotero." in text
-    reg, _ = load_skill_registry(_REPO / "skills", strict=True)
-    mode = reg.find_mode(SkillRef("paper", "library"))
-    assert mode is not None
-    assert "o que eu anotei no Zotero sobre este paper" in mode.phrases
-    assert "importa minhas anotações do Zotero" not in mode.phrases
 
 
 def test_plugin_root_sempre_com_chaves() -> None:
@@ -605,19 +401,42 @@ def test_skills_nao_mandam_instalar_cli_a_parte() -> None:
     assert offenders == []
 
 
-def test_start_cobre_superficie_uv_e_tools() -> None:
-    """O `/par:start` checa superfície, versão, uv e as tools do plugin (§Fluxo)."""
+def test_start_cobre_instalacao_e_diagnostico() -> None:
+    """Os comandos e códigos que o `start` precisa trazer literalmente."""
     body = parse_skill_file(_REPO / "skills" / "start" / "SKILL.md").body
-    text = " ".join(body.split())
     for needle in (
         "PAR: falta o uv",
-        "mcp__plugin_par_prumo__",
         "uv tool uninstall prumo-assistant-for-researcher",
         "curl -LsSf https://astral.sh/uv/install.sh | sh",
-        "Better BibTeX ≥ 9.0.65",
+        "Better BibTeX 9.0.65",
         "npm install -g @tobilu/qmd",
-        "nunca ofereça instalar o CLI à parte",
-        "[skill_obsoleta]",
-        "[referencia_obsoleta]",
     ):
-        assert needle in text, needle
+        assert needle in body, needle
+
+
+def test_skills_cabem_no_teto() -> None:
+    """Menos é mais: a página inteira cabe na atenção do modelo (docs/decisoes.md, princípio 3)."""
+    limits = {"SKILL.md": 120, "modes": 120}
+    over = []
+    for p in sorted(_REPO_SKILLS.rglob("*.md")):
+        limit = limits.get(p.name) or limits.get(p.parent.name)
+        n = len(p.read_text(encoding="utf-8").splitlines())
+        if limit and n > limit:
+            over.append(f"{p.relative_to(_REPO_SKILLS)}: {n} > {limit}")
+    assert over == []
+
+
+def test_descricao_da_porta_cabe_no_padrao() -> None:
+    reg, _ = load_skill_registry(_REPO_SKILLS, strict=True)
+    assert [n for n in reg.names() if len(reg.get(n).description) > 1024] == []
+
+
+def test_links_relativos_das_skills_existem() -> None:
+    dead = []
+    for p in sorted(_REPO_SKILLS.rglob("*.md")):
+        for target in re.findall(r"(?<!!)\[[^\]]*\]\(([^)#\s]+)", p.read_text(encoding="utf-8")):
+            if "://" in target or "<" in target or p.parent.name == "templates":
+                continue
+            if not (p.parent / target).exists():
+                dead.append(f"{p.relative_to(_REPO_SKILLS)}: {target}")
+    assert dead == []

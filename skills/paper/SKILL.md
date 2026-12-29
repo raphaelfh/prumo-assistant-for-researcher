@@ -1,48 +1,43 @@
 ---
 name: paper
-description: "Acervo bibliográfico do pj_*: sincronizar com o Zotero, extrair PDFs em callout estruturado e checar se as citações sustentam as frases."
-when_to_use: |
-  Modos: extract, library, support. Frases típicas:
-  - extract: "resuma o paper X"; "extraia os principais pontos do paper"; "processa todos os papers novos"
-  - library: "sincroniza minha bibliografia"; "o que eu anotei no Zotero sobre este paper"; "encontra paper sobre Y"; "quem cita Z"; "marca o paper principal"; "liga o projeto à coleção do Zotero"
-  - support: "as referências batem com o que eu afirmo?"; "checa se as citações sustentam as frases"
-argument-hint: "[extract|library|support] [argumentos do modo]"
-allowed-tools: Read Write Edit Glob Grep Bash(prumo paper extract-prep *) Bash(prumo paper extract *) Bash(prumo paper sync-pdfs *) Bash(cat *) Agent Bash(prumo paper sync *) Bash(prumo paper graph *) Bash(prumo paper find *) Bash(prumo paper lint *) Bash(prumo paper set-primary *) Bash(prumo paper migrate-layout *) Bash(rg *) Bash(prumo paper verify-refs *) Bash(prumo validate *) Bash(prumo --version)
-prumo:
-  version: 2.0.0
-  agent_compat: [claude-code]
+description: 'Bibliografia do projeto pj_*: sincroniza a coleção do Zotero, extrai o PDF em resumo com página e trecho, e checa se cada citação sustenta a frase. Use para "sincroniza minha bibliografia", "resuma o paper X", "encontra paper sobre Y", "as referências batem com o que eu afirmo?". Para responder uma pergunta a partir do acervo, use wiki.'
+allowed-tools: Read Glob Grep Bash(prumo paper extract-prep *) Bash(prumo paper extract *) Bash(prumo paper sync-pdfs *) Bash(cat *) Agent Edit Bash(prumo paper sync *) Bash(prumo paper find *) Bash(prumo paper lint *) Bash(prumo paper set-primary *) Bash(prumo paper verify-refs *) Bash(prumo validate *)
 ---
 
-# paper — acervo bibliográfico
+# paper: bibliografia
 
-<!-- prumo:runtime:begin -->
-**PAR 0.72.11** · raiz do plugin: `${CLAUDE_PLUGIN_ROOT}` (se ali aparecer a variável `CLAUDE_PLUGIN_ROOT` em vez de um caminho, você está no Antigravity ou no Codex: a raiz é a pasta que contém o `skills/` ou o `agents/` deste arquivo)
-- CLI: `prumo`. Se `prumo` não existir nesta sessão (fora do Claude, ou hooks bloqueados pela organização), use `sh "${CLAUDE_PLUGIN_ROOT}/shims/prumo"` com a raiz acima: funciona igual, mas cada comando pode pedir permissão. No Antigravity e no Codex esse é o caminho normal: cada comando abre um shell novo, então escreva sempre a raiz por extenso, sem avisar nada sobre hooks. Onde o texto disser `prumo <args>`, rode `sh "<raiz>/shims/prumo" <args>`.
-- Tools MCP do PAR (servidor `prumo`): `mcp__plugin_par_prumo__*` no Claude, `mcp__prumo__*` no Codex; no Antigravity o prefixo é o nome da pasta do plugin, `<pasta>_prumo` (`par_prumo` na pasta `par`; o `prumo doctor` diz qual).
-- Invocação: o texto escreve `/par:<skill>` (Claude); no Codex e no app ChatGPT é `$par:<skill>`, no Antigravity `/<skill>`.
-- Agents: `${CLAUDE_PLUGIN_ROOT}/agents/`. No Antigravity, se houver as tools `define_subagent` e `invoke_subagent`, defina um subagent com o corpo do agent como instrução e invoque-o com a tarefa: o PDF longo fica fora desta conversa. Sem tool de subagent no host, leia o agent e siga-o você mesmo.
-- Base de conhecimento do pesquisador: `~/.config/prumo/` (ou `$XDG_CONFIG_HOME/prumo/`), se existir. Em pergunta ou tarefa de redação, método, análise de dados ou machine learning, ANTES de responder liste a base (`ls -R`), leia os arquivos pertinentes e diga ao usuário qual usou, ou que nenhum era pertinente. Nos modos que rodam `prumo write prep`, o índice já vem em `knowledge` (caminho e título).
-<!-- prumo:runtime:end -->
+**Resultado esperado.** Um acervo em que cada afirmação pode ser rastreada até a página do paper.
 
-Escolha o modo antes de agir:
-
-1. **Argumento explícito vence.** `/par:paper extract @smith2024` → modo `extract`.
-2. **Senão, pela intenção**, usando a tabela abaixo.
-3. **Ambíguo entre modos → faça UMA pergunta** listando os candidatos com uma frase de exemplo cada. Na dúvida entre gerar e orientar, oriente.
-4. **Leia `modes/<modo>.md` inteiro antes de qualquer operação.** Este arquivo não contém instrução operacional; o preflight e o procedimento de cada modo estão lá.
+Escolha o modo pelo argumento ou pelo pedido e leia o arquivo dele antes de agir. Se dois modos
+servirem, faça uma pergunta só.
 
 <!-- prumo:modes-table:begin -->
-| Você diz | Modo |
-|---|---|
-| "resuma o paper X" | `extract` |
-| "extraia os principais pontos do paper" | `extract` |
-| "processa todos os papers novos" | `extract` |
-| "sincroniza minha bibliografia" | `library` |
-| "o que eu anotei no Zotero sobre este paper" | `library` |
-| "encontra paper sobre Y" | `library` |
-| "quem cita Z" | `library` |
-| "marca o paper principal" | `library` |
-| "liga o projeto à coleção do Zotero" | `library` |
-| "as referências batem com o que eu afirmo?" | `support` |
-| "checa se as citações sustentam as frases" | `support` |
+| Modo | Resultado | Você diz |
+|---|---|---|
+| [`extract`](modes/extract.md) | Resumo estruturado de um PDF do acervo, com página e trecho de cada afirmação central. | "resuma o paper X"; "extraia os principais pontos do paper"; "processa todos os papers novos" |
+| [`library`](modes/library.md) | Acervo do projeto em dia com o Zotero: notas, PDFs, busca e auditoria. | "sincroniza minha bibliografia"; "o que eu anotei no Zotero sobre este paper"; "encontra paper sobre Y"; "quem cita Z"; "marca o paper principal"; "liga o projeto à coleção do Zotero" |
+| [`support`](modes/support.md) | Diz se cada citação de uma página sustenta a frase que a cita, lendo o PDF. Só sinaliza. | "as referências batem com o que eu afirmo?"; "checa se as citações sustentam as frases" |
 <!-- prumo:modes-table:end -->
+
+<!-- prumo:guardrails:begin -->
+**Objetivo do PAR.** Levar um estudo em saúde da pergunta ao manuscrito, no fluxo próprio do tipo de estudo, com cada afirmação ligada a uma fonte e cada decisão nas mãos do pesquisador.
+
+**Guardrails**
+1. **Fonte ou lacuna.** Cite só o que está no acervo ou o que você abriu. Sem fonte, escreva `[REF FALTANTE: <o que falta>]`.
+2. **Nada inventado.** Número, resultado, registro e saída de comando vêm de dado ou execução real.
+3. **O tipo de estudo manda.** Siga o cartão do tipo. Sem pergunta fechada, diga isso antes de seguir.
+4. **O pesquisador decide.** Proponha e sinalize. Mudar a pergunta, aceitar revisão, apagar e sobrescrever texto dele pedem um "sim".
+5. **O exato é do CLI.** O que o `prumo` faz não se refaz à mão, nem se simula quando falha.
+6. **Cada arquivo tem dono.** O `.bib` é do Better BibTeX e os blocos `<!-- ...:begin -->` são do `prumo`. Não edite nenhum dos dois.
+7. **Dado de paciente não sai do computador.** Fora do git e da busca web. No texto, só agregados; linha individual, só se o `AGENTS.md` do projeto disser que o dado é anonimizado.
+8. **Ética em pesquisa fica fora.** O PAR organiza o documento com o que o pesquisador informa e não opina.
+<!-- prumo:guardrails:end -->
+
+<!-- prumo:runtime:begin -->
+**PAR 0.72.11** · raiz do plugin: `${CLAUDE_PLUGIN_ROOT}` (se aparecer a variável em vez de um caminho, você está no Antigravity: a raiz é a pasta que contém este arquivo e o `shims/`)
+- **CLI:** `prumo <args>`. No Antigravity, ou se `prumo` não existir, `sh "<raiz>/shims/prumo" <args>`, com a raiz por extenso em cada comando.
+- **Falhou?** Uma linha `PAR:` traz a correção: repasse-a e pare. Se faltar o CLI ou um projeto `pj_*`, use `/par:start`.
+- **Skills:** `/par:<skill>` no Claude, `/<skill>` no Antigravity.
+- **Agents:** em `<raiz>/agents/`. Se o host não registrar o agent, despache um subagent com o corpo do arquivo; sem subagent, siga-o você mesmo.
+- **Base pessoal:** `~/.config/prumo/`, se existir. Ao escrever, planejar análise ou revisar, leia o que for pertinente e diga o que usou.
+<!-- prumo:runtime:end -->

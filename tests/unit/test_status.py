@@ -4,18 +4,16 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import pytest
-import yaml
 from typer.testing import CliRunner
 
 from par.cli import app
 from par.core.paths import resolve_resource
 from par.core.skills import SkillRef, SkillRegistry, load_skill_registry
 from par.domains.paper.callout import hash_template
-from par.domains.protocol.picot_io import write_picot
-from par.domains.protocol.schemas.v1 import Hypothesis, PicotSpec
+from par.domains.protocol.question_io import write_question
+from par.domains.protocol.schemas.v1 import Hypothesis, QuestionSpec
 from par.status import ProjectStatus, project_status, render_status, status_to_dict
 
 runner = CliRunner()
@@ -56,20 +54,24 @@ def _current_hash(pj: Path) -> str:
     return hash_template(pj / ".claude" / "paper_extraction.md")
 
 
-def _picot(pj: Path) -> None:
-    write_picot(
+def _closed_question(pj: Path) -> None:
+    write_question(
         pj,
-        PicotSpec(
+        QuestionSpec(
             type="clinical",
-            created_at="2026-09-12",
-            last_updated="2026-09-12",
+            question="Em P, I comparada a C produz O em T?",
+            created_at="2026-10-01",
+            last_updated="2026-10-01",
             version=1,
-            population="adultos",
-            intervention="modelo",
-            comparison="escore",
-            outcome="AUROC",
-            time="retrospectivo",
-            hypothesis=Hypothesis(statement="s", rationale="r", metrics=["AUROC"]),
+            framework="PICOT",
+            elements={
+                "population": "P",
+                "intervention": "I",
+                "comparison": "C",
+                "outcome": "O",
+                "time": "T",
+            },
+            hypothesis=Hypothesis(statement="s", rationale="r", metrics=["m"]),
         ),
     )
 
@@ -77,25 +79,13 @@ def _picot(pj: Path) -> None:
 def _ready_for_writing(pj: Path) -> None:
     _bib(pj, "a")
     _paper(pj, "a", extract=True, hash_=_current_hash(pj))
-    _picot(pj)
+    _closed_question(pj)
 
 
 def _draft(pj: Path, scope: str = "principal") -> None:
     writing = pj / "docs" / "studies" / scope / "writing"
     writing.mkdir(parents=True, exist_ok=True)
     (writing / "paper-2026-09-12-x.md").write_text("# draft\n", encoding="utf-8")
-
-
-def _review(pj: Path, kinds: tuple[str, ...], marks: str, scope: str = "principal") -> None:
-    d = pj / "reviews" / f"studies__{scope}__writing__paper-2026-09-12-x"
-    d.mkdir(parents=True)
-    events: dict[str, Any] = {
-        "schema_version": "ReviewEventsFile/v1",
-        "page": "docs/studies/principal/writing/paper-2026-09-12-x.md",
-        "events": [{"kind": k, "detail": "d"} for k in kinds],
-    }
-    (d / "events.yaml").write_text(yaml.safe_dump(events), encoding="utf-8")
-    (d / "review.md").write_text(marks, encoding="utf-8")
 
 
 def _states(st: ProjectStatus) -> dict[str, str]:
@@ -129,7 +119,7 @@ def test_pergunta_fechada_e_bib_placeholder_pede_a_bibliografia(
     tmp_path: Path, registry: SkillRegistry
 ) -> None:
     pj = _init(tmp_path)
-    _picot(pj)
+    _closed_question(pj)
     st = project_status(pj, registry=registry)
     assert _states(st)["question"] == "done"
     assert _states(st)["library"] == "current"
@@ -138,7 +128,7 @@ def test_pergunta_fechada_e_bib_placeholder_pede_a_bibliografia(
 
 def test_paper_com_pdf_sem_extract_pede_extract(tmp_path: Path, registry: SkillRegistry) -> None:
     pj = _init(tmp_path)
-    _picot(pj)
+    _closed_question(pj)
     _bib(pj, "a", "b")
     _paper(pj, "a")
     _paper(pj, "b", pdf=False)
@@ -164,50 +154,29 @@ def test_sem_pergunta_pede_question(tmp_path: Path, registry: SkillRegistry) -> 
     _bib(pj, "a")
     _paper(pj, "a", extract=True, hash_=_current_hash(pj))
     st = project_status(pj, registry=registry)
-    assert st.picot.closed is False and st.picot.error is None
+    assert st.question.closed is False and st.question.error is None
     assert st.next is not None and (st.next.skill, st.next.mode) == ("protocol", "question")
 
 
-def test_picot_invalida_reporta_erro(tmp_path: Path, registry: SkillRegistry) -> None:
+def test_pergunta_invalida_reporta_erro(tmp_path: Path, registry: SkillRegistry) -> None:
     pj = _init(tmp_path)
-    (pj / ".claude" / "picot.toml").write_text('[picot]\ntype = "clinical"\n', encoding="utf-8")
+    (pj / ".claude" / "question.toml").write_text(
+        '[question]\ntype = "clinical"\n', encoding="utf-8"
+    )
     st = project_status(pj, registry=registry)
-    assert st.picot.closed is False
-    assert st.picot.error
+    assert st.question.closed is False
+    assert st.question.error
 
 
-def test_picot_fechada_sem_draft_pede_manuscript(tmp_path: Path, registry: SkillRegistry) -> None:
-    pj = _init(tmp_path)
-    _ready_for_writing(pj)
-    st = project_status(pj, registry=registry)
-    assert st.picot.closed is True
-    assert st.next is not None
-    assert (st.next.skill, st.next.mode, st.next.scope) == ("write", "manuscript", "principal")
-
-
-def test_evento_ambiguo_pede_reconcile(tmp_path: Path, registry: SkillRegistry) -> None:
-    pj = _init(tmp_path)
-    _ready_for_writing(pj)
-    _draft(pj)
-    _review(pj, ("unanchored-mark", "applied"), "texto {++novo++} e {--velho--}\n")
-    st = project_status(pj, registry=registry)
-    review = st.scopes[0].reviews[0]
-    assert (review.reconcile_events, review.pending_marks) == (1, 2)
-    assert st.next is not None
-    assert (st.next.skill, st.next.mode, st.next.scope) == ("review", "reconcile", "principal")
-
-
-def test_eventos_nao_bloqueantes_nao_pedem_reconcile(
+def test_pergunta_fechada_sem_draft_pede_manuscript(
     tmp_path: Path, registry: SkillRegistry
 ) -> None:
     pj = _init(tmp_path)
     _ready_for_writing(pj)
-    _draft(pj)
-    _review(pj, ("applied", "citation-drop"), "texto limpo\n")
     st = project_status(pj, registry=registry)
-    assert st.scopes[0].drafts == ("paper-2026-09-12-x.md",)
-    assert _states(st)["review:principal"] == "done"
-    assert st.next is not None and (st.next.skill, st.next.mode) == ("write", "export")
+    assert st.question.closed is True
+    assert st.next is not None
+    assert (st.next.skill, st.next.mode, st.next.scope) == ("write", "manuscript", "principal")
 
 
 def test_multi_escopo_lista_todos_e_scope_filtra(tmp_path: Path, registry: SkillRegistry) -> None:
@@ -293,7 +262,7 @@ def test_leitura_sem_paper_no_acervo_nao_esta_feita(
     tmp_path: Path, registry: SkillRegistry
 ) -> None:
     pj = _init(tmp_path)
-    _picot(pj)
+    _closed_question(pj)
     _bib(pj, "a")
     st = project_status(pj, registry=registry)
     reading = next(s for s in st.stages if s.id == "reading")
@@ -395,7 +364,7 @@ def test_extract_desatualizado_vira_atencao_sem_bloquear(
     tmp_path: Path, registry: SkillRegistry
 ) -> None:
     pj = _init(tmp_path)
-    _picot(pj)
+    _closed_question(pj)
     _bib(pj, "a")
     _paper(pj, "a", extract=True, hash_="000000000000")
     st = project_status(pj, registry=registry)
@@ -429,6 +398,22 @@ def test_protocol_preenchido_fica_feito(tmp_path: Path) -> None:
     assert _states(st)["writing:principal"] == "current"
 
 
+def test_plano_gerado_pelo_sap_tira_o_esqueleto_da_pendencia(tmp_path: Path) -> None:
+    pj = _init_protocol(tmp_path)
+    _ready_for_writing(pj)
+    writing = pj / "docs" / "studies" / "principal" / "writing"
+    (writing / "statistics-2026-12-24-x.md").write_text("# Plano\n", encoding="utf-8")
+    protocol = next(s for s in project_status(pj).stages if s.id == "protocol")
+    assert "statistical_analysis_plan_skeleton.md" not in protocol.summary
+    assert "projeto-cep.md" in protocol.summary
+
+    (writing / "projeto-cep-2026-12-24-x.md").write_text("# Projeto\n", encoding="utf-8")
+    stages = {s.id: s for s in project_status(pj).stages}
+    assert stages["protocol"].state == "done"
+    # documento de protocolo não é draft do manuscrito
+    assert stages["writing"].summary == "sem draft"
+
+
 def test_sem_modulo_protocol_nao_ha_etapa_protocol(tmp_path: Path) -> None:
     st = project_status(_init(tmp_path))
     assert all(s.id != "protocol" for s in st.stages)
@@ -454,7 +439,7 @@ def test_next_do_json_e_o_da_etapa_atual(tmp_path: Path) -> None:
     current = [s for s in payload["stages"] if s["state"] == "current"]
     assert len(current) == 1
     assert payload["next"] == current[0]["next"]
-    assert {"library", "extracts", "question", "picot", "scopes", "next"} <= payload.keys()
+    assert {"library", "extracts", "question", "scopes", "next"} <= payload.keys()
 
 
 def test_texto_tem_uma_linha_por_etapa(tmp_path: Path) -> None:

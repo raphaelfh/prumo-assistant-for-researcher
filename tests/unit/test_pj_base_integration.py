@@ -98,7 +98,7 @@ def test_core_is_minimal_and_modules_rebuild(tmp_path: Path) -> None:
         "docs/protocol.md",
         "docs/templates/README.md",
         ".claude/rules/ml_stack.md",
-        ".claude/rules/coding_style.md",
+        ".claude/rules/ml_modeling.md",
         "docs/concepts",
         "docs/findings",
         "pyproject.toml",
@@ -129,17 +129,6 @@ def test_core_is_minimal_and_modules_rebuild(tmp_path: Path) -> None:
     assert runner.invoke(app, ["add", "ml", "-t", str(target)]).exit_code == 0
     assert (target / "docs" / "studies" / "principal" / "writing" / "protocol.md").is_file()
     assert (target / ".claude" / "rules" / "ml_stack.md").is_file()
-
-
-def test_scaffold_nao_carrega_invocacao_antiga() -> None:
-    from par.core.paths import resolve_resource
-    from par.core.skill_refs import scan_skill_refs
-    from par.core.skills import load_skill_registry
-
-    registry, _ = load_skill_registry(resolve_resource("skills"))
-    for base in ("pj_base", "modules"):
-        raiz = resolve_resource("templates") / base
-        assert scan_skill_refs(raiz, registry.legacy_map()) == [], base
 
 
 #: Trecho entre crases (inline code) — placeholder ali dentro renderiza.

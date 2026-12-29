@@ -1,9 +1,8 @@
-"""Verificação de referências do ``_references.bib`` — Fase 4 da ponte.
+"""Verificação de referências do ``_references.bib``.
 
-Camada NATIVA determinística: existência do DOI no Crossref, retração via
-Crossref ``filter=updates:`` e PubMed ``pubtype``, identidade de título. É o
-único gate (achado ``error`` → exit 1 no CLI). Classificação citação-suporte é
-do modo ``paper support`` (LLM sinaliza, nunca bloqueia).
+Camada determinística: existência do DOI no Crossref, retração (Crossref
+``filter=updates:`` e PubMed ``pubtype``) e identidade de título. É o único gate (achado
+``error`` → exit 1); se a citação sustenta a frase é assunto do modo ``paper support``.
 
 Privacidade (ADR-0018): só DOIs/PMIDs saem da máquina.
 Respostas ficam em cache local (TTL 7 dias) em ``default_cache_path()``.
@@ -26,8 +25,7 @@ from urllib.parse import quote
 from par._version import __version__
 from par.core import pj_layout
 from par.core.bib import BibEntry, extract_field, parse_bib
-from par.core.citations import scan_marked_citekeys
-from par.domains.paper.graph import extract_citekeys
+from par.core.citations import iter_citekeys, scan_marked_citekeys
 
 _USER_AGENT = f"prumo-assistant-for-researcher/{__version__} (+https://github.com/raphaelfh/prumo-assistant-for-researcher)"
 
@@ -430,13 +428,8 @@ def _page_scope_citekeys(body: str, known: set[str]) -> list[str]:
     contra retratação como qualquer outra. O filtro por ``known`` é o que
     torna a captura ampla segura aqui — ``@fulano`` em prosa não está no bib
     e cai fora.
-
-    Delega a :func:`~par.domains.paper.graph.extract_citekeys`, que
-    já é essa política ("ampla, filtrada por ``known``") no mesmo domínio —
-    manter duas cópias significaria dois lugares a lembrar quando ela ganhar
-    nuance.
     """
-    return extract_citekeys(body, known)
+    return [key for key in iter_citekeys(body) if key in known]
 
 
 def verify_refs(
@@ -529,9 +522,8 @@ def verify_refs(
                 )
             )
     else:
-        # dedup por citekey (emenda pós-review T2): uma citekey duplicada não
-        # pode contar 2x no escopo — o achado duplicate-citekey já cobre o
-        # problema uma única vez por citekey, não uma vez por ocorrência no bib.
+        # Uma citekey duplicada conta uma vez no escopo: o achado duplicate-citekey
+        # já cobre o problema.
         scope = list(dict.fromkeys(e.citekey for e in entries))
 
     cache = RefCache(path=cache_path or default_cache_path())

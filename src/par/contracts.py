@@ -1,13 +1,10 @@
-"""Registry dos contratos que o CLI valida (spec 2026-09-12, D3).
+"""Registry dos contratos que o CLI valida (``prumo validate <schema>``).
 
-Subagents devolvem JSON; quem o persiste valida no próprio comando (``prumo paper
-extract`` valida ``PaperCallout/v1``). Os contratos que ninguém persiste —
-veredito de suporte e relatório de revisão — precisam de um consumidor
-determinístico para que "JSON inválido → 1 retry com o erro" seja verificável
-(Princípio II). É este módulo, exposto como ``prumo validate <schema>``.
+Subagents devolvem JSON, e quem o persiste valida no próprio comando. Os contratos que
+ninguém persiste (veredito de suporte e relatório de revisão) são validados aqui, para
+que "JSON inválido → 1 retry com o erro" seja verificável.
 
-Vive no topo do pacote, como ``mcp_server.py`` e ``status.py`` (ADR-0017): lê
-schemas de mais de um domínio.
+Vive no topo do pacote (ADR-0017): lê schemas de mais de um domínio.
 """
 
 from __future__ import annotations
@@ -65,7 +62,7 @@ def _normalize(text: str) -> str:
 
 
 def _check_quotes(report: PeerReviewReport) -> None:
-    """Confere cada ``quote`` e cada ``citekey`` contra o texto de ``draft_path`` (Princípio II).
+    """Confere cada ``quote`` e cada ``citekey`` contra o texto de ``draft_path``.
 
     Regras: ``quote`` com no máximo ``_QUOTE_MAX_WORDS`` palavras e substring literal
     do draft, com espaços normalizados; ``citekey`` de ``citation_checks`` presente

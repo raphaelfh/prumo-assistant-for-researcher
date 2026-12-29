@@ -5,18 +5,17 @@ Uso:
 
 Falha (exit 1) se qualquer manifest for inválido. Pensado para rodar:
 - localmente antes de commit;
-- no GitHub Actions (workflow validate-manifests.yml);
-- como pre-commit hook futuro.
+- no GitHub Actions (ci.yml).
 
 Também valida coerência cruzada:
 - plugin.version == marketplace.plugins[<self>].version
 - plugin.displayName == marketplace.plugins[<self>].displayName (o do marketplace
   vence no card do Desktop; divergir mostraria títulos diferentes por superfície)
 - plugin.name aparece em marketplace.plugins
-- os manifests do Antigravity e do Codex (ADR-0040) repetem name, version e
-  description do manifest do Claude, e o MCP de cada host roda o mesmo lançador
+- o manifest do Antigravity (ADR-0040) repete name, version e description do
+  manifest do Claude
 - o contrato do Antigravity (ADR-0050): manifesto só com chaves conhecidas (ele
-  recusa as outras), `mcp_config.json` só com o `prumo`, `rules/AGENTS.md` com o
+  recusa as outras), `rules/AGENTS.md` com o
   bloco gerado e nenhum `hooks.json` na raiz
 """
 
@@ -78,14 +77,8 @@ def cross_check(plugin: dict, marketplace: dict) -> list[str]:
     return issues
 
 
-# Manifests por host (ADR-0040): mesma identidade, MCP pelo mesmo lançador.
-HOST_MANIFESTS = (".antigravity-plugin/plugin.json", ".codex-plugin/plugin.json")
-# O Codex (0.163) não expande ${PLUGIN_ROOT}, mas resolve `cwd: "."` na raiz do plugin.
-HOST_MCP = {
-    ".mcp.json": "${CLAUDE_PLUGIN_ROOT}",
-    "mcp_config.json": "${PLUGIN_ROOT}",
-    "mcp.json": ".",
-}
+# Manifests por host (ADR-0040): mesma identidade.
+HOST_MANIFESTS = (".antigravity-plugin/plugin.json",)
 
 
 def hosts_check(plugin: dict) -> list[str]:
@@ -95,14 +88,6 @@ def hosts_check(plugin: dict) -> list[str]:
         for key in ("name", "version", "description"):
             if host.get(key) != plugin.get(key):
                 issues.append(f"  • {rel}#{key}={host.get(key)!r} ≠ .claude-plugin={plugin.get(key)!r}")
-    for rel, root in HOST_MCP.items():
-        server = load_json(REPO / rel).get("mcpServers", {}).get("prumo", {})
-        if server.get("command") != "/bin/sh" or server.get("args") != [
-            f"{root}/shims/prumo",
-            "mcp",
-            "serve",
-        ]:
-            issues.append(f"  • {rel}: o servidor prumo deve ser /bin/sh {root}/shims/prumo mcp serve")
     return issues
 
 
@@ -135,9 +120,6 @@ def antigravity_check() -> list[str]:
     logo = manifest.get("logo")
     if logo and not (REPO / logo).is_file():
         issues.append(f"  • .antigravity-plugin/plugin.json#logo: {logo} não existe")
-    servers = load_json(REPO / "mcp_config.json").get("mcpServers", {})
-    if set(servers) != {"prumo"}:
-        issues.append(f"  • mcp_config.json: só o servidor prumo, achei {sorted(servers)}")
     rules = REPO / "rules"
     names = sorted(p.name for p in rules.iterdir()) if rules.is_dir() else []
     if names != ["AGENTS.md"]:
@@ -175,17 +157,17 @@ def main() -> int:
 
     host_issues = hosts_check(plugin)
     if host_issues:
-        failures.append("coerência entre hosts (Claude, Antigravity, Codex):")
+        failures.append("coerência entre hosts (Claude, Antigravity):")
         failures.extend(host_issues)
     else:
-        print("✓ coerência entre hosts (Claude, Antigravity, Codex)")
+        print("✓ coerência entre hosts (Claude, Antigravity)")
 
     ag_issues = antigravity_check()
     if ag_issues:
         failures.append("contrato do Antigravity:")
         failures.extend(ag_issues)
     else:
-        print("✓ contrato do Antigravity (manifesto, mcp_config.json, rules/)")
+        print("✓ contrato do Antigravity (manifesto, rules/)")
 
     if failures:
         print("\n--- FALHAS ---", file=sys.stderr)

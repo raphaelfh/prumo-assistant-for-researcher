@@ -1,21 +1,7 @@
-"""``prumo`` — entry point CLI (Typer).
+"""``prumo``: ponto de entrada do CLI (Typer).
 
-Filosofia: este arquivo é a **fina fachada** que costura os comandos do CLI.
-Lógica real fica em ``core/`` (transversal) e ``domains/`` (a entrar nos PR1+).
-Aqui só tem: parsing de args, chamada da função certa, formatação de saída.
-
-Comandos disponíveis no PR0 (fundação):
-
-- ``prumo --version`` — mostra a versão
-- ``prumo init [project]`` — cria estrutura de ``pj_*`` a partir do template
-  (wizard interativo se ``project`` for omitido)
-- ``prumo doctor [path]`` — health-check do projeto e das skills instaladas
-- ``prumo status [path]`` — onde o estudo está e a próxima frase (só lê o disco)
-- ``prumo validate <schema>`` — valida o JSON de um subagent contra o contrato
-
-Subcomandos por domínio (``prumo paper ...``, ``prumo wiki ...``, ...) entram
-nos PR1-2. O ``cli.py`` apenas registra esses sub-apps quando os domínios
-forem implementados.
+Fachada fina: parsing de args, chamada da função certa e formatação de saída. A lógica
+mora em ``core/`` (transversal) e ``domains/``, que registra aqui os seus sub-apps.
 """
 
 from __future__ import annotations
@@ -36,30 +22,27 @@ from rich.text import Text
 
 from par import (
     ConfigError,
-    ManifestError,
     PrumoError,
     __version__,
 )
 from par.contracts import validate_contract
-from par.core import notebooks, pj_layout, wsl
+from par.core import notebooks, pj_layout
 from par.core.bib_filter import bib_filter_issues, install_bib_filter
 from par.core.cli_io import read_stdin_json
 from par.core.cli_op import cli_run
 from par.core.config import (
-    DEFAULTS,
     INTERACTION_LANGUAGES,
+    default_min_cell,
     load_project_config,
     set_config_values,
 )
 from par.core.deps import check_external_deps
-from par.core.feedback import legacy_feedback_warnings
 from par.core.output import Console
 from par.core.packaging import packaging_issues
 from par.core.paths import antigravity_note, find_resource, resolve_resource
 from par.core.project_rules import (
-    LEGACY_RULE_RELPATH,
+    drops_min_cell,
     low_min_cell_warning,
-    retire_legacy_rule,
     sync_claude_import,
     sync_project_rules,
 )
@@ -73,7 +56,6 @@ from par.core.scaffold import (
     discover_modules,
     get_module,
     is_applied,
-    migrate_project_context,
     module_chain,
     module_requires_pkg,
     module_requires_scope,
@@ -82,16 +64,7 @@ from par.core.scaffold import (
     template_drift,
 )
 from par.core.scaffold import overlay as _overlay
-from par.core.skill_refs import (
-    backup_plugin_copies,
-    exclude_paths,
-    migrate_skill_names,
-    obsolete_ref_warnings,
-    plugin_copies,
-    scan_skill_refs,
-)
-from par.core.skills import SkillRef, bundled_skill_registry, load_skill_registry
-from par.domains.capture.cli import capture_command
+from par.core.skills import bundled_skill_registry, load_skill_registry
 from par.domains.paper.cli import paper_app
 from par.domains.paper.connect import bib_is_placeholder
 from par.domains.paper.linkcheck import check_link
@@ -115,9 +88,6 @@ app.add_typer(paper_app)
 app.add_typer(protocol_app)
 app.add_typer(wiki_app)
 app.add_typer(write_app)
-app.command(
-    "capture", help="Classifica input (URL, DOI, arXiv, PDF, citekey) e sugere próximo passo."
-)(capture_command)
 
 # Referência ao stdin capturada na importação. Usada para decidir se um comando
 # roda em modo interativo. Capturamos o objeto (em vez de ler ``sys.stdin``
@@ -178,57 +148,6 @@ def _resolve_template_dir() -> Path:
 def _resolve_skills_dir() -> Path | None:
     """Localiza ``skills/`` da fonte (raiz do plugin) ou retorna ``None``."""
     return find_resource("skills")
-
-
-def _legacy_skill_map() -> dict[str, SkillRef]:
-    """Nomes de skill antigos → modo novo, lidos do bundle (vazio sem bundle)."""
-    registry = bundled_skill_registry()
-    return registry.legacy_map() if registry else {}
-
-
-def _plugin_skill_names() -> set[str]:
-    """Nomes de skill do PAR, atuais e antigos (vazio sem bundle) — A11."""
-    registry = bundled_skill_registry()
-    if registry is None:
-        return set()
-    return set(registry.names()) | set(registry.legacy_map())
-
-
-def _plugin_agent_files() -> set[str]:
-    """Arquivos ``agents/*.md`` do plugin (vazio sem o diretório) — A11."""
-    agents_dir = find_resource("agents")
-    if agents_dir is None:
-        return set()
-    return {p.name for p in agents_dir.glob("*.md") if p.is_file()}
-
-
-def _plugin_copies(pj_root: Path) -> list[str]:
-    """Cópias do que o plugin provê, deixadas no pj por versões antigas do PAR (A11)."""
-    return plugin_copies(pj_root, _plugin_skill_names(), _plugin_agent_files())
-
-
-def _group_paths(rels: list[str]) -> str:
-    """``a/x, a/y, b/z`` vira ``a/{x, y}, b/z``: cada diretório é dito uma vez (Princípio VIII)."""
-    groups: dict[str, list[str]] = {}
-    for rel in rels:
-        parent, _, name = rel.rpartition("/")
-        groups.setdefault(parent, []).append(name)
-    return ", ".join(
-        f"{parent}/{names[0]}" if len(names) == 1 else f"{parent}/{{{', '.join(names)}}}"
-        for parent, names in groups.items()
-    )
-
-
-def _recreate_hint(rels: Sequence[str]) -> str:
-    """Conselho de recriar a skill customizada, só se alguma cópia é skill (ou ``""``)."""
-    if not any(rel.startswith(".claude/skills/") for rel in rels):
-        return ""
-    return "se você customizou uma skill, recrie-a com outro nome em .claude/skills/<um-nome-seu>/"
-
-
-def _legacy_stamp() -> str:
-    """Carimbo do diretório de backup das cópias (seam de teste)."""
-    return datetime.now().strftime("%Y%m%d-%H%M%S")
 
 
 def _validate_project_name(raw: str) -> tuple[Path, str]:
@@ -382,12 +301,23 @@ def _wizard(console: Console, default_target: str | None = None) -> WizardAnswer
     if mode != MODE_MERGE:
         lang = typer.prompt("Idioma da conversa com o agente [pt-BR/en-US]", default="pt-BR")
         patient_data = typer.confirm("O projeto usa dado de paciente?", default=True)
+        identifiable = patient_data and typer.confirm(
+            "O dado identifica o paciente (nome, prontuário, CPF, texto livre, DICOM com "
+            "cabeçalho)?",
+            default=False,
+        )
         min_cell = (
-            typer.prompt("Célula mínima para contagem de pacientes (0 desliga)", default=5)
+            typer.prompt(
+                "Célula mínima para contagem de pacientes (0 desliga; veja se o CEP ou quem "
+                "cedeu o dado exige)",
+                default=default_min_cell(identifiable),
+            )
             if patient_data
             else None
         )
-        options = _project_options(lang, patient_data=patient_data, min_cell=min_cell)
+        options = _project_options(
+            lang, patient_data=patient_data, identifiable=identifiable, min_cell=min_cell
+        )
 
     # 3. git init (apenas se MODE_NEW)
     init_git = False
@@ -405,7 +335,11 @@ def _wizard(console: Console, default_target: str | None = None) -> WizardAnswer
 
 
 def _project_options(
-    lang: str | None, *, patient_data: bool, min_cell: int | None = None
+    lang: str | None,
+    *,
+    patient_data: bool,
+    identifiable: bool = False,
+    min_cell: int | None = None,
 ) -> dict[tuple[str, str], str | bool | int]:
     """Só o que difere do default vira chave gravada: o caminho feliz não toca a config.
 
@@ -417,13 +351,20 @@ def _project_options(
             f"idioma '{lang}' inválido; use um de {sorted(INTERACTION_LANGUAGES)}.",
             param_hint="--lang",
         )
+    if identifiable and not patient_data:
+        raise typer.BadParameter(
+            "--identifiable e --no-patient-data se contradizem; use só um.",
+            param_hint="--identifiable",
+        )
     options: dict[tuple[str, str], str | bool | int] = {}
     if lang == "en-US":
         options[("interaction", "language")] = "en-US"
         options[("paper_extract", "language")] = "en"
     if not patient_data:
         options[("safe_outputs", "patient_data")] = False
-    if min_cell is not None and min_cell != DEFAULTS["safe_outputs"]["min_cell"]:
+    if identifiable:
+        options[("safe_outputs", "identifiable")] = True
+    if min_cell is not None and min_cell != default_min_cell(identifiable):
         options[("safe_outputs", "min_cell")] = min_cell
     return options
 
@@ -503,7 +444,14 @@ def init_command(
         bool,
         typer.Option(
             "--no-patient-data",
-            help="Projeto sem dado de paciente (revisão, dado público): dispensa a célula mínima.",
+            help="Projeto sem dado de paciente (revisão de literatura, dado público).",
+        ),
+    ] = False,
+    identifiable: Annotated[
+        bool,
+        typer.Option(
+            "--identifiable",
+            help="O dado identifica o paciente: liga a célula mínima 5 e proíbe expor linhas.",
         ),
     ] = False,
 ) -> None:
@@ -543,7 +491,9 @@ def init_command(
             console.error("Informe o nome do projeto ou rode em terminal interativo (TTY).")
             raise typer.Exit(code=2)
         target, _ = _validate_project_name(project)
-        options = _project_options(lang, patient_data=not no_patient_data)
+        options = _project_options(
+            lang, patient_data=not no_patient_data, identifiable=identifiable
+        )
         init_git_flag = init_git
         # Sem wizard, ninguém escolhe slug — o template já nasce com
         # `docs/studies/principal/` (default da decisão de layout por escopo).
@@ -656,9 +606,8 @@ def init_command(
         verb = {MODE_NEW: "criado", MODE_MERGE: "mesclado", MODE_FORCE: "recriado"}[mode]
         console.success(f"Projeto {verb} em {target}")
         if mode == MODE_MERGE and not json_mode:
-            # Sem marcação Rich embutida (Fix pós-review, Crítico #2 do
-            # Console: `info()` agora sempre `markup=False`) — a tag `[dim]`
-            # apareceria literal na saída em vez de ser interpretada.
+            # Sem marcação Rich embutida: `info()` imprime com `markup=False`, e a tag
+            # `[dim]` apareceria literal.
             console.info(
                 f"  {len(copied)} arquivo(s) novo(s), {len(skipped)} já existiam (preservados)."
             )
@@ -682,12 +631,11 @@ def doctor_command(
     ] = Path("."),
     json_mode: Annotated[bool, typer.Option("--json", help="Saída JSON.")] = False,
 ) -> None:
-    """Health-check do projeto: estrutura, cópias antigas do PAR e dependências externas.
+    """Health-check do projeto: estrutura e dependências externas.
 
     Também reporta dependências externas (qmd, Zotero). Dependência externa
-    ausente e referência obsoleta nas instruções (heurística sobre prosa) são
-    informativas — não mudam o exit code; só problemas estruturais
-    (diretórios/skills faltando) retornam 1.
+    ausente é informativa — não muda o exit code; só problemas estruturais
+    retornam 1.
     """
     console = Console(json_mode=json_mode)
     target = path.resolve()
@@ -698,38 +646,9 @@ def doctor_command(
         if not (target / name).is_dir():
             issues.append(f"Diretório esperado ausente: {name}/")
 
-    # Prosa: layout legado + drift do template, numa issue só. Os três
-    # sintomas (ADR-0022/0025, núcleo ausente, rule vendorizada velha) têm o
-    # MESMO remédio, e remédio igual é mensagem única (Princípio VIII).
     issues.extend(standard_issues(target, _resolve_template_dir()))
 
-    # Superfície por domínio (ADR-0032, A11): cópias antigas do que o plugin provê
-    # (skills, agents, scripts do CLI antigo, espelhos do Codex) e invocações antigas
-    # no projeto. Remédio único → issue única (Princípio VIII). A invocação DENTRO de
-    # uma cópia não conta: a cópia vai ser movida, não reescrita.
-    copias = _plugin_copies(target)
-    legacy = _legacy_skill_map()
-    antigos = [c.path for c in exclude_paths(scan_skill_refs(target, legacy), copias)]
-    if copias:
-        partes = [
-            f"cópias do que o plugin já traz, deixadas por versões antigas do PAR "
-            f"({_group_paths(copias)}); o plugin vale no lugar delas. Rode: prumo update — "
-            "elas vão para .prumo/legacy-copies/<AAAAMMDD-HHMMSS>/, nada é apagado",
-            _recreate_hint(copias),
-            f"invocações antigas em {', '.join(antigos)}, que o mesmo `prumo update` reescreve"
-            if antigos
-            else "",
-        ]
-        issues.append("[skill_obsoleta] " + "; ".join(p for p in partes if p) + ".")
-    elif antigos:
-        issues.append(
-            "[skill_obsoleta] o PAR agora tem 5 skills com modos "
-            "(paper, wiki, protocol, write, review): "
-            f"invocações antigas em {', '.join(antigos)}"
-            ". Rode `prumo update` para reescrever as invocações."
-        )
-
-    if (target / "references").is_dir() and not pj_layout.is_legacy_layout(target):
+    if (target / "references").is_dir() and pj_layout.references_dir(target).is_dir():
         issues.append(
             "[references_ressuscitado] `docs/references/` existe E `references/` reapareceu "
             "na raiz — assinatura do autoexport do Better BibTeX apontando para o caminho "
@@ -753,7 +672,7 @@ def doctor_command(
     # Perfil de export do Zettlr (se existir) aponta pra arquivos vivos?
     issues.extend(zettlr_profile_issues(target))
 
-    # Staleness das checklists clínicas (Princípio II: validade sem LLM).
+    # Checklists clínicas vencidas.
     skills_dir = _resolve_skills_dir()
     if skills_dir is not None:
         from par.core.skills import stale_guideline_warnings
@@ -765,13 +684,7 @@ def doctor_command(
 
     # Warnings fecham ANTES do payload — nada de popular a lista por
     # aliasing depois que o dict já foi montado.
-    # Instrução que ensina o que saiu (plugin antigo, MCP do qmd, CLI à parte): o remédio
-    # é editar a linha, e o `update` não toca texto do pesquisador. É aviso, não issue: a
-    # leitura de prosa é heurística, e um falso positivo não pode prender o exit em 1.
-    warnings: list[str] = obsolete_ref_warnings(target, legacy)
-    warnings.extend(nb_warnings)
-    warnings.extend(legacy_feedback_warnings(target))
-    warnings.extend(wsl.project_warnings(target))
+    warnings: list[str] = list(nb_warnings)
     if not issues and bib_is_placeholder(target):
         warnings.append(
             "docs/references/_references.bib ainda é o placeholder do scaffold — "
@@ -779,7 +692,7 @@ def doctor_command(
         )
     # Vínculo gravado conferido pelo pull export (emenda da ADR-0044). Zotero fechado
     # já aparece na linha de dependências; "ok" não precisa de frase.
-    # Célula mínima abaixo do usual com dado de paciente (ADR-0046): escolha do projeto,
+    # Célula mínima abaixo do usual com dado identificável (ADR-0055): escolha do projeto,
     # então aviso. Config inválida já virou issue em `standard_issues`.
     with contextlib.suppress(ConfigError):
         if aviso_celula := low_min_cell_warning(load_project_config(target)):
@@ -849,17 +762,12 @@ def update_command(
 ) -> None:
     """Traz o ``pj_base`` de volta a um projeto que ficou para trás.
 
-    O ``init`` é overlay de uma vez só: sem este comando, o template nunca
-    voltava a fluir para um projeto vivo, e uma rule vendorizada podia
-    ensinar layout obsoleto ao agente por meses sem que nada reclamasse.
-
     Arquivo AUSENTE é adição pura e entra direto. Arquivo que existe e DIFERE
-    do template só é tocado com confirmação — o pesquisador pode ter
-    customizado a rule, e sobrescrever em silêncio seria pior que o drift.
+    do template só é tocado com confirmação: o pesquisador pode ter
+    customizado a rule.
 
-    A comparação é feita ao vivo contra o template instalado; nada de hash
-    gravado no ``pj_config.toml``, que seria uma terceira fonte de verdade
-    livre para dessincronizar (Princípio VIII).
+    A comparação é feita ao vivo contra o template instalado; nenhum hash é
+    gravado no ``pj_config.toml``.
     """
     with cli_run(json_mode=json_mode) as console:
         pj_root = pj_layout.find_pj_root(path.resolve())
@@ -868,28 +776,14 @@ def update_command(
 
         copied: list[str] = []
         updated: list[str] = []
-        migrated: str | None = None
-        backup: str | None = None
-        legacy = _legacy_skill_map()
-        # A11: as cópias do PAR saem de .claude/ SEMPRE (sem depender de --yes nem
-        # de TTY) e ANTES da reescrita, para o backup guardar a cópia como estava.
-        copias = _plugin_copies(pj_root)
-        if dry_run:
-            skill_refs = exclude_paths(scan_skill_refs(pj_root, legacy), copias)
-        else:
-            backup = backup_plugin_copies(pj_root, copias, _legacy_stamp())
-            migrated = migrate_project_context(pj_root)
-            skill_refs = migrate_skill_names(pj_root, legacy)
+        if not dry_run:
             copied = apply_template_update(pj_root, template, drift.missing)
             confirmados = _confirm_diverged(console, drift.diverged, yes=yes)
             updated = apply_template_update(pj_root, template, confirmados)
-        # Regras do projeto (ADR-0046): a rule antiga dá lugar ao bloco do AGENTS.md,
-        # depois de o AGENTS.md ausente ter voltado do template. A rule só sai com o
-        # bloco escrito e o CLAUDE.md importando o AGENTS.md: sem isso o Claude Code
-        # ficaria sem a regra de dado de paciente.
+        # Regras do projeto (ADR-0046), depois de o AGENTS.md ausente ter voltado do template.
+        min_cell_dropped = drops_min_cell(pj_root)
         project_rules = sync_project_rules(pj_root, write=not dry_run)
         claude_import = sync_claude_import(pj_root, write=not dry_run)
-        legacy_rule = retire_legacy_rule(pj_root, write=not dry_run)
         notebook_indexes = notebooks.sync_all_indexes(pj_root, write=not dry_run)
         bib_filter = install_bib_filter(pj_root, write=not dry_run)
 
@@ -899,12 +793,8 @@ def update_command(
                 copied=copied,
                 updated=updated,
                 dry_run=dry_run,
-                migrated=migrated,
-                skill_refs=len(skill_refs),
-                copies=copias,
-                backup=backup,
                 project_rules=project_rules,
-                legacy_rule=legacy_rule,
+                min_cell_dropped=min_cell_dropped,
                 claude_import=claude_import,
                 notebook_indexes=notebook_indexes,
                 bib_filter=bib_filter,
@@ -916,12 +806,8 @@ def update_command(
                 "diverged": list(drift.diverged),
                 "copied": copied,
                 "updated": updated,
-                "migrated": migrated,
-                "skill_refs": [asdict(c) for c in skill_refs],
-                "plugin_copies": copias,
-                "legacy_backup": backup,
                 "project_rules": project_rules,
-                "legacy_rule": legacy_rule,
+                "min_cell_dropped": min_cell_dropped,
                 "claude_import": claude_import,
                 "notebook_indexes": notebook_indexes,
                 "bib_filter": bib_filter,
@@ -960,12 +846,8 @@ def _update_summary(
     copied: list[str],
     updated: list[str],
     dry_run: bool,
-    migrated: str | None = None,
-    skill_refs: int = 0,
-    copies: Sequence[str] = (),
-    backup: str | None = None,
     project_rules: str | None = None,
-    legacy_rule: str | None = None,
+    min_cell_dropped: bool = False,
     claude_import: str | None = None,
     notebook_indexes: Sequence[str] = (),
     bib_filter: Sequence[str] = (),
@@ -977,21 +859,18 @@ def _update_summary(
             + ("a regravar" if dry_run else "regravadas")
             + " no AGENTS.md a partir do pj_config.toml. "
         )
+    if min_cell_dropped:
+        regras += (
+            f"ATENÇÃO: a célula mínima {'sai' if dry_run else 'saiu'} do AGENTS.md, porque o "
+            "padrão agora é dado anonimizado (ADR-0055). Se o dado identifica o paciente, ponha "
+            "`identifiable = true` em [safe_outputs] no .claude/pj_config.toml; se o CEP ou quem "
+            "cedeu o dado exige limiar, ponha `min_cell = 5`. Depois rode `prumo update`. "
+        )
     if claude_import:
         regras += (
             "CLAUDE.md "
             + ("passa" if dry_run else "passou")
-            + " a importar o AGENTS.md"
-            + (" (o seu texto fica). " if claude_import == "inserted" else ". ")
-        )
-    if legacy_rule == "removed":
-        regras += (
-            f"{LEGACY_RULE_RELPATH} " + ("sai" if dry_run else "saiu") + " (o bloco a substitui). "
-        )
-    elif legacy_rule == "kept":
-        regras += (
-            f"{LEGACY_RULE_RELPATH} foi editada por você e ficou: ela duplica o bloco do "
-            "AGENTS.md; passe o limiar para [safe_outputs].min_cell e apague-a. "
+            + " a importar o AGENTS.md (o seu texto fica). "
         )
     if notebook_indexes:
         regras += (
@@ -1005,55 +884,20 @@ def _update_summary(
             + ". "
         )
     mudou_regras = (
-        bool(project_rules)
-        or bool(claude_import)
-        or legacy_rule == "removed"
-        or bool(notebook_indexes)
-        or bool(bib_filter)
-    )
-    if not copies:
-        copias = ""
-    elif dry_run:
-        copias = (
-            f"{len(copies)} cópia(s) antiga(s) do PAR a mover para "
-            ".prumo/legacy-copies/ (nada é apagado). "
-        )
-    else:
-        copias = (
-            f"{len(copies)} cópia(s) antiga(s) do PAR saíram do projeto para {backup}/ "
-            "(nada foi apagado; o plugin passa a valer). "
-        )
-        if hint := _recreate_hint(copies):
-            copias += hint[0].upper() + hint[1:] + ". "
-    refs = (
-        f"{skill_refs} arquivo(s) com invocação de skill antiga "
-        + ("a reescrever. " if dry_run else "reescrito(s). ")
-        if skill_refs
-        else ""
+        bool(project_rules) or bool(claude_import) or bool(notebook_indexes) or bool(bib_filter)
     )
     if dry_run:
-        if drift.clean and not skill_refs and not copies and not mudou_regras:
-            return regras + "Projeto já está no padrão; nada a atualizar."
+        if drift.clean and not mudou_regras:
+            return "Projeto já está no padrão; nada a atualizar."
         template = (
             ""
             if drift.clean
             else f"{len(drift.missing)} arquivo(s) a copiar e {len(drift.diverged)} divergente(s). "
         )
-        return copias + refs + regras + template + "Rode sem --dry-run para aplicar."
-    aviso = (
-        f"{migrated} saiu do projeto — o conteúdo preenchido foi para docs/project_guide.md. "
-        if migrated
-        else ""
-    )
-    if not copied and not updated and not skill_refs and not copies and not mudou_regras:
-        return aviso + regras + "Projeto já está no padrão; nada a atualizar."
-    return (
-        copias
-        + aviso
-        + refs
-        + regras
-        + f"{len(copied)} arquivo(s) restaurado(s) e {len(updated)} atualizado(s)."
-    )
+        return regras + template + "Rode sem --dry-run para aplicar."
+    if not copied and not updated and not mudou_regras:
+        return "Projeto já está no padrão; nada a atualizar."
+    return regras + f"{len(copied)} arquivo(s) restaurado(s) e {len(updated)} atualizado(s)."
 
 
 # ---------------------------------------------------------------------------
@@ -1095,44 +939,6 @@ def validate_command(
             f"JSON válido contra {schema}.",
             {"valid": True, "schema": schema, "payload": normalized},
         )
-
-
-# ---------------------------------------------------------------------------
-# prumo skills (descoberta)
-# ---------------------------------------------------------------------------
-
-
-@app.command("skills")
-def skills_command(
-    json_mode: Annotated[bool, typer.Option("--json", help="Saída JSON.")] = False,
-) -> None:
-    """Lista skills disponíveis no plugin (descoberta, não instalação)."""
-    console = Console(json_mode=json_mode)
-    skills_dir = _resolve_skills_dir()
-    if skills_dir is None:
-        console.warn("Diretório de skills não encontrado.")
-        console.emit({"skills": []})
-        return
-    try:
-        registry, warnings = load_skill_registry(skills_dir, strict=False)
-    except ManifestError as e:
-        console.error(str(e))
-        raise typer.Exit(code=1) from e
-    for w in warnings:
-        console.warn(f"skill ignorada: {w}")
-    payload = {
-        "skills": [
-            {
-                "name": s.name,
-                "version": s.version,
-                "schema": s.schema,
-                "determinism": s.determinism,
-                "description": s.description,
-            }
-            for s in (registry.get(n) for n in registry.names())
-        ]
-    }
-    console.emit(payload)
 
 
 # ---------------------------------------------------------------------------
@@ -1346,16 +1152,14 @@ def _resolve_module_scope(target: Path, module: str, requested: str | None) -> s
 
 
 def _add_study(console: Console, *, target: Path, slug: str | None) -> None:
-    """``prumo add study <slug>`` — cria só a pasta irmã do escopo novo.
+    """``prumo add study <slug>``: cria só a pasta irmã do escopo novo.
 
-    Não move nada, não reescreve link nenhum, não grava manifesto (decisão do
-    plano de layout por escopo). Recusa se o slug já existir.
+    Não move nada nem reescreve link. Recusa se o slug já existir.
     """
     try:
         if not slug:
             raise PrumoError("Informe o slug do escopo: `prumo add study <slug>`.")
         pj_root = pj_layout.find_pj_root(target)
-        pj_layout.assert_current_layout(pj_root)
         scope = pj_root / pj_layout.STUDIES_RELPATH / slug
         if scope.exists():
             raise PrumoError(f"{scope} já existe. Escolha outro slug.")
@@ -1411,35 +1215,6 @@ def _pick_module_interactive(
     if 0 <= idx < len(modules):
         return modules[idx].name
     return None
-
-
-# ---------------------------------------------------------------------------
-# prumo mcp (servidor MCP local, stdio — expõe o ciclo de revisão a agentes)
-# ---------------------------------------------------------------------------
-
-mcp_app = typer.Typer(
-    name="mcp",
-    help="Servidor MCP local (stdio) do prumo — expõe o ciclo de revisão para agentes.",
-    no_args_is_help=True,
-)
-app.add_typer(mcp_app)
-
-
-@mcp_app.command("serve")
-def mcp_serve_command() -> None:
-    """Inicia o servidor MCP ``prumo`` via stdio.
-
-    Usado por agent-hosts (Claude Code/Desktop) via ``.mcp.json``. Bloqueia
-    a chamada: o transporte stdio consome stdin/stdout inteiros para o
-    protocolo MCP (JSON-RPC) até o cliente encerrar a conexão — por isso
-    nenhuma mensagem é emitida via ``Console`` aqui (qualquer texto solto em
-    stdout corromperia o protocolo). Erros de inicialização, se houver,
-    ainda viram ``typer.Exit`` via ``cli_run``.
-    """
-    with cli_run():
-        from par import mcp_server
-
-        mcp_server.run_stdio()
 
 
 if __name__ == "__main__":

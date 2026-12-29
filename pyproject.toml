@@ -38,8 +38,6 @@ dependencies = [
   "pydantic>=2.6",
   "pyyaml>=6.0",
   "tomli-w>=1.0",
-  "mcp==1.28.1",
-  "adeu==1.29.0; python_version >= '3.12'",  # backend de prosa do review ingest (ADR-0016)
 ]
 dynamic = ["version"]
 

@@ -8,11 +8,16 @@ on:
 
 jobs:
   lint-and-test:
+    # Nome fixo: é o check que a proteção da main exige.
+    name: lint-and-test (${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12"]
+        # O piso do export num job e o pandoc mais novo no outro.
+        include:
+          - {python-version: "3.11", pandoc: "3.8.2"}
+          - {python-version: "3.12", pandoc: "3.15"}
 
     steps:
       - uses: actions/checkout@v4
@@ -41,17 +46,20 @@ jobs:
       - name: Mypy strict
         run: uv run mypy
 
-      - name: Pandoc 3.8.2 (piso do export)
-        run: curl -fsSLo "$RUNNER_TEMP/pandoc.deb" https://github.com/jgm/pandoc/releases/download/3.8.2/pandoc-3.8.2-1-amd64.deb && sudo dpkg -i "$RUNNER_TEMP/pandoc.deb" && pandoc --version | head -1
+      - name: Pandoc ${{ matrix.pandoc }}
+        run: curl -fsSLo "$RUNNER_TEMP/pandoc.deb" https://github.com/jgm/pandoc/releases/download/${{ matrix.pandoc }}/pandoc-${{ matrix.pandoc }}-1-amd64.deb && sudo dpkg -i "$RUNNER_TEMP/pandoc.deb" && pandoc --version | head -1
 
       - name: Pytest
         run: uv run pytest --cov=par --cov-report=term-missing
 
-      - name: Índices gerados em dia (constitution VII)
+      - name: Blocos gerados em dia
         run: uv run python .github/scripts/gen_indexes.py --check
 
       - name: Versão sincronizada nos manifests
         run: uv run python .github/scripts/sync_manifest_version.py --check
+
+      - name: Manifests válidos (Claude e Antigravity)
+        run: uv run --with jsonschema==4.23.0 python .github/scripts/validate_manifests.py
 
   launcher-smoke:
     runs-on: ${{ matrix.os }}
@@ -89,22 +97,6 @@ jobs:
         run: |
           rm -rf "$PRUMO_CACHE_DIR"/venv-*
           test "$(UV_OFFLINE=1 sh "$ROOT/shims/prumo" --version)" = "prumo $WANT"
-      - name: Handshake MCP (serverInfo.version)
-        timeout-minutes: 3
-        run: |
-          python3 - <<'PY'
-          import json, os, subprocess
-          p = subprocess.Popen(["sh", os.environ["ROOT"] + "/shims/prumo", "mcp", "serve"],
-                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-          req = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
-                 "params": {"protocolVersion": "2025-06-18", "capabilities": {},
-                            "clientInfo": {"name": "smoke", "version": "0"}}}
-          p.stdin.write(json.dumps(req) + "\n"); p.stdin.flush()
-          got = json.loads(p.stdout.readline())["result"]["serverInfo"]["version"]
-          p.kill()
-          assert got == os.environ["WANT"], (got, os.environ["WANT"])
-          print("serverInfo.version =", got)
-          PY
       - name: init cria settings.json e nenhuma cópia
         # Pelo lançador do checkout gravável, não pelo $ROOT: o init copia o template com
         # shutil.copytree (copy2 preserva o modo), e um template 0444/0555 faria o

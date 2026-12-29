@@ -11,10 +11,14 @@ from typer.testing import CliRunner
 from par.cli import app
 from par.core import feedback as fb
 from par.domains.wiki.lint import lint
-from par.domains.wiki.stats import stats
 from par.domains.write.disclosure import collect_records
 
 FM = "---\ntype: feedback\nsource: peer\ntargets: [docs/a.md]\nstatus: {status}\n---\n\n"
+
+
+POINTS_HEADER = (
+    "| ID | Comentário | Resposta | Mudança | Local | Status |\n|---|---|---|---|---|---|"
+)
 
 
 def _write(path: Path, text: str) -> Path:
@@ -25,7 +29,7 @@ def _write(path: Path, text: str) -> Path:
 
 def _table(*rows: tuple[str, str]) -> str:
     body = "\n".join(f"| {i} | comentário {i} | r | m | l | {s} |" for i, s in rows)
-    return f"{fb.POINTS_HEADER}\n{body}\n"
+    return f"{POINTS_HEADER}\n{body}\n"
 
 
 @pytest.fixture
@@ -39,20 +43,6 @@ def pj(tmp_path: Path) -> Path:
     return root
 
 
-def test_lugar_sai_dos_alvos(pj: Path) -> None:
-    a, b = (pj / "docs" / "studies" / s for s in ("a", "b"))
-    assert fb.base_for_targets(pj, [a / "writing" / "x.md", a / "notes" / "y.md"]) == a.resolve()
-    assert fb.base_for_targets(pj, [a / "writing" / "x.md", b / "writing" / "x.md"]) == pj / "docs"
-    assert fb.base_for_targets(pj, [a / "writing" / "x.md", pj / "src" / "m.py"]) == pj / "docs"
-    assert fb.base_for_targets(pj, []) == pj / "docs"
-
-
-def test_nome_novo_respeita_arquivo_e_pasta_existentes(tmp_path: Path) -> None:
-    _write(tmp_path / "2026-01-01_ana.md", "")
-    (tmp_path / "2026-01-01_ana-2").mkdir()
-    assert fb.new_feedback_path(tmp_path, "2026-01-01", "Ana").name == "2026-01-01_ana-3.md"
-
-
 def test_tabela_ignora_codigo_e_outras_tabelas() -> None:
     text = (
         "| modelo | auc |\n|---|---|\n| x | 0.8 |\n\n```\n"
@@ -60,9 +50,9 @@ def test_tabela_ignora_codigo_e_outras_tabelas() -> None:
         + "```\n\n"
         + _table(("R1.1", "done"), ("R1.2", "`open`"))
         + "\n"
-        + fb.POINTS_HEADER
+        + POINTS_HEADER
         + "\n"
-        + fb.point_row("R2.1", "a | b\nc")
+        + "| R2.1 | a \\| b c |  |  |  | open |"
     )
     points = fb.parse_points(text)
     assert [(p.id, p.is_open) for p in points] == [("R1.1", False), ("R1.2", True), ("R2.1", True)]
@@ -135,22 +125,6 @@ def test_lint_isenta_retorno_e_ignora_a_copia_enviada(pj: Path) -> None:
 
     assert _codes(pj) == {}
     assert len(collect_records(pj)) == 1
-    by_scope = stats(pj)["by_scope"]
-    assert by_scope["a"]["submissions"]["pages"] == 1 and by_scope["a"]["feedback"]["pages"] == 1
-    assert "feedback" not in by_scope["b"]
-
-
-def test_doctor_avisa_do_lugar_antigo_sem_virar_issue(pj: Path) -> None:
-    assert fb.legacy_feedback_warnings(pj) == []
-    _write(pj / "docs" / "comments" / "meu.md", "nota minha")
-    assert fb.legacy_feedback_warnings(pj) == []
-    _write(pj / "docs" / "comments" / "2026-01-01_r.md", "---\ntype: review-checklist\n---\n")
-    _write(pj / "docs" / "studies" / "a" / "notes" / "_peer_review_d_2026-01-01.md", "x")
-    (aviso,) = fb.legacy_feedback_warnings(pj)
-    assert "1 checklist(s)" in aviso and "1 crítica(s) em docs/studies/a/notes/" in aviso
-    out = json.loads(CliRunner().invoke(app, ["doctor", str(pj), "--json"]).output.splitlines()[0])
-    assert aviso in out["warnings"]
-    assert not any("feedback_antigo" in i for i in out["issues"])
 
 
 def test_frontmatter_ensinado_na_critica_passa_no_lint(pj: Path) -> None:

@@ -362,12 +362,11 @@ $$\text{<SCORE>} = \frac{\text{<numerador>}}{\text{<denominador>}}$$
 ## Anexo B — Tabela operacional (CSV companion)
 
 A tabela operacional pipe-delimited para a equipe de TI do fornecedor
-está em `docs/data_dictionary.csv`, gerada a partir da seção tabular
-deste MD via `tools/build_data_dict_csv.py` _(quando aplicável ao
-projeto)_. Schema padrão:
+está em `docs/data_dictionary.csv`, copiada de
+`docs/templates/data_dictionary_example.csv`. Colunas:
 
 ```
-VAR | TABELA_DESTINO | DESCRICAO | TIPO | UNIDADE_PADRAO | RANGE_MIN | RANGE_MAX | OBRIGATORIO | NOTAS
+NAME|DEFINITION|MIN_OR_VALUES|MAX|UNIT|TYPE|WINDOW|SELECTION_RULE|AVAILABLE|NOTES
 ```
 
 ## Histórico de mudanças

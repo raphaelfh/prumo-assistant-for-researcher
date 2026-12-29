@@ -25,7 +25,7 @@ def test_record_from_paper_meta() -> None:
 
     rec = _record_from_fm({"extracted_model": "claude-opus-4", "extracted_at": "2026-05-01"})
     assert rec is not None
-    assert rec.skill == "paper-extract"
+    assert rec.skill == "paper/extract"
     assert rec.model == "claude-opus-4"
 
 
@@ -122,12 +122,6 @@ def test_generate_disclosure_missing_root_raises() -> None:
         generate_disclosure(root=Path("/no/such/dir/xyz123"))
 
 
-def test_reexported() -> None:
-    from par.domains.write.api import generate_disclosure
-
-    assert callable(generate_disclosure)
-
-
 def test_cli_disclosure_json(tmp_path: Path) -> None:
     from typer.testing import CliRunner
 
@@ -184,13 +178,13 @@ def test_aggregate_human_reviewed_is_and_across_group(tmp_path: Path) -> None:
     assert disc.tools[0].human_reviewed is False
 
 
-def test_legado_e_novo_agregam_numa_linha(tmp_path: Path) -> None:
+def test_mesma_skill_agrega_numa_linha(tmp_path: Path) -> None:
     from par.domains.write.disclosure import generate_disclosure
 
     notes = tmp_path / "docs" / "studies" / "principal" / "notes"
     notes.mkdir(parents=True)
     (notes / "a.md").write_text(
-        "---\ntype: finding\n_meta:\n  skill: wiki-query\n---\n", encoding="utf-8"
+        "---\ntype: finding\n_meta:\n  skill: wiki/query\n---\n", encoding="utf-8"
     )
     (notes / "b.md").write_text(
         "---\ntype: finding\n_meta:\n  skill: wiki/query\n---\n", encoding="utf-8"
@@ -233,29 +227,6 @@ def test_meta_carimbado_pelo_extract_vira_paper_extract_sem_sombrear_revisao(
 
 
 _DRAFT_FM = "---\n_meta:\n  skill: write/manuscript\n  model: m1\n---\n\ncorpo\n"
-
-
-def test_review_md_de_trabalho_nao_conta_o_draft_duas_vezes(tmp_path: Path) -> None:
-    """O ingest copia o frontmatter da página para ``reviews/<slug>/review.md``."""
-    from par.domains.write.disclosure import collect_records
-
-    draft = tmp_path / "docs/studies/a/writing/d.md"
-    copia = tmp_path / "reviews/studies__a__writing__d/review.md"
-    for p in (draft, copia):
-        p.parent.mkdir(parents=True)
-        p.write_text(_DRAFT_FM, encoding="utf-8")
-
-    assert len(collect_records(tmp_path)) == 1
-
-
-def test_so_o_reviews_da_raiz_e_ignorado(tmp_path: Path) -> None:
-    from par.domains.write.disclosure import collect_records
-
-    humano = tmp_path / "docs/studies/a/reviews/r.md"
-    humano.parent.mkdir(parents=True)
-    humano.write_text(_DRAFT_FM, encoding="utf-8")
-
-    assert len(collect_records(tmp_path)) == 1
 
 
 def test_projeto_dentro_de_pasta_ignorada_ainda_e_varrido(tmp_path: Path) -> None:

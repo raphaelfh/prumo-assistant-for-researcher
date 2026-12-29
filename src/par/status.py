@@ -1,16 +1,12 @@
-"""``prumo status`` — onde o estudo está e qual a próxima frase dizer (spec 2026-09-12, D5).
+"""``prumo status``: onde o estudo está e qual a próxima frase dizer.
 
-Determinístico e só leitura: olha o disco e não grava estado novo (mesma lógica da
-ADR-0029 — comparação ao vivo não pode mentir). Vive no topo do pacote, como
-``mcp_server.py`` (ADR-0017), porque compõe leituras de vários domínios; ``core/``
-continua sem importar ``domains/``.
+Determinístico e só leitura: olha o disco e não grava estado. Vive no topo do pacote
+(ADR-0017) porque compõe leituras de vários domínios.
 
-A ligação com o Zotero (autoexport do BBT) não é sinal daqui: só é observável por
-RPC e já é assunto do ``prumo doctor``. O que aparece é o registro que o
-``paper connect`` gravou em ``.claude/zotero.toml`` (ADR-0044), lido do disco. A
-exceção é opt-in (``live=True``, ligado no CLI e na tool do painel): perguntar ao
-Zotero aberto qual coleção está selecionada, porque é nela que o Zotero Connector
-do navegador salva.
+A ligação com o Zotero só é observável por RPC e é assunto do ``prumo doctor``; o que
+aparece aqui é o registro em ``.claude/zotero.toml`` (ADR-0044). A exceção é opt-in
+(``live=True``): perguntar ao Zotero aberto qual coleção está selecionada, porque é nela
+que o Zotero Connector do navegador salva.
 """
 
 from __future__ import annotations
@@ -20,10 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-import yaml
-from pydantic import ValidationError
-
-from par.core import criticmarkup, pj_layout
+from par.core import pj_layout
 from par.core.bib import parse_bib
 from par.core.note_paths import citekey_from_meta_path, extract_path, iter_note_meta_files
 from par.core.pj_layout import PjRootNotFoundError
@@ -36,22 +29,15 @@ from par.domains.paper.schemas.v1 import ZoteroLink
 from par.domains.paper.selection import selection_mismatch
 from par.domains.paper.sync import read_nota_yaml
 from par.domains.protocol.question_io import read_question, study_card_path
-from par.domains.write.export import EXT_BY_FORMAT, slugify
-from par.domains.write.review import (
-    EVENT_KIND_AMBIGUOUS_ANCHOR,
-    EVENT_KIND_NON_IDENTITY_SPAN,
-    EVENT_KIND_UNANCHORED_MARK,
-)
-from par.domains.write.schemas.v1 import ReviewEventsFile
+from par.domains.write.export import slugify
 
 __all__ = [
     "SCHEMA_VERSION",
     "ExtractStatus",
     "LibraryStatus",
     "NextStep",
-    "PicotStatus",
     "ProjectStatus",
-    "ReviewSummary",
+    "QuestionStatus",
     "ScopeStatus",
     "Stage",
     "project_status",
@@ -60,11 +46,6 @@ __all__ = [
 ]
 
 SCHEMA_VERSION = "ProjectStatus/v1"
-
-#: Eventos que o modo ``review reconcile`` resolve — os que bloqueiam o ``apply``.
-RECONCILE_KINDS = frozenset(
-    {EVENT_KIND_UNANCHORED_MARK, EVENT_KIND_AMBIGUOUS_ANCHOR, EVENT_KIND_NON_IDENTITY_SPAN}
-)
 
 
 @dataclass(frozen=True)
@@ -87,7 +68,7 @@ class ExtractStatus:
 
 
 @dataclass(frozen=True)
-class PicotStatus:
+class QuestionStatus:
     closed: bool
     error: str | None = None
     #: ``type`` e ``framework`` da pergunta fechada (resumo da etapa "Pergunta").
@@ -99,17 +80,9 @@ class PicotStatus:
 
 
 @dataclass(frozen=True)
-class ReviewSummary:
-    review: str
-    reconcile_events: int
-    pending_marks: int
-
-
-@dataclass(frozen=True)
 class ScopeStatus:
     slug: str
     drafts: tuple[str, ...]
-    reviews: tuple[ReviewSummary, ...]
 
 
 @dataclass(frozen=True)
@@ -129,7 +102,7 @@ class NextStep:
 
 StageState = Literal["done", "current", "attention", "todo"]
 
-#: Marcador de cada estado no texto do terminal (o painel "Projeto" usa os mesmos).
+#: Marcador de cada estado no texto do terminal.
 STAGE_MARKS: dict[str, str] = {"done": "✓", "current": "●", "attention": "!", "todo": "○"}
 
 
@@ -155,7 +128,7 @@ class ProjectStatus:
     project: Path
     library: LibraryStatus
     extracts: ExtractStatus
-    picot: PicotStatus
+    question: QuestionStatus
     scopes: tuple[ScopeStatus, ...]
     next: NextStep | None
     stages: tuple[Stage, ...] = ()
@@ -194,22 +167,27 @@ def _extracts(pj_root: Path) -> ExtractStatus:
     return ExtractStatus(papers=len(metas), pending=pending, without_pdf=without_pdf, stale=stale)
 
 
-def _picot(pj_root: Path) -> PicotStatus:
+def _question(pj_root: Path) -> QuestionStatus:
     try:
         spec = read_question(pj_root)
     except FileNotFoundError:
-        return PicotStatus(closed=False)
+        return QuestionStatus(closed=False)
     except ValueError as exc:  # ValidationError e TOMLDecodeError são ValueError
         first = str(exc).strip().splitlines()
-        return PicotStatus(closed=False, error=first[0] if first else type(exc).__name__)
+        return QuestionStatus(closed=False, error=first[0] if first else type(exc).__name__)
     card = study_card_path(spec.type)
-    return PicotStatus(
+    return QuestionStatus(
         closed=True,
         kind=spec.type,
         framework=spec.framework,
         registration=spec.registration,
         study_card=str(card) if card else None,
     )
+
+
+#: Saídas de ``protocol sap`` e ``protocol cep`` (``write draft --kind``): documento de
+#: protocolo, não manuscrito; não fecham a etapa Escrita.
+_PROTOCOL_DRAFTS = {"sap": "statistics-", "cep": "projeto-cep-"}
 
 
 def _drafts(scope: Path, not_drafts: frozenset[str]) -> tuple[str, ...]:
@@ -221,44 +199,9 @@ def _drafts(scope: Path, not_drafts: frozenset[str]) -> tuple[str, ...]:
         sorted(
             p.name
             for p in writing.glob("*.md")
-            if p.name not in not_drafts and not p.name.startswith((".", "_"))
+            if p.name not in not_drafts
+            and not p.name.startswith((".", "_", *_PROTOCOL_DRAFTS.values()))
         )
-    )
-
-
-def _reconcile_events(events_yaml: Path) -> int:
-    """Eventos que pedem ``review reconcile``. Sidecar ausente ou ilegível conta 0.
-
-    ``status`` é informativo: sidecar corrompido é diagnosticado por
-    ``prumo write review events``, que tem a mensagem de correção.
-    """
-    try:
-        raw = yaml.safe_load(events_yaml.read_text(encoding="utf-8"))
-        events = ReviewEventsFile.model_validate(raw or {}).events
-    except (OSError, yaml.YAMLError, ValidationError):
-        return 0
-    return sum(1 for event in events if event.kind in RECONCILE_KINDS)
-
-
-def _pending_marks(review_md: Path) -> int:
-    try:
-        return len(criticmarkup.parse(review_md.read_text(encoding="utf-8")))
-    except (OSError, ValueError):
-        return 0
-
-
-def _reviews(pj_root: Path, slug: str) -> tuple[ReviewSummary, ...]:
-    root = pj_root / "reviews"
-    if not root.is_dir():
-        return ()
-    return tuple(
-        ReviewSummary(
-            review=d.name,
-            reconcile_events=_reconcile_events(d / "events.yaml"),
-            pending_marks=_pending_marks(d / "review.md"),
-        )
-        for d in sorted(root.glob(f"studies__{slug}__*"))
-        if d.is_dir()
     )
 
 
@@ -296,18 +239,20 @@ class _Check:
     attention: NextStep | None = None
 
 
-def _question_check(picot: PicotStatus, registry: SkillRegistry | None) -> _Check:
-    if picot.closed:
-        summary = (picot.kind or "fechada") + (f" · {picot.framework}" if picot.framework else "")
+def _question_check(question: QuestionStatus, registry: SkillRegistry | None) -> _Check:
+    if question.closed:
+        summary = (question.kind or "fechada") + (
+            f" · {question.framework}" if question.framework else ""
+        )
         why = "a pergunta do estudo está fechada"
-    elif picot.error:
-        summary = f"inválida: {picot.error}"
-        why = f"a pergunta do estudo não valida ({picot.error})"
+    elif question.error:
+        summary = f"inválida: {question.error}"
+        why = f"a pergunta do estudo não valida ({question.error})"
     else:
         summary = "ainda aberta"
         why = "a pergunta do estudo ainda não foi fechada"
     step = _step(SkillRef("protocol", "question"), why, registry)
-    return _Check("question", "Pergunta", picot.closed, summary, step)
+    return _Check("question", "Pergunta", question.closed, summary, step)
 
 
 #: Tipos em que o registro público prévio é a regra, e onde ele costuma ser feito.
@@ -317,9 +262,9 @@ _REGISTRIES: dict[str, str] = {
 }
 
 
-def _registration_check(picot: PicotStatus, registry: SkillRegistry | None) -> _Check | None:
+def _registration_check(question: QuestionStatus, registry: SkillRegistry | None) -> _Check | None:
     """Etapa "Registro", só nos tipos que o exigem. É aviso: não bloqueia as seguintes."""
-    where = _REGISTRIES.get(picot.kind or "")
+    where = _REGISTRIES.get(question.kind or "")
     if where is None:
         return None
     step = replace(
@@ -334,9 +279,9 @@ def _registration_check(picot: PicotStatus, registry: SkillRegistry | None) -> _
         "registration",
         "Registro",
         True,
-        picot.registration or f"sem número: {where}",
+        question.registration or f"sem número: {where}",
         step,
-        attention=None if picot.registration else step,
+        attention=None if question.registration else step,
     )
 
 
@@ -403,10 +348,13 @@ def _protocol_check(
     steps = [(n, ref) for n, ref in _PROTOCOL_STEPS if kind not in _NOT_APPLICABLE[ref.mode]]
     if not steps:
         return None
+    # `protocol sap` e `protocol cep` gravam ao lado do esqueleto, que segue intocado.
+    done = {mode for mode, prefix in _PROTOCOL_DRAFTS.items() if any(writing.glob(f"{prefix}*.md"))}
     pending = [
         (name, ref)
         for name, ref in steps
         if (writing / name).is_file()
+        and ref.mode not in done
         and is_pristine(pj_root, (writing / name).relative_to(pj_root))
     ]
     names = ", ".join(name for name, _ in pending)
@@ -438,30 +386,11 @@ def _scope_checks(
             slug,
         )
     ]
-    if scope.reviews:
-        eventos = sum(r.reconcile_events for r in scope.reviews)
-        marcas = sum(r.pending_marks for r in scope.reviews)
-        checks.append(
-            _Check(
-                "review",
-                "Revisão",
-                eventos == 0,
-                f"{eventos} evento(s) ambíguo(s) · {marcas} marca(s) aguardando apply",
-                _step(
-                    SkillRef("review", "reconcile"),
-                    f"{eventos} evento(s) ambíguo(s) de revisão no escopo '{slug}'",
-                    registry,
-                    slug,
-                ),
-                slug,
-            )
-        )
     if scope.drafts:
         writing = pj_layout.writing_dir(pj_root / pj_layout.STUDIES_RELPATH / slug)
         exports = pj_root / "build" / "exports"
-        ext = EXT_BY_FORMAT["docx"]
         docx = [
-            exports / f"{slugify(writing.relative_to(pj_root) / d, pj_root)}.{ext}"
+            exports / f"{slugify(writing.relative_to(pj_root) / d, pj_root)}.docx"
             for d in scope.drafts
         ]
         found = sorted((p for p in docx if p.is_file()), key=lambda p: p.stat().st_mtime)
@@ -481,7 +410,7 @@ def _scope_checks(
 
 
 def _stages(checks: list[_Check]) -> tuple[Stage, ...]:
-    """Dá estado às etapas: a primeira não feita é ``current`` (spec 2026-11-14).
+    """Dá estado às etapas: a primeira não feita é ``current``.
 
     Depois da ``current``, cada etapa mostra o próprio estado: feita é ``done`` (a
     pesquisadora pode sincronizar a bibliografia antes de fechar a pergunta), não
@@ -523,22 +452,19 @@ def project_status(
     if live and library.zotero is not None:
         library = replace(library, zotero_elsewhere=selection_mismatch(library.zotero))
     extracts = _extracts(pj_root)
-    picot = _picot(pj_root)
+    question = _question(pj_root)
     not_drafts = module_writing_files()
     scope_paths = _scopes(pj_root, scope)
-    scopes = tuple(
-        ScopeStatus(slug=s.name, drafts=_drafts(s, not_drafts), reviews=_reviews(pj_root, s.name))
-        for s in scope_paths
-    )
-    registration = _registration_check(picot, registry)
+    scopes = tuple(ScopeStatus(slug=s.name, drafts=_drafts(s, not_drafts)) for s in scope_paths)
+    registration = _registration_check(question, registry)
     checks = [
-        _question_check(picot, registry),
+        _question_check(question, registry),
         *([registration] if registration else []),
         _library_check(library, registry),
         _reading_check(extracts, registry),
     ]
     for scope_path, scope_status in zip(scope_paths, scopes, strict=True):
-        protocol = _protocol_check(pj_root, scope_path, picot.kind, registry)
+        protocol = _protocol_check(pj_root, scope_path, question.kind, registry)
         if protocol is not None:
             checks.append(protocol)
         checks.extend(_scope_checks(pj_root, scope_status, registry))
@@ -547,7 +473,7 @@ def project_status(
         project=pj_root,
         library=library,
         extracts=extracts,
-        picot=picot,
+        question=question,
         scopes=scopes,
         next=next((st.next for st in stages if st.state == "current"), None),
         stages=stages,
@@ -569,9 +495,7 @@ def status_to_dict(status: ProjectStatus) -> dict[str, Any]:
         "project": str(status.project),
         "library": {**asdict(status.library), "zotero": _zotero_dict(status.library.zotero)},
         "extracts": asdict(status.extracts),
-        "question": asdict(status.picot),
-        # chave anterior à ADR-0041, mantida para quem já lê o JSON
-        "picot": asdict(status.picot),
+        "question": asdict(status.question),
         "scopes": [asdict(s) for s in status.scopes],
         "next": step(status.next),
         "stages": [{**asdict(st), "next": step(st.next)} for st in status.stages],

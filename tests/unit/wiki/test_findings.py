@@ -95,11 +95,11 @@ def test_archive_appends_log(tmp_path: Path) -> None:
         body="B",
         sources=["[@a]"],
         date="2026-05-03",
-        generator="active-learning",
+        generator="wiki/query",
     )
     log_text = (root / "docs" / "_log.md").read_text()
     assert "2026-05-03" in log_text
-    assert "active-learning" in log_text
+    assert "wiki/query" in log_text
     assert "my-finding" in log_text
 
 
@@ -169,12 +169,12 @@ def test_archive_stamps_meta_in_frontmatter(tmp_path: Path) -> None:
         body="body",
         sources=["[@a]"],
         date="2026-05-30",
-        generator="wiki/study",
+        generator="wiki/ingest",
     )
     text = out.read_text(encoding="utf-8")
     fm = yaml.safe_load(text.split("---", 2)[1])
     assert "generator" not in fm
-    assert fm["_meta"]["skill"] == "wiki/study"
+    assert fm["_meta"]["skill"] == "wiki/ingest"
     assert fm["_meta"]["schema"] == "finding"
     assert {"run_id", "timestamp_utc", "prumo_version"} <= fm["_meta"].keys()
 

@@ -1,16 +1,11 @@
 """Gera declaração de uso de IA a partir da proveniência dos artefatos.
 
-Determinístico. Lê o bloco ``_meta`` canônico (``core.provenance.build_meta``)
-que extract, findings, study e ``write draft`` gravam no frontmatter. Único
-fallback legado: ``extracted_model``/``extracted_at`` de ``_meta.md`` extraídos
-antes do carimbo (126 arquivos nos pj_* em 2026-09-12). Agrega por (skill,
-modelo) e renderiza o parágrafo de disclosure exigido por periódicos e pelo
-EU AI Act.
+Determinístico. Lê o bloco ``_meta`` (``core.provenance.build_meta``) que extract,
+findings, study e ``write draft`` gravam no frontmatter. Fallback: os campos
+``extracted_model``/``extracted_at`` de ``_meta.md`` extraído antes do carimbo. Agrega
+por (skill, modelo) e renderiza o parágrafo exigido por periódicos e pelo EU AI Act.
 
-O nome de skill gravado é canonizado pelo registry de skills antes de agregar:
-``wiki-query`` (legado) e ``wiki/query`` (novo) viram a mesma ferramenta
-``par:wiki query``, e a tarefa descrita vem do
-``prumo.disclosure_task`` do modo (Princípios I e IV).
+A tarefa descrita vem do ``prumo.disclosure_task`` do modo que gravou o artefato.
 """
 
 from __future__ import annotations
@@ -33,9 +28,6 @@ from par.domains.write.schemas.v1 import AIDisclosure, AIToolUse, VenueProfile
 __all__ = ["collect_records", "generate_disclosure", "load_venue_profiles"]
 
 _SKIP_PARTS = {".prumo", ".git", "build", "node_modules", ".venv"}
-#: Estado do ciclo ``write review``, na raiz: ``review.md`` copia o frontmatter da
-#: página, com o ``_meta``, e contaria o mesmo draft duas vezes.
-_REVIEW_STATE_DIR = "reviews"
 
 _DEFAULT_TASK = "assistive text generation"
 
@@ -65,9 +57,9 @@ def _record_from_fm(fm: dict[str, Any]) -> ProvRecord | None:
             date=str(meta["timestamp_utc"]) if meta.get("timestamp_utc") else None,
             human_reviewed=reviewed,
         )
-    if fm.get("extracted_model"):  # legado: extract anterior ao carimbo
+    if fm.get("extracted_model"):  # extract anterior ao carimbo
         return ProvRecord(
-            skill="paper-extract",
+            skill="paper/extract",
             model=str(fm["extracted_model"]),
             date=str(fm["extracted_at"]) if fm.get("extracted_at") else None,
             human_reviewed=reviewed,
@@ -86,7 +78,7 @@ def collect_records(root: Path) -> list[ProvRecord]:
     records: list[ProvRecord] = []
     for md in sorted(root.rglob("*.md")):
         parts = md.relative_to(root).parts
-        if parts[0] == _REVIEW_STATE_DIR or _SKIP_PARTS & set(parts) or _is_sent_copy(parts):
+        if _SKIP_PARTS & set(parts) or _is_sent_copy(parts):
             continue
         fm = _read_frontmatter(md)
         if fm is None:
@@ -113,10 +105,10 @@ def _load_registry() -> SkillRegistry | None:
 
 
 def _canonical(skill: str, registry: SkillRegistry | None) -> tuple[str, str]:
-    """(rótulo da ferramenta, tarefa) de um valor de proveniência, legado ou novo.
+    """(rótulo da ferramenta, tarefa) de um valor de proveniência.
 
-    Valor que não resolve para um modo existente mantém o comportamento antigo:
-    rótulo com prefixo ``par:`` e tarefa genérica.
+    Valor que não resolve para um modo existente ganha rótulo com prefixo ``par:``
+    e tarefa genérica.
     """
     ref = registry.resolve(skill) if registry else None
     if registry is None or ref is None:

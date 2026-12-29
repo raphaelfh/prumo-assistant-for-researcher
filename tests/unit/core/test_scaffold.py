@@ -284,7 +284,7 @@ def _module_info(path: Path) -> scaffold.ModuleInfo:
     )
 
 
-# --- drift do template vs projeto vivo (Princípio VIII) ---------------------
+# --- drift do template vs projeto vivo ---------------------
 
 
 def _fake_base(root: Path) -> Path:
@@ -348,7 +348,6 @@ def test_standard_issues_junta_tudo_numa_mensagem_so(tmp_path: Path) -> None:
     base = _fake_base(tmp_path)
     pj = tmp_path / "pj_x"
     (pj / "docs").mkdir(parents=True)
-    (pj / "studies").mkdir()  # layout legado de prosa
     (pj / ".claude" / "rules").mkdir(parents=True)
     (pj / ".claude" / "rules" / "documentation.md").write_text("REGRA v1", encoding="utf-8")
 
@@ -357,7 +356,6 @@ def test_standard_issues_junta_tudo_numa_mensagem_so(tmp_path: Path) -> None:
     assert len(issues) == 1
     (msg,) = issues
     assert msg.startswith("[fora_do_padrao]")
-    assert "studies/" in msg
     assert "docs/project_guide.md" in msg
     assert ".claude/rules/documentation.md" in msg
     assert "prumo update" in msg
@@ -372,77 +370,6 @@ def test_standard_issues_silencioso_em_projeto_no_padrao(tmp_path: Path) -> None
     (pj / "docs" / "project_guide.md").write_text("GUIA", encoding="utf-8")
 
     assert scaffold.standard_issues(pj, base) == []
-
-
-# ---------------------------------------------------------------------------
-# migração do formulário morto (v0.69.0)
-# ---------------------------------------------------------------------------
-
-
-def _legado(pj: Path, corpo: str) -> Path:
-    alvo = pj / scaffold.LEGACY_CONTEXT_RELPATH
-    alvo.parent.mkdir(parents=True, exist_ok=True)
-    alvo.write_text(corpo, encoding="utf-8")
-    return alvo
-
-
-def _pj_com_guia(tmp_path: Path, guia: str = "# pj_x\n") -> Path:
-    pj = tmp_path / "pj_x"
-    (pj / "docs").mkdir(parents=True)
-    (pj / "docs" / "project_guide.md").write_text(guia, encoding="utf-8")
-    return pj
-
-
-def test_migracao_leva_campo_preenchido_para_o_project_guide(tmp_path: Path) -> None:
-    """O pesquisador preencheu para ninguém — o glob nunca casou. O texto dele
-    não pode sumir junto com o arquivo."""
-    pj = _pj_com_guia(tmp_path)
-    legado = _legado(pj, "- **Objetivo principal:** prever o desfecho\n- **Hipótese:**\n")
-
-    assert scaffold.migrate_project_context(pj) == scaffold.LEGACY_CONTEXT_RELPATH
-
-    guia = (pj / "docs" / "project_guide.md").read_text(encoding="utf-8")
-    assert "prever o desfecho" in guia
-    assert "Hipótese" not in guia  # campo vazio não vira ruído no guia
-    assert not legado.exists()
-
-
-def test_migracao_reconhece_a_forma_com_dica_entre_parenteses(tmp_path: Path) -> None:
-    """`- **Rótulo** (dica):` põe os dois-pontos FORA do negrito."""
-    pj = _pj_com_guia(tmp_path)
-    _legado(pj, "- **Entidades principais** (datasets, ferramentas): MIMIC-IV\n")
-
-    scaffold.migrate_project_context(pj)
-
-    guia = (pj / "docs" / "project_guide.md").read_text(encoding="utf-8")
-    assert "**Entidades principais:** MIMIC-IV" in guia
-
-
-def test_migracao_apaga_formulario_em_branco_sem_sujar_o_guia(tmp_path: Path) -> None:
-    pj = _pj_com_guia(tmp_path)
-    _legado(pj, "- **Objetivo principal:**\n- **Hipótese:**\n")
-
-    assert scaffold.migrate_project_context(pj) == scaffold.LEGACY_CONTEXT_RELPATH
-
-    assert (pj / "docs" / "project_guide.md").read_text(encoding="utf-8") == "# pj_x\n"
-    assert not (pj / scaffold.LEGACY_CONTEXT_RELPATH).exists()
-
-
-def test_migracao_e_idempotente(tmp_path: Path) -> None:
-    """Rodar `prumo update` duas vezes não duplica bloco nem explode."""
-    pj = _pj_com_guia(tmp_path)
-    _legado(pj, "- **Objetivo principal:** prever o desfecho\n")
-
-    scaffold.migrate_project_context(pj)
-    guia_1 = (pj / "docs" / "project_guide.md").read_text(encoding="utf-8")
-
-    assert scaffold.migrate_project_context(pj) is None
-    assert (pj / "docs" / "project_guide.md").read_text(encoding="utf-8") == guia_1
-
-
-def test_migracao_no_projeto_que_nunca_teve_o_formulario(tmp_path: Path) -> None:
-    pj = _pj_com_guia(tmp_path)
-    assert scaffold.migrate_project_context(pj) is None
 
 
 # --- esqueletos de módulo em writing/ (spec 2026-11-14, painel de etapas) ---

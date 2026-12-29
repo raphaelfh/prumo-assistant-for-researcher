@@ -1,12 +1,7 @@
-"""Scaffold compartilhado: overlay de templates + descoberta de módulos.
-
-Extraído do ``cli.py`` para que ``init`` e ``add`` reusem a mesma lógica
-(regra da ARCHITECTURE: ``cli.py`` é fachada fina, sem lógica de negócio).
-"""
+"""Scaffold compartilhado por ``init`` e ``add``: overlay de templates + módulos."""
 
 from __future__ import annotations
 
-import re
 import shutil
 import tomllib
 from collections.abc import Iterable, Iterator
@@ -18,7 +13,7 @@ from par import ConfigError, PrumoError
 from par.core import pj_layout
 from par.core.config import load_project_config
 from par.core.paths import resolve_resource
-from par.core.project_rules import retire_legacy_rule, sync_claude_import, sync_project_rules
+from par.core.project_rules import sync_claude_import, sync_project_rules
 
 #: Formas do placeholder de nome usadas em ``templates/pj_base/``
 #: (``pj-NOME`` no pyproject.toml, ``pj_<NOME>`` nos títulos markdown).
@@ -43,7 +38,7 @@ SCOPE_MARKER = "__scope__"
 PKG_MARKER = "__pkg__"
 
 #: Prefixo de diretório de projeto. Marca o `pj_*` para humano e agente, e é
-#: ruído em `import` — some do nome do pacote (ADR-0027, D2).
+#: ruído em `import` — some do nome do pacote (ADR-0027).
 _PJ_PREFIX = "pj_"
 
 #: Subárvore do ``pj_base`` que o ``update`` NÃO reflui. ``docs/studies/<slug>/``
@@ -64,9 +59,6 @@ UPDATE_SKIP: tuple[str, ...] = ("docs/studies",)
 #: coberta por :func:`_fake_base` nos testes.
 COMPARE_PREFIX = ".claude/rules"
 
-#: Formulário de contexto morto desde a v0.69.0 — ver
-#: :func:`migrate_project_context`. Mantido só para a migração achá-lo.
-LEGACY_CONTEXT_RELPATH = ".claude/rules/project_context.md"
 
 #: Núcleo mínimo que o ``doctor`` cobra. Lista FECHADA, e menor que o
 #: ``pj_base``: o ``update`` restaura tudo que veio do template, mas o
@@ -93,61 +85,6 @@ class TemplateDrift:
         return not self.missing and not self.diverged
 
 
-#: Campo do formulário legado ``project_context.md``. Duas formas conviviam
-#: (``- **Rótulo:**`` e ``- **Rótulo** (dica):``), e a migração precisa
-#: reconhecer as duas para não descartar texto do pesquisador.
-_CONTEXT_FIELD_RE = re.compile(r"^\s*-\s+\*\*(?P<label>[^*]+?)\*\*(?P<rest>.*)$")
-_CONTEXT_SEPARATOR_RE = re.compile(r"^\s*(?:\([^)]*\))?\s*:?")
-
-#: Cabeçalho sob o qual o conteúdo migrado aterrissa no ``project_guide.md``.
-_MIGRATED_HEADING = "## Contexto do estudo (migrado de project_context.md)"
-
-
-def migrate_project_context(pj_root: Path) -> str | None:
-    """Move o ``project_context.md`` preenchido para o ``project_guide.md``.
-
-    O formulário morava em ``.claude/rules/``, e o glob que o escopava
-    (``**/pj_*/**``) nunca casava: a sessão abre DENTRO do ``pj_*``, então o
-    segmento não existe no caminho relativo. O agente jamais leu o arquivo —
-    o pesquisador preenchia para ninguém. A v0.69.0 consolida o contexto do
-    estudo em ``docs/project_guide.md``, que é lido de propósito.
-
-    Preenchido, o conteúdo é anexado ao guia antes de o arquivo sumir: nada
-    que alguém digitou se perde por causa de um bug nosso. Em branco, some
-    calado. Devolve o caminho relativo migrado, ou ``None`` se não havia o
-    que fazer.
-    """
-    legado = pj_root / LEGACY_CONTEXT_RELPATH
-    try:
-        texto = legado.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return None
-
-    preenchidos: list[str] = []
-    for line in texto.splitlines():
-        m = _CONTEXT_FIELD_RE.match(line)
-        if not m:
-            continue
-        valor = _CONTEXT_SEPARATOR_RE.sub("", m.group("rest")).strip()
-        if valor:
-            preenchidos.append(f"- **{m.group('label').rstrip(': ').strip()}:** {valor}")
-
-    if preenchidos:
-        guia = pj_root / "docs" / "project_guide.md"
-        guia.parent.mkdir(parents=True, exist_ok=True)
-        anterior = guia.read_text(encoding="utf-8") if guia.exists() else ""
-        sep = (
-            ""
-            if not anterior or anterior.endswith("\n\n")
-            else ("\n" if anterior.endswith("\n") else "\n\n")
-        )
-        bloco = "\n".join([_MIGRATED_HEADING, "", *preenchidos, ""])
-        guia.write_text(anterior + sep + bloco, encoding="utf-8")
-
-    legado.unlink()
-    return LEGACY_CONTEXT_RELPATH
-
-
 def _iter_base_payload(template: Path) -> Iterator[tuple[Path, str]]:
     """``(src, rel)`` de cada arquivo do template que o ``update`` considera."""
     for src in sorted(template.rglob("*")):
@@ -162,10 +99,7 @@ def _iter_base_payload(template: Path) -> Iterator[tuple[Path, str]]:
 def template_drift(pj_root: Path, template: Path) -> TemplateDrift:
     """Compara ``pj_root`` com ``template``, sem escrever nada.
 
-    Substitui o desenho que eu ia construir com hash de origem gravado no
-    ``pj_config.toml``: estado gravado dessincroniza e vira uma terceira
-    fonte de verdade, enquanto a comparação ao vivo não pode mentir
-    (Princípio VIII).
+    A comparação é ao vivo: um hash gravado no projeto dessincronizaria.
     """
     missing: list[str] = []
     diverged: list[str] = []
@@ -208,31 +142,21 @@ def apply_template_update(pj_root: Path, template: Path, rels: Iterable[str]) ->
 def standard_issues(pj_root: Path, template: Path) -> list[str]:
     """Issue ÚNICA de "este projeto ficou para trás do padrão" (ou lista vazia).
 
-    Layout legado de prosa, arquivo do núcleo ausente e rule vendorizada em
-    drift são três sintomas com UM remédio — trazer o projeto de volta ao
-    padrão. Três issue codes obrigariam o pesquisador a aprender três nomes
-    para uma ação só, que é o que o Princípio VIII proíbe.
+    Arquivo do núcleo ausente, rule em drift e regras fora de dia têm um remédio só.
     """
-    legado = pj_layout.legacy_prose_dirs(pj_root)
     drift = template_drift(pj_root, template)
     faltando = [rel for rel in drift.missing if rel in REQUIRED_BASE_FILES]
-    # Bloco de regras do AGENTS.md atrás da config, ou rule antiga ainda no projeto
-    # (ADR-0046): mesmo remédio, mesma issue. Config inválida tem outro remédio.
+    # Config inválida tem outro remédio, então sai sozinha.
     try:
         load_project_config(pj_root)  # valida mesmo sem AGENTS.md
-        regras = (
-            sync_project_rules(pj_root, write=False) is not None
-            or retire_legacy_rule(pj_root, write=False) == "removed"
-        )
+        regras = sync_project_rules(pj_root, write=False) is not None
     except ConfigError as e:
         return [f"[config_invalida] {e}"]
     sem_import = sync_claude_import(pj_root, write=False) is not None
-    if not (legado or faltando or drift.diverged or regras or sem_import):
+    if not (faltando or drift.diverged or regras or sem_import):
         return []
 
     partes: list[str] = []
-    if legado:
-        partes.append(f"layout legado de prosa ({', '.join(legado)})")
     if faltando:
         partes.append(f"arquivo do núcleo ausente ({', '.join(faltando)})")
     if drift.diverged:
@@ -247,9 +171,7 @@ def standard_issues(pj_root: Path, template: Path) -> list[str]:
         "[fora_do_padrao] este projeto ficou para trás do `pj_base`: "
         + "; ".join(partes)
         + ". Rode `prumo update` para trazer de volta o que é do template — "
-        "ele copia o que falta e mostra o diff do que difere antes de escrever. "
-        "Diretório legado precisa de adequação: peça ao agente `adeque este "
-        "projeto ao layout por escopo` (ADR-0022, ADR-0025)."
+        "ele copia o que falta e mostra o diff do que difere antes de escrever."
     ]
 
 
@@ -264,7 +186,7 @@ def _substitute_pkg(rel: Path, pkg: str) -> Path:
 
 
 def pkg_name(project_name: str) -> str:
-    """Nome do pacote de import a partir do nome do projeto (ADR-0027, D2).
+    """Nome do pacote de import a partir do nome do projeto (ADR-0027).
 
     ``pj_piloto_genetica`` → ``piloto_genetica``. O ``[project]
     name`` do ``pyproject.toml`` continua sendo o nome do projeto; só o pacote
@@ -539,10 +461,8 @@ def module_requires_pkg(module: ModuleInfo) -> bool:
 def is_applied(target: Path, module: ModuleInfo) -> bool:
     """``True`` se o ``anchor`` declarado do módulo existe em ``target``.
 
-    Quando o anchor usa :data:`SCOPE_MARKER`, verifica em QUALQUER escopo
-    existente sob ``target/docs/studies/`` — não importa o slug escolhido
-    pelo usuário (Task 10 deriva o slug do nome do projeto, não de
-    ``"principal"``).
+    Anchor com :data:`SCOPE_MARKER` vale em QUALQUER escopo de ``docs/studies/``: o slug
+    varia por projeto.
     """
     if not module.anchor:
         return False

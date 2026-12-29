@@ -61,41 +61,11 @@ def _bootstrap(tmp_path: Path) -> Path:
 def test_read_inputs_minimal_pj(tmp_path: Path) -> None:
     root = _project(tmp_path / "pj_empty")
     out = read_inputs(root)
-    assert out.picot is None
     assert out.question is None
     assert out.citekeys == []
     assert out.papers == {}
     assert out.protocol is None
     assert out.findings == []
-
-
-def test_read_inputs_picot_loaded_when_exists(tmp_path: Path) -> None:
-    scope = _bootstrap(tmp_path)
-    root = pj_layout.find_pj_root(scope)
-    (root / ".claude" / "picot.toml").write_text(
-        "[picot]\n"
-        'type = "clinical"\n'
-        'created_at = "2026-05-03"\n'
-        'last_updated = "2026-05-03"\n'
-        "version = 1\n"
-        'population = "DS_A"\n'
-        'intervention = "IntervencaoX"\n'
-        'comparison = "best baseline"\n'
-        'outcome = "AUROC ≥ 0.85"\n'
-        'time = "retrospectivo"\n'
-        "[picot.hypothesis]\n"
-        'statement = "combinado supera comparador"\n'
-        'rationale = "piloto"\n'
-        'metrics = ["AUROC"]\n',
-        encoding="utf-8",
-    )
-    out = read_inputs(scope)
-    assert out.picot is not None
-    assert out.picot.population == "DS_A"
-    # a pergunta do estudo vem convertida do picot.toml antigo (ADR-0041)
-    assert out.question is not None
-    assert out.question.elements is not None
-    assert out.question.elements["population"] == "DS_A"
 
 
 def test_read_inputs_question_loaded(tmp_path: Path) -> None:
@@ -112,7 +82,6 @@ def test_read_inputs_question_loaded(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     out = read_inputs(scope)
-    assert out.picot is None
     assert out.question is not None and out.question.type == "observational"
 
 

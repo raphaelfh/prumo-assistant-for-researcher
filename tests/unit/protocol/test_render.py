@@ -158,22 +158,8 @@ def test_replace_or_insert_replaces_existing() -> None:
     assert "Footer humano." in out
 
 
-def test_replace_or_insert_replaces_legacy_picot_block() -> None:
-    block_old = "<!-- picot:begin v=1 hash=11111111 -->\nold content\n<!-- picot:end -->"
-    out = replace_or_insert_block(
-        f"# Doc\n\n{block_old}\n",
-        render_protocol_block(_spec(), hash8="a1b2c3d4"),
-        anchor_pattern=r"^# Doc.*$",
-    )
-    assert "old content" not in out
-    assert "picot:" not in out
-    assert out.count(QUESTION_BEGIN_PREFIX) == 1
-
-
 def test_block_begin_re_extracts_version_and_hash() -> None:
     m = BLOCK_BEGIN_RE.search(render_protocol_block(_spec(), hash8="deadbeef"))
     assert m is not None
     assert m.group("version") == "2"
     assert m.group("hash") == "deadbeef"
-    legacy = BLOCK_BEGIN_RE.search("<!-- picot:begin v=3 hash=cafebabe -->")
-    assert legacy is not None and legacy.group("hash") == "cafebabe"

@@ -1,7 +1,6 @@
 """``archive_as_finding`` — cria ``<escopo>/notes/<slug>.md`` com ``type: finding``.
 
-Extraído da prose inline do modo ``wiki query`` pra reuso pelo modo
-``wiki study``. Pattern: YAML frontmatter (id, type, title, added,
+Formato: YAML frontmatter (id, type, title, added,
 status, tags, sources) + body com seções fixas. Atualiza ``_index.md`` e
 ``_log.md`` do PROJETO.
 
@@ -36,8 +35,8 @@ def archive_as_finding(
     ``body`` é texto markdown livre que vai abaixo do frontmatter.
     ``sources`` é lista de âncoras: citação Pandoc (``"[@key]"``) ou alvo de
     página (wikilink ``"[[page]]"`` ou link markdown ``"[texto](page.md)"``).
-    ``generator`` identifica quem chamou (``"wiki/query"`` ou ``"wiki/study"``) e
-    vira ``_meta.skill`` no frontmatter (Princípio V).
+    ``generator`` identifica quem chamou (ex.: ``"wiki/query"``) e
+    vira ``_meta.skill`` no frontmatter.
 
     Raises:
         PjRootNotFoundError: se ``scope`` não estiver dentro de um projeto

@@ -8,7 +8,7 @@ Detecta problemas que quebram o pipeline de pesquisa:
 - Symlinks PDF quebrados (apontam pra arquivo inexistente).
 - Notas sem ``id:`` no frontmatter (citekey desalinhado).
 - Mais de uma nota com ``role: primary`` (deveria ter no máximo 1).
-- subdir_without_meta — pasta `notes/<key>/` sem `_meta.md` (migração interrompida ou pasta órfã).
+- subdir_without_meta — pasta `notes/<key>/` sem `_meta.md` (pasta órfã).
 
 Tudo determinístico — sem LLM. ``prumo paper lint`` é seguro de rodar em CI.
 """
@@ -53,9 +53,8 @@ def lint(pj_path: Path) -> dict[str, Any]:
     note_files = iter_note_meta_files(pj_path)
     note_keys = {citekey_from_meta_path(p) for p in note_files}
 
-    # 0. Citekey duplicada no .bib (mesmo blind spot corrigido no verify-refs,
-    # F4 T2): o set acima engole a segunda entrada em silêncio — uma entrada
-    # retratada pode sumir atrás da homônima. Uma issue por citekey, não por
+    # 0. Citekey duplicada no .bib: o set acima engole a segunda entrada em silêncio, e
+    # uma retratada pode sumir atrás da homônima. Uma issue por citekey, não por
     # ocorrência.
     counts: dict[str, int] = {}
     for entry in bib_entries:
@@ -141,7 +140,7 @@ def lint(pj_path: Path) -> dict[str, Any]:
                 )
             )
 
-    # 6. Subdiretório sem _meta.md (migração incompleta ou pasta órfã)
+    # 6. Subdiretório sem _meta.md (pasta órfã)
     if notes_dir.exists():
         for child in sorted(notes_dir.iterdir()):
             if child.is_dir() and not (child / "_meta.md").is_file():
@@ -150,7 +149,7 @@ def lint(pj_path: Path) -> dict[str, Any]:
                         "warning",
                         "subdir_without_meta",
                         f"pasta `{child.name}/` sem `_meta.md` — rode "
-                        f"`prumo paper migrate-layout` ou crie a nota.",
+                        f"`prumo paper sync` ou crie a nota.",
                         citekey=child.name,
                     )
                 )

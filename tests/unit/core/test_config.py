@@ -76,10 +76,29 @@ def test_invalid_writing_language_raises(tmp_path: Path) -> None:
 
 
 def test_defaults_de_interacao_e_saidas_seguras(tmp_path: Path) -> None:
-    """Sem as chaves novas, o projeto se comporta como antes (ADR-0046)."""
+    """Sem as chaves, o dado é de paciente e anonimizado (ADR-0055)."""
     cfg = load_project_config(tmp_path)
     assert cfg["interaction"]["language"] == "pt-BR"
-    assert cfg["safe_outputs"] == {"patient_data": True, "min_cell": 5}
+    assert cfg["safe_outputs"] == {"patient_data": True, "identifiable": False, "min_cell": 0}
+
+
+@pytest.mark.parametrize(
+    ("toml", "min_cell"),
+    [
+        ("identifiable = true\n", 5),
+        ("identifiable = true\nmin_cell = 0\n", 0),
+        ("identifiable = false\n", 0),
+        ("min_cell = 5\n", 5),
+    ],
+)
+def test_celula_minima_segue_o_tipo_de_dado_salvo_escolha(
+    tmp_path: Path, toml: str, min_cell: int
+) -> None:
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "pj_config.toml").write_text(
+        "[safe_outputs]\n" + toml, encoding="utf-8"
+    )
+    assert load_project_config(tmp_path)["safe_outputs"]["min_cell"] == min_cell
 
 
 @pytest.mark.parametrize(
@@ -87,6 +106,8 @@ def test_defaults_de_interacao_e_saidas_seguras(tmp_path: Path) -> None:
     [
         ('[interaction]\nlanguage = "en"\n', "interaction.language"),
         ('[safe_outputs]\npatient_data = "sim"\n', "safe_outputs.patient_data"),
+        ('[safe_outputs]\nidentifiable = "sim"\n', "safe_outputs.identifiable"),
+        ("[safe_outputs]\npatient_data = false\nidentifiable = true\n", "contradizem"),
         ("[safe_outputs]\nmin_cell = -1\n", "safe_outputs.min_cell"),
         ("[safe_outputs]\nmin_cell = 2.5\n", "safe_outputs.min_cell"),
         ("[safe_outputs]\nmin_cell = true\n", "safe_outputs.min_cell"),

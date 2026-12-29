@@ -11,7 +11,6 @@ from typer.testing import CliRunner
 from par import PrumoError
 from par.cli import app
 from par.contracts import CONTRACTS, validate_contract
-from par.core.paths import resolve_resource
 
 runner = CliRunner()
 
@@ -124,7 +123,7 @@ def test_draft_ilegivel_reporta_uma_vez(tmp_path: Path) -> None:
 def test_sample_report_do_plugin_valida_com_o_draft_presente(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    sample_path = resolve_resource("skills") / "review" / "examples" / "sample_report.json"
+    sample_path = Path(__file__).resolve().parents[1] / "fixtures" / "sample_report.json"
     sample = json.loads(sample_path.read_text(encoding="utf-8"))
     quotes = [
         item["quote"]

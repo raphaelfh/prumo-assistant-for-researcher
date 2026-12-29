@@ -1,15 +1,10 @@
-"""Render do callout estruturado escrito pelo modo ``paper extract``.
-
-Migrado de ``paper_extract.py``. **Importante:** este módulo NÃO chama LLM.
-Ele só:
+"""Render do callout estruturado do modo ``paper extract``. NÃO chama LLM.
 
 - Parseia o template ``.claude/paper_extraction.md`` em seções.
 - Renderiza um callout Markdown delimitado a partir de ``dict[seção, texto]``.
-- Escreve o callout em ``references/notes/<key>/_extract.md`` (arquivo dedicado,
-  layout α) e atualiza ``extracted_*`` no ``_meta.md``.
+- Escreve o callout no ``_extract.md`` do paper e atualiza ``extracted_*`` no ``_meta.md``.
 
-A extração propriamente dita (PDF → ``dict[seção, texto]``) acontece na skill,
-executada pelo agent-host. Esse módulo é a "metade Python" do contrato.
+A extração em si (PDF → ``dict[seção, texto]``) acontece na skill.
 """
 
 from __future__ import annotations
@@ -161,7 +156,7 @@ def _validated_callout(
 
 
 def _provenance(callout: PaperCallout) -> dict[str, Any]:
-    """Bloco ``_meta`` do extract (Princípio V), sem ``human_reviewed``.
+    """Bloco ``_meta`` do extract, sem ``human_reviewed``.
 
     A flag de revisão é do humano, no frontmatter do ``_meta.md``; ``Meta`` a omite
     enquanto não declarada, então o carimbo nunca a sombreia.

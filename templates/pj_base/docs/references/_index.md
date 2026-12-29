@@ -1,10 +1,10 @@
 # Acervo bibliográfico — pj_<NOME>
 
-Map of Content (MOC) do acervo. Mantido pela skill `/par:paper library` e editável à mão.
+Índice do acervo. Mantido por `/par:paper library` e editável à mão.
 
 ## Paper principal
 
-_(nenhum ainda — marque um `.md` em `notes/` com `role: primary`)_
+_(nenhum ainda; marque com `prumo paper set-primary <citekey>`, que grava em `papers/<citekey>/_meta.md`)_
 
 ## Por tema
 

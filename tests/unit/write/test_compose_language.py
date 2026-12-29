@@ -70,7 +70,7 @@ def test_prep_carrega_idioma_junto_do_template(tmp_path: Path) -> None:
     result = prep(tmp_path, kind="paper")
     assert result.language == "pt-BR"
     assert result.language_source == "pj_config"
-    assert result.template_path.name == "manuscript.md"
+    assert result.template_path.name == "paper.md"
 
 
 def test_locale_lock_vem_do_modo() -> None:

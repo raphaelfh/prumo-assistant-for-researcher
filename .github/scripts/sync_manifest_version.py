@@ -1,16 +1,9 @@
-"""Sincroniza a versão dos manifests do plugin (Claude, Antigravity, Codex) com ``src/par/_version.py``.
+"""Sincroniza a versão dos manifests do plugin (Claude e Antigravity) com ``src/par/_version.py``.
 
 Uso:
 
     python .github/scripts/sync_manifest_version.py            # escreve
     python .github/scripts/sync_manifest_version.py --check    # exit 1 se desync
-
-A intenção é que ``_version.py`` (pacote Python) e os manifests do plugin
-(``.claude-plugin/plugin.json``, ``.claude-plugin/marketplace.json``,
-``.antigravity-plugin/plugin.json``, ``.codex-plugin/plugin.json``) andem
-juntos depois de um release. Em períodos de transição (ex.: spin-off de
-skills) eles podem divergir intencionalmente — nesse caso, basta não rodar
-o script.
 
 Este script **não** edita ``_version.py``: a versão é sempre puxada dele.
 Para bumpar a versão, edite ``_version.py`` e rode este script.
@@ -28,11 +21,7 @@ REPO = Path(__file__).resolve().parents[2]
 VERSION_FILE = REPO / "src" / "par" / "_version.py"
 PLUGIN_JSON = REPO / ".claude-plugin" / "plugin.json"
 MARKETPLACE_JSON = REPO / ".claude-plugin" / "marketplace.json"
-# Manifests dos outros hosts (ADR-0040): só a versão é sincronizada aqui.
-HOST_PLUGIN_JSONS = (
-    REPO / ".antigravity-plugin" / "plugin.json",
-    REPO / ".codex-plugin" / "plugin.json",
-)
+HOST_PLUGIN_JSONS = (REPO / ".antigravity-plugin" / "plugin.json",)
 
 _VERSION_RE = re.compile(r'__version__\s*=\s*"([^"]+)"')
 
