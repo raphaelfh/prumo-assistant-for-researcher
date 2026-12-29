@@ -6,6 +6,7 @@ devolve cada campo do Zotero como ``[@citekey]``):
 
 - :func:`read`: o texto com inserções, exclusões e comentários marcados, e o que foi
   alterado **sem** controle de alterações;
+- :func:`import_docx`: a página nova de um manuscrito que só existia em Word;
 - :func:`pending`: a página atual contra o docx com tudo aceito. Vazio quer dizer que cada
   mudança entrou e nada mais mudou.
 
@@ -30,13 +31,28 @@ from xml.etree import ElementTree as ET
 
 from par.core import pj_layout
 from par.core.bib import extract_field, parse_bib
+from par.core.citations import scan_marked_citekeys
 from par.domains.write import export
 from par.domains.write.errors import WriteError
 
 _CONTEXT_WORDS = 6
 _CSL_MARKER = "CSL_CITATION"
 _MARK_RE = re.compile(r"\{\.(insertion|deletion|comment-start|paragraph-\w+)\b")
+#: ``[@citekey]`` digitado no Word, que o pandoc devolve escapado.
+_LITERAL_CITE_RE = re.compile(r"\\\[(-?\\?@[^\[\]]+?)\\\]")
 _PIPE = "markdown-simple_tables-multiline_tables-grid_tables"
+
+
+@dataclass(frozen=True)
+class Imported:
+    page: Path
+    #: Referências do ``.bib`` citadas na página como ``[@citekey]``.
+    citations: int
+    #: Títulos citados pelo Zotero que não estão no ``.bib`` do projeto.
+    unmatched: tuple[str, ...]
+    #: Marcas de revisão aceitas e comentários que ficaram só no docx.
+    tracked: int
+    comments: int
 
 
 @dataclass(frozen=True)
@@ -105,7 +121,9 @@ def citekeys_by_field_id(docx: Path, bib_text: str) -> dict[str, str]:
     return keys
 
 
-def _pandoc(docx: Path, track: str, to: str, bib: Path) -> str:
+def _pandoc(
+    docx: Path, track: str, to: str, bib: Path, *extra: str, cwd: Path | None = None
+) -> str:
     """Lê o docx; ``returned.lua`` devolve a citekey e mostra a citação que foi mexida."""
     broken = export._validate_docx_structure(docx)
     if broken:
@@ -116,7 +134,7 @@ def _pandoc(docx: Path, track: str, to: str, bib: Path) -> str:
     with tempfile.TemporaryDirectory() as td:
         keys = Path(td) / "keys.json"
         keys.write_text(
-            json.dumps(citekeys_by_field_id(docx, bib.read_text(encoding="utf-8"))),
+            json.dumps(citekeys_by_field_id(docx, _bib_text(bib))),
             encoding="utf-8",
         )
         lua = resources.files("par._filters").joinpath("returned.lua")
@@ -129,6 +147,7 @@ def _pandoc(docx: Path, track: str, to: str, bib: Path) -> str:
                 "--wrap=none",
                 f"--metadata=returned_keys:{keys}",
                 f"--lua-filter={lua}",
+                *extra,
                 str(docx),
             ],
             stdin=subprocess.DEVNULL,
@@ -136,6 +155,7 @@ def _pandoc(docx: Path, track: str, to: str, bib: Path) -> str:
             text=True,
             encoding="utf-8",
             check=False,
+            cwd=cwd,
         )
     if proc.returncode != 0:
         raise WriteError(
@@ -170,6 +190,10 @@ def _bib(page: Path) -> Path:
     return pj_layout.bib_path(export.detect_project_root(page))
 
 
+def _bib_text(bib: Path) -> str:
+    return bib.read_text(encoding="utf-8") if bib.is_file() else ""
+
+
 def _page_as_docx(page: Path, folder: Path) -> Path:
     return export.export(page, out=folder / "page.docx", on_warning=lambda _msg: None)
 
@@ -197,3 +221,31 @@ def pending(docx: Path, page: Path) -> list[str]:
     with tempfile.TemporaryDirectory() as td:
         current = _pandoc(_page_as_docx(page, Path(td)), "accept", _PIPE, bib)
     return word_changes(current, _pandoc(docx, "accept", _PIPE, bib))
+
+
+def import_docx(docx: Path, page: Path) -> Imported:
+    """Grava ``page`` a partir de ``docx``, com tudo aceito; nunca sobrescreve.
+
+    As imagens vão para ``figures/<página>/media/``, ao lado da página. Citação que não é campo
+    do Zotero continua texto: quem a troca por ``[@citekey]`` é o modelo, pela lista de referências.
+    """
+    if page.exists():
+        raise WriteError(f"{page} já existe. Escolha outro nome em --to: importar não sobrescreve.")
+    bib = _bib(page)
+    kinds = _MARK_RE.findall(_pandoc(docx, "all", "markdown", bib))
+    page.parent.mkdir(parents=True, exist_ok=True)
+    media = f"--extract-media=figures/{page.stem}"
+    text = _pandoc(docx, "accept", "markdown", bib, media, cwd=page.parent)
+    text = _LITERAL_CITE_RE.sub(lambda m: "[" + re.sub(r"\\(.)", r"\1", m[1]) + "]", text)
+    keys = citekeys_by_field_id(docx, _bib_text(bib))
+    cited = {str(i.get("id", "")): i.get("itemData") or {} for i in _citation_items(docx)}
+    page.write_text(text, encoding="utf-8")
+    return Imported(
+        page=page,
+        citations=len(
+            {e.citekey for e in parse_bib(_bib_text(bib))} & set(scan_marked_citekeys(text))
+        ),
+        unmatched=tuple(str(d.get("title", k)) for k, d in cited.items() if k not in keys),
+        tracked=sum(k != "comment-start" for k in kinds),
+        comments=kinds.count("comment-start"),
+    )

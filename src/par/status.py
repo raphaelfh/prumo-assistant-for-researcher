@@ -65,6 +65,8 @@ class ExtractStatus:
     pending: int
     without_pdf: int
     stale: int
+    #: Entradas do ``.bib`` que ainda não viraram nota (falta ``prumo paper sync``).
+    without_note: int = 0
 
 
 @dataclass(frozen=True)
@@ -83,6 +85,8 @@ class QuestionStatus:
 class ScopeStatus:
     slug: str
     drafts: tuple[str, ...]
+    #: Docx em ``writing/``, só quando não há draft em Markdown.
+    word_only: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -152,6 +156,9 @@ def _extracts(pj_root: Path) -> ExtractStatus:
     template = pj_root / ".claude" / "paper_extraction.md"
     current = hash_template(template) if template.is_file() else None
     metas = iter_note_meta_files(pj_root)
+    bib = pj_layout.bib_path(pj_root)
+    entries = parse_bib(bib.read_text(encoding="utf-8")) if bib.is_file() else []
+    without_note = len({e.citekey for e in entries} - {citekey_from_meta_path(m) for m in metas})
     pending = without_pdf = stale = 0
     for meta in metas:
         key = citekey_from_meta_path(meta)
@@ -164,7 +171,13 @@ def _extracts(pj_root: Path) -> ExtractStatus:
         recorded = read_nota_yaml(meta).get("extracted_template_hash")
         if current and recorded and str(recorded) != current:
             stale += 1
-    return ExtractStatus(papers=len(metas), pending=pending, without_pdf=without_pdf, stale=stale)
+    return ExtractStatus(
+        papers=len(metas),
+        pending=pending,
+        without_pdf=without_pdf,
+        stale=stale,
+        without_note=without_note,
+    )
 
 
 def _question(pj_root: Path) -> QuestionStatus:
@@ -203,6 +216,12 @@ def _drafts(scope: Path, not_drafts: frozenset[str]) -> tuple[str, ...]:
             and not p.name.startswith((".", "_", *_PROTOCOL_DRAFTS.values()))
         )
     )
+
+
+def _word_files(scope: Path) -> tuple[str, ...]:
+    """Docx soltos em ``writing/``; ``~$`` é o arquivo de trava do Word."""
+    found = pj_layout.writing_dir(scope).glob("*.docx")
+    return tuple(sorted(p.name for p in found if not p.name.startswith((".", "~$"))))
 
 
 def _scopes(pj_root: Path, scope: str | None) -> list[Path]:
@@ -312,12 +331,17 @@ def _reading_check(extracts: ExtractStatus, registry: SkillRegistry | None) -> _
         f"{extracts.pending} sem extract · {extracts.without_pdf} sem PDF"
         f" · {extracts.stale} desatualizado(s)"
     )
+    if extracts.without_note:
+        summary += f" · {extracts.without_note} do .bib sem nota"
     ref = SkillRef("paper", "extract")
     step = _step(ref, f"{extracts.pending} paper(s) com PDF e sem extract", registry)
     attention = None
     if extracts.stale:
         why = f"{extracts.stale} extract(s) feitos com um template de extração anterior"
         attention = _step(ref, why, registry)
+    if extracts.without_note:  # vem antes: sem nota, o paper nem entra na conta do extract
+        why = f"{extracts.without_note} referência(s) do .bib ainda sem nota"
+        attention = _step(SkillRef("paper", "library"), why, registry)
     return _Check("reading", "Leitura", extracts.pending == 0, summary, step, attention=attention)
 
 
@@ -371,12 +395,23 @@ def _scope_checks(
 ) -> list[_Check]:
     slug = scope.slug
     n = len(scope.drafts)
+    word = None
+    if scope.word_only:
+        why = f"no escopo '{slug}', o manuscrito só existe em Word, e o PAR trabalha em Markdown"
+        word = replace(
+            _step(SkillRef("write", "manuscript"), why, registry, slug),
+            say="traz o meu manuscrito do Word para o projeto",
+        )
     checks = [
         _Check(
             "writing",
             "Escrita",
-            n > 0,
-            f"{n} draft(s)" if n else "sem draft",
+            n > 0 or word is not None,
+            f"{n} draft(s)"
+            if n
+            else f"só em Word: {len(scope.word_only)} docx"
+            if word
+            else "sem draft",
             _step(
                 SkillRef("write", "manuscript"),
                 f"o escopo '{slug}' ainda não tem draft em writing/",
@@ -384,6 +419,7 @@ def _scope_checks(
                 slug,
             ),
             slug,
+            attention=word,
         )
     ]
     if scope.drafts:
@@ -455,7 +491,11 @@ def project_status(
     question = _question(pj_root)
     not_drafts = module_writing_files()
     scope_paths = _scopes(pj_root, scope)
-    scopes = tuple(ScopeStatus(slug=s.name, drafts=_drafts(s, not_drafts)) for s in scope_paths)
+    scopes = tuple(
+        ScopeStatus(slug=s.name, drafts=drafts, word_only=() if drafts else _word_files(s))
+        for s in scope_paths
+        for drafts in [_drafts(s, not_drafts)]
+    )
     registration = _registration_check(question, registry)
     checks = [
         _question_check(question, registry),

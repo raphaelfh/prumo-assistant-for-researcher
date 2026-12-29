@@ -8,6 +8,7 @@ prumo:
     - "rascunho IMRaD sobre X"
     - "escreve essa seção"
     - "expande este parágrafo"
+    - "traz o meu manuscrito do Word para o projeto"
   write_kind: [paper, scientific]
   disclosure_task: "drafting of manuscript sections"
 ---
@@ -37,6 +38,23 @@ Em qualquer tamanho, se o texto é do manuscrito:
   Venue informada pelo autor vence esses limites.
 - **Limitations** sai do protocolo e das decisões do estudo, não de frases genéricas.
 - **References** fica vazia: o export gera a lista.
+
+## O manuscrito só existe em Word
+
+```bash
+prumo write import <manuscrito.docx> --to docs/studies/<slug>/writing/<nome>.md
+```
+
+O docx fica como está, e a página nova passa a ser o texto de trabalho. Se houver mudança marcada ou
+comentário pendente, avise antes: a mudança entra como aceita e o comentário fica só no Word. Depois,
+na página, sem mudar uma palavra do texto:
+
+- Citação escrita à mão ("(Silva, 2020)", "¹²") vira `[@citekey]`, conferida pela lista de referências
+  do próprio manuscrito. Fora do acervo, `[REF FALTANTE: ...]`, com a referência.
+- A lista de referências sai: o export a refaz. Só a apague quando toda entrada tiver destino.
+- Legenda e chamada de tabela e figura viram `{#tbl:...}`, `@tbl:...`, `{#fig:...}` e `@fig:...`.
+
+Mostre as citações que não casaram e peça o "sim" antes de apagar a lista.
 
 Depois do rascunho, sugira `/par:write style` e `/par:review critique`. Plano de análise é
 `protocol sap`; projeto para comitê é `protocol cep`.
