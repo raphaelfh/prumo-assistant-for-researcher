@@ -6,6 +6,8 @@ Versões anteriores à 0.72.0: `git log` e as [releases do GitHub](https://githu
 
 ## [Não publicado]
 
+## [0.73.0] - 2026-12-29
+
 ### ⚠ Breaking
 
 - **O PAR ficou menor.** Saem o que ninguém usava: os comandos `prumo capture`, `prumo skills`,
