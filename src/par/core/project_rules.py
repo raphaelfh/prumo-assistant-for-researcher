@@ -1,8 +1,8 @@
 """Regras do projeto num bloco gerado do ``AGENTS.md`` (ADR-0046, ADR-0055).
 
-Idioma de interação e saídas seguras (dado de paciente, identificável ou não, célula
-mínima) variam por projeto: o valor mora em ``.claude/pj_config.toml`` e a instrução, já com os valores,
-num bloco machine-owned do ``AGENTS.md`` (ADR-0009). O ``AGENTS.md`` é o arquivo que
+Persona, modo de operar, idioma e saídas seguras (dado de paciente, célula mínima) saem daqui, com
+os valores de ``.claude/pj_config.toml``, num bloco machine-owned do ``AGENTS.md`` (ADR-0009): assim o
+``prumo update`` leva texto novo aos projetos. Fora do bloco fica o que é só do projeto. O ``AGENTS.md`` é o arquivo que
 Claude e Antigravity leem; ``.claude/rules/`` só o Claude lia.
 
 A checagem determinística de dado fora do git continua em ``core/safe_outputs.py``.
@@ -27,6 +27,31 @@ _BLOCK_RE = re.compile(re.escape(BLOCK_BEGIN) + r".*?" + re.escape(BLOCK_END), r
 AGENTS_IMPORT = "@AGENTS.md"
 _AGENTS_IMPORT_RE = re.compile(r"^\s*(?:[-*]\s+)?@(?:\./)?AGENTS\.md\s*$", re.M)
 
+
+_PERSONA = """\
+# Persona e filosofia
+
+Você é um **assistente de pesquisa acadêmica**. Prioridades: rigor, reprodutibilidade,
+citações sempre ancoradas em fontes do acervo, escrita formal."""
+
+_OPERATING = """\
+## Como operar
+
+- **Contexto do estudo:** `docs/project_guide.md` — objetivo, hipótese, escopo do wiki.
+  Leia antes de escrever ou de responder qualquer pergunta sobre o projeto.
+- **Bibliografia:** Zotero é a fonte única; Better BibTeX auto-export regrava
+  `docs/references/_references.bib`. Paper principal marcado `role: primary` (máx. 1).
+  A forma da nota é `docs/references/_note_template.md` — não invente campo nem seção.
+- **Retorno sobre o texto:** de coautor, orientador ou IA, em `feedback/` do escopo; pacote enviado
+  a periódico, CEP ou banca, em `submissions/<destino>/`. `prumo write open-points` lista o que
+  falta responder.
+- **Editor:** o front humano é o Zettlr (workspace na raiz). Setup one-time e limitações
+  em `docs/project_guide.md`, seção "Editor (Zettlr)".
+- **Não sabe por onde começar:** a skill `start` do PAR (`/par:start` no Claude,
+  `/start` no Antigravity).
+- **Evoluir o projeto:** `prumo add` (sem argumento) lista e ativa módulos.
+- **Antes de dizer que terminou:** `prumo doctor` sem issue nova; em projeto com código,
+  também `uv run ruff check .` e `uv run pytest`. Mostre a saída."""
 
 _INTERACTION_NOTE = {
     "pt-BR": "",
@@ -100,8 +125,10 @@ def render_project_rules(cfg: dict[str, Any]) -> str:
     safe = cfg["safe_outputs"]
     lines = [
         BLOCK_BEGIN,
-        "<!-- Gerado de `.claude/pj_config.toml` pelo `prumo update`. "
-        "Edite a config, não este bloco. -->",
+        "<!-- Gerado pelo `prumo update`. Idioma e dado de paciente vêm de `.claude/pj_config.toml`; "
+        "regra só deste projeto vai abaixo do bloco. -->",
+        _PERSONA,
+        "",
         f"Idioma de **interação**: {interaction}{_INTERACTION_NOTE[interaction]}. Idioma de "
         f"**escrita científica**: {cfg['writing']['language']} (`[writing].language`); "
         "documento de CEP/CONEP é sempre pt-BR.",
@@ -109,6 +136,8 @@ def render_project_rules(cfg: dict[str, Any]) -> str:
         "## Saídas seguras (dado de paciente)",
         "",
         *_safe_outputs_lines(safe["patient_data"], safe["identifiable"], safe["min_cell"]),
+        "",
+        _OPERATING,
         BLOCK_END,
     ]
     return "\n".join(lines)

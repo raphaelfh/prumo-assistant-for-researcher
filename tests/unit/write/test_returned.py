@@ -206,3 +206,39 @@ def test_word_changes_mostra_contexto_e_ignora_espaco_antes_de_ponto() -> None:
         "a ratio of [-1.40-] {+1.46+} here."
     ]
     assert returned.word_changes("| --- | ----- |", "| ------- | --- |") == []
+
+
+@requires_pandoc
+def test_import_cria_a_pagina_e_nao_sobrescreve(page: Path) -> None:
+    docx = _docx(page, _REVIEWED)
+    before = docx.read_bytes()
+    out = page.parent / "docs" / "studies" / "s" / "writing" / "manuscript.md"
+    args = ["write", "import", str(docx), "--to", str(out), "--json"]
+    run = CliRunner().invoke(app, args)
+    assert run.exit_code == 0, run.output
+    text = out.read_text(encoding="utf-8")
+    assert "[@a2020]" in text and "frequent" in text and "common" not in text
+    payload = json.loads(run.stdout)
+    assert payload["unmatched"] == [] and payload["tracked"] > 0
+    assert docx.read_bytes() == before
+
+    out.write_text("texto do autor", encoding="utf-8")
+    assert CliRunner().invoke(app, args).exit_code != 0
+    assert out.read_text(encoding="utf-8") == "texto do autor"
+
+
+@requires_pandoc
+def test_import_lista_citacao_fora_do_bib(page: Path) -> None:
+    docx = _docx(page, _BODY)
+    bib = page.parent / "docs" / "references" / "_references.bib"
+    bib.write_text(bib.read_text().splitlines()[0] + "\n")
+    result = returned.import_docx(docx, page.with_name("nova.md"))
+    assert result.citations == 1 and result.unmatched == ("B",)
+
+
+@requires_pandoc
+def test_import_reconhece_citekey_digitada_no_word(page: Path) -> None:
+    docx = _docx(page, "Item A \\[\\@a2020; \\@b_2021\\].\n")
+    out = page.with_name("nova.md")
+    returned.import_docx(docx, out)
+    assert "[@a2020; @b_2021]" in out.read_text(encoding="utf-8")

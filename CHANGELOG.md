@@ -6,6 +6,21 @@ Versões anteriores à 0.72.0: `git log` e as [releases do GitHub](https://githu
 
 ## [Não publicado]
 
+### Adicionado
+
+- **Manuscrito que só existe em Word entra no projeto.** `prumo write import <docx> --to <página.md>` cria a
+  página, com tabelas, imagens e as citações do Zotero ligadas ao `.bib`; `write manuscript` liga as
+  escritas à mão. O `prumo status` reconhece esse manuscrito em vez de dizer "sem draft".
+
+### Alterado
+
+- **`prumo update` atualiza todo o texto do PAR no `AGENTS.md` do projeto**, não só idioma e dado de
+  paciente. Fora do bloco fica o que é só do projeto; o texto antigo que sobrar abaixo do bloco pode sair.
+
+### Corrigido
+
+- **`prumo status` avisa das referências do `.bib` que ainda não têm nota.** Antes elas não apareciam.
+
 ## [0.73.0] - 2026-12-29
 
 ### ⚠ Breaking

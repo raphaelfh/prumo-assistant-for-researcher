@@ -55,7 +55,7 @@ como uma linha; decisão revista troca a linha.
 - **0029** `prumo update` compara com o template ao vivo e só pergunta onde difere.
 - **0031, 0047** Rodadas em `experiments/`, sem bundle no git; notebook nasce por `prumo add notebook`.
 - **0045** A base pessoal do pesquisador fica em `~/.config/prumo/`, fora de qualquer repo.
-- **0046** As regras do projeto no `AGENTS.md` são geradas da config.
+- **0046** O texto do PAR no `AGENTS.md` do projeto é todo um bloco gerado, com os valores da config; fora dele só o que é do projeto.
 - **0055** Dado de paciente é anonimizado por padrão. Célula mínima 5 e veto a linha individual só com
   `identifiable = true`; `min_cell` gravado vence. Agente que achar identificador para e avisa.
 - **0052** `feedback/` e `submissions/` não são evidência.
@@ -66,6 +66,7 @@ como uma linha; decisão revista troca a linha.
 - **0056** `gaps` vem antes da pergunta, orienta e não bloqueia; o FINER não vira nota nem soma.
 - Na volta do Word, o modelo aplica as mudanças no `.md` e o CLI confere: a página exportada tem de ficar igual
   ao docx com tudo aceito. O ciclo com marcas e mapas (0016) saiu: recusava tabela e não via mudança sem marca.
+- Manuscrito que nasce em Word entra uma vez por `write import`; dali em diante o texto de trabalho é o `.md`.
 - **0019, 0021** O idioma de escrita vem por cascata (argumento, documento, config), padrão en-US.
 - **0035** Figuras e tabelas são numeradas por filtro Lua, antes do citeproc.
 

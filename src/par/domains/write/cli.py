@@ -158,6 +158,35 @@ def returned_command(
                 console.info(f"- {item}")
 
 
+@write_app.command("import")
+def import_command(
+    docx: Annotated[Path, typer.Argument(help="Manuscrito que só existe em Word (.docx).")],
+    to: Annotated[Path, typer.Option("--to", help="Página .md a criar, em writing/ do escopo.")],
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Cria a página Markdown de um manuscrito em Word. Não altera o docx nem sobrescreve."""
+    with cli_run(json_mode=json_mode, catches=(FileNotFoundError, ValueError)) as console:
+        docx, to = docx.resolve(), to.resolve()
+        if not docx.is_file():
+            raise FileNotFoundError(f"{docx} não existe.")
+        if to.suffix != ".md":
+            raise PrumoError(f"--to precisa terminar em .md, e veio {to.name}.")
+        pj_layout.find_pj_root(to.parent)
+        result = returned.import_docx(docx, to)
+        if json_mode:
+            console.emit({**asdict(result), "page": str(result.page)})
+            return
+        console.success(f"página criada: {result.page}")
+        console.info(f"{result.citations} referência(s) já ligada(s) ao .bib.")
+        if result.unmatched:
+            console.warn("Citadas no Word e fora do .bib: " + "; ".join(result.unmatched))
+        if result.tracked or result.comments:
+            console.warn(
+                f"{result.tracked} marca(s) de revisão entraram como aceitas e "
+                f"{result.comments} comentário(s) ficaram só no docx."
+            )
+
+
 @write_app.command("open-points")
 def open_points_command(
     path: Annotated[Path, typer.Argument(help="Raiz do pj_* ou caminho dentro dela.")] = Path("."),

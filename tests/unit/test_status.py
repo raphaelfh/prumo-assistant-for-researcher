@@ -525,3 +525,31 @@ def test_json_do_status_traz_o_cartao_do_tipo(tmp_path: Path) -> None:
     question = status_to_dict(project_status(pj))["question"]
     assert question["kind"] == "prediction"
     assert question["study_card"].endswith("prediction.md")
+
+
+def test_referencia_do_bib_sem_nota_vira_atencao(tmp_path: Path, registry: SkillRegistry) -> None:
+    pj = _init(tmp_path)
+    _closed_question(pj)
+    _bib(pj, "a2020", "b2021")
+    _paper(pj, "a2020", extract=True)
+    st = project_status(pj, registry=registry)
+    reading = next(s for s in st.stages if s.id == "reading")
+    assert st.extracts.without_note == 1
+    assert reading.state == "attention" and "1 do .bib sem nota" in reading.summary
+    assert reading.next is not None and reading.next.mode == "library"
+
+
+def test_manuscrito_so_em_word_pede_o_import(tmp_path: Path, registry: SkillRegistry) -> None:
+    pj = _init(tmp_path)
+    _ready_for_writing(pj)
+    writing = pj / "docs/studies/principal/writing"
+    (writing / "Artigo.docx").write_bytes(b"")
+    (writing / "~$Artigo.docx").write_bytes(b"")
+    st = project_status(pj, registry=registry)
+    stage = next(s for s in st.stages if s.id == "writing")
+    assert st.scopes[0].word_only == ("Artigo.docx",)
+    assert stage.state == "attention" and stage.next is not None
+    assert stage.next.say in registry.find_mode(SkillRef("write", "manuscript")).phrases  # type: ignore[union-attr]
+
+    _draft(pj)  # com Markdown, o docx é só uma versão
+    assert project_status(pj, registry=registry).scopes[0].word_only == ()
