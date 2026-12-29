@@ -12,7 +12,7 @@
 # por link simbólico não é suportado (a raiz sairia errada).
 #
 # Saídas: 127 sem uv · 69 sem rede · 73 sem espaço/escrita · 77 sandbox do
-# agente (Claude Code ou Codex) · 78 uv antigo ou sem permissão de baixar Python · 70 venv sem
+# agente (Claude Code) · 78 uv antigo ou sem permissão de baixar Python · 70 venv sem
 # Python · 71 Windows nativo ou WSL1 (o WSL2 é Linux e roda normal, ADR-0051) · 1 plugin incompleto. Toda mensagem começa com
 # "PAR:" e traz o comando de correção.
 
@@ -41,7 +41,7 @@ _venv=$_cache/venv-$_py-${_key%% *}
 
 _windows() {
   _die 71 "não funciona no Windows nativo; no Windows, use o WSL2 (o PAR roda em macOS e Linux)." \
-    "Instale o WSL2 (no PowerShell: wsl --install), abra o terminal do Ubuntu e rode o agente (Claude Code ou Codex) lá dentro, com os projetos em ~/." \
+    "Instale o WSL2 (no PowerShell: wsl --install), abra o terminal do Ubuntu e rode o Claude Code lá dentro, com os projetos em ~/." \
     "Enquanto isso, use /par:review critique colando trechos do seu texto."
 }
 
@@ -73,8 +73,8 @@ _fail() {
         "Instale-o uma vez e repita: uv python install $_py && prumo --version (se o uv recusar, troque python-downloads de \"never\" para \"manual\" no seu uv.toml)" \
         "Detalhe: $_t" ;;
   esac
-  # Claude Code e Codex marcam os comandos que rodam dentro do sandbox (macOS e Linux).
-  if [ "${SANDBOX_RUNTIME:-}" = 1 ] || [ -n "${CODEX_SANDBOX:-}" ]; then _sandbox; fi
+  # O Claude Code marca os comandos que rodam dentro do sandbox (macOS e Linux).
+  if [ "${SANDBOX_RUNTIME:-}" = 1 ]; then _sandbox; fi
   case $1 in
     *"Operation not permitted"* | *dynamic_store*) _sandbox ;;
     *"No space left"* | *"Disk quota"* | *"ermission denied"* | *"Read-only file system"*)

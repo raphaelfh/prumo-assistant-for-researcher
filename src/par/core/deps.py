@@ -208,6 +208,8 @@ _ZOTERO_CLOSED_HINT = (
     "Abra o Zotero 9 ou mais novo, com o Better BibTeX, e rode: prumo doctor. "
     "Só o `prumo paper connect` e o vínculo das citações do docx precisam dele; "
     "o resto do PAR funciona sem ele."
+    " No WSL2 com o Zotero já aberto no Windows, ligue a rede espelhada: `networkingMode=mirrored` "
+    "em [wsl2], no `.wslconfig` do Windows, e rode `wsl --shutdown` no PowerShell."
 )
 #: Receita para o ``prumo`` sair do sandbox do Bash do Claude Code de vez — fonte
 #: única para o doctor, o ``paper connect`` e o ``write export``.

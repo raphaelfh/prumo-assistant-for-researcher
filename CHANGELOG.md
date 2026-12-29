@@ -31,7 +31,6 @@ Versões anteriores à 0.72.0: `git log` e as [releases do GitHub](https://githu
 - **Também saíram, por falta de uso:** `prumo paper graph` e o campo `cites:` das notas, `prumo protocol
   detect-mode`, `prumo write list-templates` e o export em Typst e PDF. A comparação do draft com o
   protocolo, que era por palavras-chave no `prumo protocol diff`, passou para o parecer do `review critique`.
-
 - **Dado de paciente passa a ser anonimizado por padrão.** Célula mínima e proibição de linha ou ponto
   individual só valem em projeto com `[safe_outputs].identifiable = true`; nome, prontuário e outros
   identificadores continuam proibidos em todos. Projeto que tinha a célula mínima 5 só por default a perde
