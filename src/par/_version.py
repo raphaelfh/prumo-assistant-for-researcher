@@ -1,3 +1,3 @@
-"""Single source of truth de versão. Lido por pyproject.toml e plugin.json."""
+"""Versão do pacote e do plugin."""
 
-__version__ = "0.72.11"
+__version__ = "0.73.0"

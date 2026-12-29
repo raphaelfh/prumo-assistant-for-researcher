@@ -1,6 +1,6 @@
 <!-- Gerado por .github/scripts/gen_indexes.py -->
 <!-- prumo:antigravity-rules:begin -->
-**PAR 0.72.11**, plugin de pesquisa em saúde. Para bibliografia, wiki, pergunta do estudo, protocolo, escrita ou revisão, use a skill correspondente antes de agir; `/start` quando não souber qual.
+**PAR 0.73.0**, plugin de pesquisa em saúde. Para bibliografia, wiki, pergunta do estudo, protocolo, escrita ou revisão, use a skill correspondente antes de agir; `/start` quando não souber qual.
 - **Raiz:** a pasta em `~/.gemini/config/plugins/` que contém este `rules/`.
 - **CLI:** `sh "<raiz>/shims/prumo" <args>`, com a raiz por extenso em cada comando.
 
