@@ -31,11 +31,11 @@ Do doctor, trate só o que atrapalha agora:
 
 - dependência ausente: mostre o `hint`.
 
-**Fora de um `pj_*`**, pergunte que estudo será feito, em que idioma conversar e se há dado de
-paciente. Depois, um comando por vez e com um "sim" para cada:
+**Fora de um `pj_*`**, pergunte que estudo será feito, em que idioma conversar, se há dado de
+paciente e se ele identifica alguém (nome, prontuário, CPF, texto livre, DICOM com cabeçalho). Depois, um comando por vez e com um "sim" para cada:
 
 1. `prumo init pj_<nome>`, com `--lang en-US` se for em inglês e `--no-patient-data` se não houver
-   dado de paciente. Para predição, `--with code,ml`. Nunca crie a estrutura à mão.
+   dado de paciente ou `--identifiable` se o dado identifica alguém. Para predição, `--with code,ml`. Nunca crie a estrutura à mão.
 2. Sessão nova na pasta do projeto.
 3. Zotero 9 ou mais novo aberto, com Better BibTeX 9.0.65 ou mais novo. Então
    `prumo paper connect "<coleção>"` e `prumo paper sync`. `--create` só se a pessoa pedir a
@@ -65,7 +65,7 @@ para onde aponta e pergunte.
 4. **O pesquisador decide.** Proponha e sinalize. Mudar a pergunta, aceitar revisão, apagar e sobrescrever texto dele pedem um "sim".
 5. **O exato é do CLI.** O que o `prumo` faz não se refaz à mão, nem se simula quando falha.
 6. **Cada arquivo tem dono.** O `.bib` é do Better BibTeX e os blocos `<!-- ...:begin -->` são do `prumo`. Não edite nenhum dos dois.
-7. **Dado de paciente não sai do computador.** Fora do git, da busca web e do texto: só agregados.
+7. **Dado de paciente não sai do computador.** Fora do git e da busca web. No texto, só agregados; linha individual, só se o `AGENTS.md` do projeto disser que o dado é anonimizado.
 8. **Ética em pesquisa fica fora.** O PAR organiza o documento com o que o pesquisador informa e não opina.
 <!-- prumo:guardrails:end -->
 

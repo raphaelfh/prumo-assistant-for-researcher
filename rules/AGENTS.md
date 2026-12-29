@@ -13,6 +13,6 @@
 4. **O pesquisador decide.** Proponha e sinalize. Mudar a pergunta, aceitar revisão, apagar e sobrescrever texto dele pedem um "sim".
 5. **O exato é do CLI.** O que o `prumo` faz não se refaz à mão, nem se simula quando falha.
 6. **Cada arquivo tem dono.** O `.bib` é do Better BibTeX e os blocos `<!-- ...:begin -->` são do `prumo`. Não edite nenhum dos dois.
-7. **Dado de paciente não sai do computador.** Fora do git, da busca web e do texto: só agregados.
+7. **Dado de paciente não sai do computador.** Fora do git e da busca web. No texto, só agregados; linha individual, só se o `AGENTS.md` do projeto disser que o dado é anonimizado.
 8. **Ética em pesquisa fica fora.** O PAR organiza o documento com o que o pesquisador informa e não opina.
 <!-- prumo:antigravity-rules:end -->

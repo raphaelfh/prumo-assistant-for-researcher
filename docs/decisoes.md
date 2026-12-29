@@ -55,6 +55,8 @@ como uma linha; decisão revista troca a linha.
 - **0031, 0047** Rodadas em `experiments/`, sem bundle no git; notebook nasce por `prumo add notebook`.
 - **0045** A base pessoal do pesquisador fica em `~/.config/prumo/`, fora de qualquer repo.
 - **0046** As regras do projeto no `AGENTS.md` são geradas da config.
+- **0055** Dado de paciente é anonimizado por padrão. Célula mínima 5 e veto a linha individual só com
+  `identifiable = true`; `min_cell` gravado vence. Agente que achar identificador para e avisa.
 - **0052** `feedback/` e `submissions/` não são evidência.
 
 ## Protocolo e escrita

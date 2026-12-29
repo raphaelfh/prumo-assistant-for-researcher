@@ -28,6 +28,12 @@ Versões anteriores à 0.72.0: `git log` e as [releases do GitHub](https://githu
   aparece o que foi mudado sem controle de alterações, inclusive dentro de uma citação. O docx é um só, com o Zotero liberado.
   O ambiente do plugin será baixado de novo, menor.
 
+- **Dado de paciente passa a ser anonimizado por padrão.** Célula mínima e proibição de linha ou ponto
+  individual só valem em projeto com `[safe_outputs].identifiable = true`; nome, prontuário e outros
+  identificadores continuam proibidos em todos. Projeto que tinha a célula mínima 5 só por default a perde
+  no próximo `prumo update`, que avisa e diz como mantê-la: `identifiable = true` ou `min_cell = 5`
+  (exigência do CEP ou de quem cedeu o dado). `prumo init` pergunta; sem wizard, use `--identifiable`.
+
 ### Reescrito
 
 - **Todas as skills, com menos texto.** Cada modo diz quando está pronto, os limites e o que o modelo não
