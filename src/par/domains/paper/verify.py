@@ -25,8 +25,7 @@ from urllib.parse import quote
 from par._version import __version__
 from par.core import pj_layout
 from par.core.bib import BibEntry, extract_field, parse_bib
-from par.core.citations import scan_marked_citekeys
-from par.domains.paper.graph import extract_citekeys
+from par.core.citations import iter_citekeys, scan_marked_citekeys
 
 _USER_AGENT = f"prumo-assistant-for-researcher/{__version__} (+https://github.com/raphaelfh/prumo-assistant-for-researcher)"
 
@@ -429,13 +428,8 @@ def _page_scope_citekeys(body: str, known: set[str]) -> list[str]:
     contra retratação como qualquer outra. O filtro por ``known`` é o que
     torna a captura ampla segura aqui — ``@fulano`` em prosa não está no bib
     e cai fora.
-
-    Delega a :func:`~par.domains.paper.graph.extract_citekeys`, que
-    já é essa política ("ampla, filtrada por ``known``") no mesmo domínio —
-    manter duas cópias significaria dois lugares a lembrar quando ela ganhar
-    nuance.
     """
-    return extract_citekeys(body, known)
+    return [key for key in iter_citekeys(body) if key in known]
 
 
 def verify_refs(

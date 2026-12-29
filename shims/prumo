@@ -8,8 +8,6 @@
 # A chave é o CONTEÚDO, não a versão nem a raiz. Update que não mexe no uv.lock
 # reusa o venv sem esperar, e uma raiz atualizada no lugar (@synced,
 # --plugin-dir) nunca ressincroniza um venv que outra sessão está usando.
-# O cache é fixo de propósito: o MCP aberto pelo app só herda o PATH do perfil
-# do shell, e um cache configurável separaria o venv do MCP do venv do Bash.
 # PRUMO_CACHE_DIR, PRUMO_UV e PRUMO_OSRELEASE existem só para testes e CI. Chamar este arquivo
 # por link simbólico não é suportado (a raiz sairia errada).
 #
@@ -35,7 +33,7 @@ if [ ! -f "$_root/uv.lock" ] || [ ! -f "$_root/src/par/cli.py" ]; then
     "Reinstale o plugin (no app: + → Plugins → Gerenciar plugins; no terminal: /plugin uninstall par e /plugin install par@prumo-assistant-for-researcher) e abra uma sessão nova."
 fi
 
-# Anexado (não prefixado): o MCP aberto pelo app de janela também acha uv, pandoc e typst.
+# Anexado (não prefixado): agente aberto pelo app de janela também acha uv e pandoc.
 PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"; export PATH
 _cache=${PRUMO_CACHE_DIR:-$HOME/.cache/prumo}
 _key=$(cat "$_root/uv.lock" "$_root/shims/prumo" | cksum)

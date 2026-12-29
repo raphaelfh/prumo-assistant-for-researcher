@@ -3,8 +3,8 @@
 ## `propagate`: os blocos estão atrasados
 
 `prumo protocol propagate --json` refaz os blocos de `protocol.md` e `docs/project_guide.md` e devolve,
-por destino, `inserted`, `updated`, `unchanged` ou `missing`. `detect-mode` também devolve `propagate`
-quando não há ADR da pergunta: propague e registre a versão atual como inicial, com `prumo protocol adr`.
+por destino, `inserted`, `updated`, `unchanged` ou `missing`. Se não
+houver ADR da pergunta em `decisions/`, registre a versão atual como inicial, com `prumo protocol adr`.
 
 ## `diff`: a pergunta mudou, ou pode ter mudado
 
@@ -19,9 +19,8 @@ Se a mudança veio em conversa, edite antes `.claude/question.toml` com o "sim" 
   prumo protocol adr --motivation "<motivo>" --slug <slug-curto> --date <AAAA-MM-DD> --json
   ```
 
-- `drift`: pontos em que um draft contradiz o protocolo ou a pergunta (janela, `n`, testes, subgrupos),
-  com `protocol_loc`, `draft_locs` e `hint`. Mostre cada um; não edite o manuscrito. Para checar um só
-  draft, passe o caminho dele ao comando.
+Depois de mudar a pergunta, compare os drafts de `writing/` com ela e com o protocolo (janela, `n`,
+desfecho, testes, subgrupos) e mostre o que ficou diferente. Não edite o manuscrito.
 
 Se `type` ou `framework` mudou, confirme de novo antes de gravar e liste em **Notas** do ADR recém-criado
 os campos abandonados: o fluxo do estudo inteiro muda com o tipo.

@@ -1,7 +1,7 @@
 ---
 name: library
-description: "Acervo do projeto em dia com o Zotero: notas, PDFs, busca, grafo de citações e auditoria."
-allowed-tools: Read Edit Glob Grep Bash(prumo paper sync *) Bash(prumo paper sync-pdfs *) Bash(prumo paper graph *) Bash(prumo paper find *) Bash(prumo paper lint *) Bash(prumo paper set-primary *)
+description: "Acervo do projeto em dia com o Zotero: notas, PDFs, busca e auditoria."
+allowed-tools: Read Edit Glob Grep Bash(prumo paper sync *) Bash(prumo paper sync-pdfs *) Bash(prumo paper find *) Bash(prumo paper lint *) Bash(prumo paper set-primary *)
 prumo:
   phrases:
     - "sincroniza minha bibliografia"
@@ -26,19 +26,17 @@ errado, a correção é no Zotero, nunca na nota.
 
 ```bash
 prumo paper sync                      # .bib para as notas; não toca no corpo nem na curadoria
-prumo paper graph                     # refaz o campo cites: das notas; rode sempre depois do sync
 prumo paper sync-pdfs                 # liga docs/references/pdfs/<citekey>.pdf ao PDF do Zotero
 prumo paper lint                      # audita .bib, notas, PDFs, citekeys e primary duplicado
 prumo paper find "<busca>" --top-k 10 # autor, título, ano e TL;DR; o padrão são 5 resultados
 prumo paper set-primary <citekey>     # no máximo um primary; o papel do anterior fica vazio
 ```
 
-- **Sincronizar** é `sync`, `graph` e `sync-pdfs`, nessa ordem. Órfã é nota sem entrada no `.bib`:
+- **Sincronizar** é `sync` e `sync-pdfs`, nessa ordem. Órfã é nota sem entrada no `.bib`:
   liste e deixe a decisão com o pesquisador, porque pode ser um citekey renomeado no Zotero.
 - **Listar o acervo**: leia `id`, `role`, `status`, `issued`, `tldr` e `tags` do frontmatter das notas.
-- **Quem cita quem**: `cites:` da nota diz quem ela cita; as notas com o citekey em `cites:` são as que
-  a citam. O campo vem das citações escritas nas notas deste acervo, não da lista de referências do
-  artigo. Diga isso ao responder.
+- **Quem cita quem** neste acervo: procure `@<citekey>` no corpo das notas. Isso não é a lista de referências
+  do artigo; diga ao responder.
 - **Paper principal**: depois do `set-primary`, atualize a seção "Paper principal" de
   `docs/references/_index.md`, que o comando não toca.
 - **Editar uma nota**: metadado só no frontmatter, na forma de `docs/references/_note_template.md`.

@@ -1,6 +1,6 @@
 """Orquestradores determinísticos de ``protocol``, expostos como ``prumo protocol *``.
 
-Lado determinístico Python das operações: ``detect_mode`` (estado → modo),
+Lado determinístico das operações:
 ``init_question_spec`` (escreve QuestionSpec + propaga + ADR-0001), ``create_question_adr``
 (ADR-N + propaga), ``propagate`` (regenera blocos) e ``diff_against_last_adr``.
 O modo ``protocol question`` chama estas funções via CLI (``prumo protocol …``),
@@ -26,7 +26,6 @@ from par.domains.protocol.adr import (
     parse_snapshot,
 )
 from par.domains.protocol.diff import QuestionDiff, diff_question
-from par.domains.protocol.drift import Drift, SourceText, collect, find_drift, merge_drift
 from par.domains.protocol.question_io import (
     current_question_file,
     question_hash,
@@ -103,21 +102,6 @@ def _propagate_one(
     new_text = replace_or_insert_block(text, block, anchor_pattern=anchor)
     target.write_text(new_text, encoding="utf-8")
     return "updated" if existing else "inserted"
-
-
-def detect_mode(scope: Path) -> str:
-    """Detecta a operação do modo ``protocol question`` pelo estado do escopo/projeto.
-
-    Retorna ``init`` | ``formalize`` | ``propagate`` | ``diff``.
-    """
-    protocol_md = pj_layout.writing_dir(scope) / "protocol.md"
-    pj_root = find_pj_root(scope)
-    if current_question_file(pj_root) is None:
-        has_prose = protocol_md.exists() and protocol_md.read_text(errors="ignore").strip() != ""
-        return "formalize" if has_prose else "init"
-    if find_last_question_adr(scope) is None:
-        return "propagate"
-    return "diff"
 
 
 @dataclass(frozen=True)
@@ -202,38 +186,3 @@ def diff_against_last_adr(scope: Path) -> QuestionDiff | None:
     if snapshot_text is None:
         return QuestionDiff(changes=[])
     return diff_question(parse_snapshot(snapshot_text), current)
-
-
-def manuscript_drift(scope: Path, draft: Path | None = None) -> list[Drift]:
-    """Drift entre drafts do escopo e o lado protocolo (``protocol.md`` + ``question.toml``).
-
-    ``draft`` restringe a um arquivo; sem ele, todo ``writing/*.md`` exceto
-    ``protocol.md``. Só lê — nunca edita o manuscrito.
-    """
-    pj_root = find_pj_root(scope)
-    protocol_md = pj_layout.writing_dir(scope) / "protocol.md"
-    question_file = current_question_file(pj_root)
-    candidates = (protocol_md, question_file) if question_file else (protocol_md,)
-    protocol_side = [_source(p, pj_root) for p in candidates if p.is_file()]
-    if not protocol_side:
-        return []
-    if draft is not None:
-        drafts = [draft] if draft.resolve() != protocol_md.resolve() else []
-    else:
-        drafts = sorted(
-            p for p in pj_layout.writing_dir(scope).glob("*.md") if p.name != "protocol.md"
-        )
-    protocol_facts = collect(protocol_side)
-    return merge_drift(
-        d for path in drafts for d in find_drift(protocol_facts, _source(path, pj_root))
-    )
-
-
-def _source(path: Path, pj_root: Path) -> SourceText:
-    resolved = path.resolve()
-    try:
-        label = resolved.relative_to(pj_root.resolve()).as_posix()
-    except ValueError:
-        label = str(resolved)
-    lines = tuple(resolved.read_text(encoding="utf-8", errors="ignore").splitlines())
-    return SourceText(label=label, lines=lines)

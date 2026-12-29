@@ -40,6 +40,7 @@ Despache o agent `reviewer` (`par:reviewer`; arquivo `agents/reviewer.md`) só c
 - `draft_path`, `guidelines_path` (o arquivo do passo 1) e `draft_genre`;
 - `study_card_path`: `../../protocol/references/study-types/<type>.md`, se houver cartão do tipo. Tese e
   projeto sobre um estudo também levam;
+- `protocol_path`: o `protocol.md` ou o plano de análise do escopo, se houver;
 - `references_dir`: `docs/references/` do `pj_*` do draft, se existir. É por ele que as fontes são conferidas;
 - `section`, `venue` e `critical_only`, se pedidos.
 

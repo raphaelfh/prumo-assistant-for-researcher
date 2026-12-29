@@ -13,20 +13,24 @@ Versões anteriores à 0.72.0: `git log` e as [releases do GitHub](https://githu
   (use `protocol question`, que continua aceitando PICOT).
 - **O suporte ao Codex e ao app ChatGPT saiu.** Ficam o Claude e o Antigravity.
 - **O painel "Projeto" saiu**, com o `/projeto`, a linha de status, a pergunta do estudo no system prompt e
-  as tools MCP `project_status` e `project_list`. A etapa do estudo continua em `prumo status`.
+  as tools MCP dele. A etapa do estudo continua em `prumo status`.
 - **`wiki study` saiu**, com `prumo wiki study-start`, `study-step` e `study-finish`.
 - **Modos juntados.** `write section` virou parte de `write manuscript`, e a declaração de uso de IA, de
   `write export`. O comando `prumo write disclosure` continua igual.
 - **A compatibilidade com projeto antigo saiu:** `.claude/picot.toml`, nota de paper solta em
   `papers/<citekey>.md` (e o `prumo paper migrate-layout`), feedback fora de `feedback/` e os nomes
   antigos de skill. Antes de atualizar, rode `prumo update` e `prumo paper migrate-layout` com a 0.72.11.
-
 - **A volta do Word ficou direta.** Saem `prumo write review ingest`, `events` e `apply`, o modo
-  `review reconcile`, a pasta `reviews/`, as tools MCP `review_*` e `propose_prose_edit`, a opção `--final` e
-  a dependência `adeu`. No lugar, `review word` e `prumo write returned`: o modelo lê o que mudou no Word,
+  `review reconcile`, a pasta `reviews/`, `prumo write extract-comments`, a opção `--final` e a dependência
+  `adeu`. No lugar, `review word` e `prumo write returned`: o modelo lê o que mudou no Word,
   aplica o que você aceitar e o CLI confere o resultado. Agora valem mudança em tabela, nota e equação, e
-  aparece o que foi mudado sem controle de alterações, inclusive dentro de uma citação. O docx é um só, com o Zotero liberado.
-  O ambiente do plugin será baixado de novo, menor.
+  aparece o que foi mudado sem controle de alterações, inclusive dentro
+  de uma citação. O docx é um só, com o Zotero liberado.
+- **O servidor MCP saiu.** Repetia o CLI, e nenhuma skill o chamava. O ambiente do plugin será baixado de
+  novo, bem menor.
+- **Também saíram, por falta de uso:** `prumo paper graph` e o campo `cites:` das notas, `prumo protocol
+  detect-mode`, `prumo write list-templates` e o export em Typst e PDF. A comparação do draft com o
+  protocolo, que era por palavras-chave no `prumo protocol diff`, passou para o parecer do `review critique`.
 
 ### Reescrito
 

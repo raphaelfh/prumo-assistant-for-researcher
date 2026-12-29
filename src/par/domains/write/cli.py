@@ -12,12 +12,12 @@ from par import PrumoError
 from par.core import feedback, pj_layout
 from par.core.cli_io import parse_json_list, read_stdin_text
 from par.core.cli_op import cli_run
-from par.domains.write import comments, compose, export, returned
+from par.domains.write import compose, export, returned
 from par.domains.write.schemas.v1 import WriteKind, WriteMode
 
 write_app = typer.Typer(
     name="write",
-    help="Escrita: export Pandoc/Typst, extração de comentários.",
+    help="Escrita: rascunho, docx, volta do Word e declaração de IA.",
     no_args_is_help=True,
 )
 
@@ -34,14 +34,10 @@ DOCX_NOTE = (
 @write_app.command("export")
 def export_command(
     page: Annotated[Path, typer.Argument(help="Página .md a exportar.")],
-    to: Annotated[str, typer.Option("--to", help="docx | typst | pdf | html")] = "docx",
+    to: Annotated[str, typer.Option("--to", help="docx | html")] = "docx",
     style: Annotated[str, typer.Option("--style", help="Estilo CSL (default: apa).")] = "apa",
     bib: Annotated[Path | None, typer.Option("--bib")] = None,
     out_dir: Annotated[Path | None, typer.Option("--out-dir")] = None,
-    template: Annotated[
-        Path | None,
-        typer.Option("--template", help="Template para typst/pdf (ignorado em docx)."),
-    ] = None,
     reference_doc: Annotated[
         Path | None,
         typer.Option(
@@ -55,7 +51,7 @@ def export_command(
     ] = False,
     json_mode: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
-    """Exporta uma página Markdown via Pandoc + CSL → DOCX/Typst/PDF/HTML."""
+    """Exporta uma página Markdown via Pandoc + CSL → DOCX ou HTML."""
     with cli_run(json_mode=json_mode, catches=(FileNotFoundError, ValueError)) as console:
         page_resolved = page.resolve()
 
@@ -66,7 +62,6 @@ def export_command(
             to=to,
             out_dir=out_dir.resolve() if out_dir else None,
             bib=bib.resolve() if bib else None,
-            template=template.resolve() if template else None,
             reference_doc=reference_doc.resolve() if reference_doc else None,
             force=force,
             on_warning=avisos.append,
@@ -163,53 +158,6 @@ def returned_command(
                 console.info(f"- {item}")
 
 
-@write_app.command("extract-comments")
-def extract_comments_command(
-    docx: Annotated[Path, typer.Argument(help="Caminho do .docx revisado.")],
-    source: Annotated[
-        str, typer.Option("--source", help="Quem revisou: coauthor|advisor|peer.")
-    ] = "coauthor",
-    origin: Annotated[
-        str | None,
-        typer.Option("--from", help="Origem no nome do arquivo (default: o autor no docx)."),
-    ] = None,
-    targets: Annotated[
-        list[Path] | None,
-        typer.Option("--target", help="Texto comentado; repita se houver mais de um."),
-    ] = None,
-    out_dir: Annotated[
-        Path | None,
-        typer.Option("--out-dir", help="Pasta de saída (default: feedback/ do escopo)."),
-    ] = None,
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """Extrai comentários + track changes do ``.docx`` para ``feedback/``, ponto a ponto."""
-    with cli_run(json_mode=json_mode, catches=(FileNotFoundError,)) as console:
-        human = [s for s in feedback.FEEDBACK_SOURCES if s != "ai"]
-        if source not in human:
-            raise PrumoError(f"--source deve ser {'|'.join(human)}.")
-        paths = [t.resolve() for t in targets or []]
-        for t in paths:
-            if not t.exists():
-                raise FileNotFoundError(f"--target {t} não existe.")
-        if out_dir is None:
-            base = comments.default_base(docx, Path.cwd(), paths)
-            target_dir = pj_layout.feedback_dir(base)
-        else:
-            target_dir = out_dir
-        try:
-            root = comments.find_root(target_dir if out_dir else docx, Path.cwd())
-        except pj_layout.PjRootNotFoundError:
-            root = Path.cwd().resolve()
-        rels = [t.relative_to(root).as_posix() if t.is_relative_to(root) else t.name for t in paths]
-        out = comments.extract_to_file(
-            docx.resolve(), target_dir.resolve(), source=source, origin=origin, targets=rels
-        )
-        if not rels:
-            console.warn("Preencha `targets` no arquivo com o texto comentado, ou use --target.")
-        console.result(f"feedback: {out}", {"docx": str(docx.resolve()), "output": str(out)})
-
-
 @write_app.command("open-points")
 def open_points_command(
     path: Annotated[Path, typer.Argument(help="Raiz do pj_* ou caminho dentro dela.")] = Path("."),
@@ -253,25 +201,6 @@ def disclosure_command(
             console.emit(disc.model_dump())
         else:
             console.emit(disc.statement_pt if lang == "pt" else disc.statement_en)
-
-
-@write_app.command("list-templates")
-def list_templates_command(
-    path: Annotated[Path, typer.Argument(help="Diretório do pj_*.")] = Path("."),
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """Lista templates resolvíveis (projeto, pasta do usuário e default do plugin)."""
-    with cli_run(json_mode=json_mode) as console:
-        result: dict[str, dict[str, str | None]] = {}
-        for kind in _WRITE_KINDS:
-            candidates = compose.template_candidates(
-                pj_path=path.resolve(), kind=cast(WriteKind, kind)
-            )
-            result[kind] = {
-                label: str(p) if p is not None and p.exists() else None
-                for label, p in candidates.items()
-            }
-        console.emit(result)
 
 
 @write_app.command("prep")

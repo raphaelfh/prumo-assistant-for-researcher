@@ -27,8 +27,8 @@ targets: [docs/studies/principal/writing/draft.md]
 status: open             # open | closed
 ```
 
-Com `source: ai`, também `_meta` e `human_reviewed`. Docx com comentários:
-`prumo write extract-comments <docx> --source advisor --target <texto comentado>` cria o arquivo.
+Com `source: ai`, também `_meta` e `human_reviewed`. Docx com comentários: leia com
+[`review word`](../modes/word.md) e escreva a tabela.
 
 ## Submissão
 

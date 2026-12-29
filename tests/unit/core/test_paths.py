@@ -82,14 +82,10 @@ def test_antigravity_note_clone_git(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr("par.core.paths._PLUGIN_ROOT", root)
     note = antigravity_note()
     assert note is not None
-    assert "par_prumo" in note
     assert f'git -C "{root}" pull' in note
 
 
-def test_antigravity_note_pasta_com_outro_nome(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """O prefixo das tools é a PASTA, não o `name` do manifesto (ADR-0040)."""
+def test_antigravity_note_sem_clone_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from par.core.paths import antigravity_note
 
     root = tmp_path / ".gemini" / "config" / "plugins" / "prumo-assistant-for-researcher"
@@ -97,5 +93,5 @@ def test_antigravity_note_pasta_com_outro_nome(
     monkeypatch.setattr("par.core.paths._PLUGIN_ROOT", root)
     note = antigravity_note()
     assert note is not None
-    assert "prumo-assistant-for-researcher_prumo" in note
+    assert str(root) in note
     assert "agy plugin install" in note

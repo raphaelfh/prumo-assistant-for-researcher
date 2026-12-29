@@ -278,8 +278,7 @@ _VALID_KINDS = ("paper", "projeto-cep", "statistics", "scientific")
 def template_candidates(*, pj_path: Path, kind: WriteKind) -> dict[str, Path | None]:
     """Candidatos a template de ``kind``, na ordem da chain (projeto > usuário > plugin).
 
-    Fonte única dos caminhos: ``resolve_template`` escolhe o primeiro que existe e
-    ``write list-templates`` reporta os três. O projeto vence a pasta do usuário
+    Fonte única dos caminhos: ``resolve_template`` escolhe o primeiro que existe. O projeto vence a pasta do usuário
     (ADR-0045) porque é o que reproduz o estudo. O default do plugin mora ao lado do
     modo que declara o ``kind``: ``skills/<skill>/templates/<kind>.md``.
     """

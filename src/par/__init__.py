@@ -1,6 +1,6 @@
 """PAR — knowledge, bibliography & academic writing for health research.
 
-O CLI ``prumo`` (``par.cli``) e o servidor MCP (``par.mcp_server``) são as portas de entrada.
+A porta de entrada é o CLI ``prumo`` (``par.cli``).
 """
 
 from __future__ import annotations

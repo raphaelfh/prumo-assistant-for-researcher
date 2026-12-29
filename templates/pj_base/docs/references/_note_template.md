@@ -18,7 +18,6 @@ status: unread                  # unread | reading | read | skimmed
 rating: null                    # 1-5
 added: YYYY-MM-DD
 tldr: ""
-cites: []
 extracted_at: null              # ISO date; null = nunca extraído
 extracted_model: null           # string, ex.: "claude-opus-4-7"
 extracted_template_hash: null   # sha256[:12] do paper_extraction.md usado

@@ -7,7 +7,7 @@ como uma linha; decisão revista troca a linha.
 
 ## Princípios
 
-1. **Um lugar só.** Cada operação mora em `domains/<X>/`; CLI, MCP e skills são fachadas.
+1. **Um lugar só.** Cada operação mora em `domains/<X>/`; CLI e skills são fachadas.
 2. **Determinístico antes de agêntico.** O que o CLI resolve, a skill não refaz.
 3. **Objetivo e limites, não passo a passo.** Skill diz o resultado esperado, os guardrails
    e o que o modelo não tem como saber. O resto é ruído.
@@ -32,7 +32,8 @@ como uma linha; decisão revista troca a linha.
 ## Código
 
 - **0005** `core/` não importa `domains/`; os domínios não se importam, exceto `write` → `protocol`.
-- **0017, 0026** `mcp_server.py` e `status.py` ficam no topo do pacote porque compõem domínios. O MCP é só bibliografia.
+- **0017** `status.py` fica no topo do pacote porque compõe domínios.
+- Sem servidor MCP: repetia o CLI, nenhuma skill o chamava e trazia mais dependências que todo o resto.
 - **0006** Schemas versionados em `domains/<X>/schemas/`.
 - **0009** A máquina só escreve dentro de blocos `<!-- x:begin -->` / `<!-- x:end -->`.
 - **0036** Proveniência só no `_meta` do artefato; não há trace separado.

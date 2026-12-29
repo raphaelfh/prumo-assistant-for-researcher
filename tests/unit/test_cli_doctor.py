@@ -310,7 +310,7 @@ def test_doctor_acusa_notebook_fora_do_lugar_e_avisa_cabecalho(tmp_path: Path) -
     assert any("[notebook_sem_cabecalho]" in w for w in payload["warnings"])
 
 
-def test_doctor_diz_o_prefixo_do_antigravity(
+def test_doctor_diz_como_atualizar_no_antigravity(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pj = _project(tmp_path)
@@ -320,7 +320,7 @@ def test_doctor_diz_o_prefixo_do_antigravity(
     with patch("par.cli.check_external_deps", return_value=[]):
         result = runner.invoke(app, ["doctor", str(pj)])
     assert result.exit_code == 0, result.output
-    assert "par_prumo" in result.output
+    assert "Antigravity: plugin em" in result.output
 
 
 def test_doctor_com_config_toml_invalido_e_vinculo_gravado(

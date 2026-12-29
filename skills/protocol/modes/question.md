@@ -18,12 +18,9 @@ prumo:
 **Pronto quando** a pesquisadora confirmou a pergunta e o CLI gravou `.claude/question.toml`
 (`QuestionSpec/v1`), os blocos em `protocol.md` e `docs/project_guide.md` e o ADR da versão.
 
-Rode `prumo protocol detect-mode`:
-
-- `init`: feche a pergunta em conversa.
-- `formalize`: há `protocol.md`. Extraia dele e do `project_guide.md` o que já está decidido e mostre
-  campo, valor e origem para confirmação. Se só houver o esqueleto, trate como `init`.
-- `propagate` ou `diff`: a pergunta já existe. Siga
+- **Sem `.claude/question.toml`:** feche a pergunta em conversa. Se `protocol.md` já tem texto, extraia
+  dele e do `project_guide.md` o que está decidido e mostre campo, valor e origem para confirmação.
+- **Com ele:** a pergunta já existe. Siga
   [`operations-advanced.md`](../references/operations-advanced.md).
 
 ## O que decidir

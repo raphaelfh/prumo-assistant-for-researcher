@@ -12,11 +12,11 @@ o que o modelo não tem como saber; o que é exato vai para o CLI.
 |---|---|
 | `skills/<skill>/SKILL.md` | porta de cada domínio; `modes/<modo>.md` tem a instrução do modo |
 | `agents/` | `reader`, `verifier` e `reviewer`, só leitura |
-| `src/par/domains/` | `paper`, `wiki`, `protocol`, `write`: a lógica, exposta pelo CLI e pelo MCP |
+| `src/par/domains/` | `paper`, `wiki`, `protocol`, `write`: a lógica, exposta pelo CLI |
 | `src/par/core/` | o que os domínios compartilham |
 | `templates/` | o que `prumo init` e `prumo add` copiam para um `pj_*`. É produto, não regra deste repo |
-| `.claude-plugin/`, `.mcp.json`, `hooks/` | Claude |
-| `.antigravity-plugin/`, `mcp_config.json`, `rules/` | Antigravity |
+| `.claude-plugin/`, `hooks/` | Claude |
+| `.antigravity-plugin/`, `rules/` | Antigravity |
 | `shims/prumo` | lançador do CLI |
 | `docs/decisoes.md` | princípios e decisões que o código não explica. Leia antes de mudar estrutura |
 

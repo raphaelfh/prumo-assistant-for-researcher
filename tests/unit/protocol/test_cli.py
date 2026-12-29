@@ -76,24 +76,6 @@ def test_protocol_diff_no_baseline(tmp_path: Path) -> None:
     payload = _last_json(result.stdout)
     assert payload["changes"] == []
     assert payload["has_structural"] is False
-    assert payload["drift"] == []
-
-
-def test_protocol_diff_reports_manuscript_drift_for_explicit_draft(tmp_path: Path) -> None:
-    _pj, scope = _mk_project(tmp_path)
-    writing = scope / "writing"
-    (writing / "protocol.md").write_text("Coleta entre abril e outubro de 2030.\n")
-    (writing / "paper.md").write_text("Between April and September 2030.\n")
-    (writing / "other.md").write_text("Between May and June 2030.\n")
-    result = runner.invoke(app, ["protocol", "diff", str(writing / "paper.md"), "--json"])
-    assert result.exit_code == 0, result.output
-    payload = _last_json(result.stdout)
-    assert payload["missing"] is True
-    drift = payload["drift"]
-    assert isinstance(drift, list)
-    assert [(d["kind"], d["draft_locs"]) for d in drift] == [
-        ("window", ["docs/studies/principal/writing/paper.md:1"])
-    ]
 
 
 def test_protocol_propagate_from_pj_root_uses_the_single_scope(tmp_path: Path) -> None:
@@ -141,13 +123,6 @@ def test_protocol_propagate_missing_question(tmp_path: Path) -> None:
     assert result.exit_code != 0
     assert "question.toml" in result.output
     assert "protocol question" in result.output
-
-
-def test_protocol_detect_mode_init(tmp_path: Path) -> None:
-    _pj, scope = _mk_project(tmp_path)
-    result = runner.invoke(app, ["protocol", "detect-mode", str(scope)])
-    assert result.exit_code == 0, result.output
-    assert result.stdout.strip() == "init"
 
 
 def test_protocol_init_question_spec(tmp_path: Path) -> None:

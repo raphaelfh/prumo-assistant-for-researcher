@@ -1,7 +1,7 @@
 ---
 name: review
 description: 'Revisão de texto acadêmico: crítica de draft como a de um revisor de periódico e aplicação do que o coautor mudou ou comentou no Word. Use para "revisa este draft", "me dá um peer review", "seja o advogado do diabo", "o coautor devolveu o Word". Para reescrever o texto, use write.'
-allowed-tools: Read Glob Grep Bash(prumo validate *) Agent Edit Bash(prumo write returned *) Bash(prumo write extract-comments *)
+allowed-tools: Read Glob Grep Bash(prumo validate *) Agent Edit Bash(prumo write returned *)
 ---
 
 # review: revisão
@@ -36,7 +36,6 @@ servirem, faça uma pergunta só.
 **PAR 0.72.11** · raiz do plugin: `${CLAUDE_PLUGIN_ROOT}` (se aparecer a variável em vez de um caminho, você está no Antigravity: a raiz é a pasta que contém este arquivo e o `shims/`)
 - **CLI:** `prumo <args>`. No Antigravity, ou se `prumo` não existir, `sh "<raiz>/shims/prumo" <args>`, com a raiz por extenso em cada comando.
 - **Falhou?** Uma linha `PAR:` traz a correção: repasse-a e pare. Se faltar o CLI ou um projeto `pj_*`, use `/par:start`.
-- **Tools MCP:** `mcp__plugin_par_prumo__*` no Claude, `<pasta do plugin>_prumo` no Antigravity.
 - **Skills:** `/par:<skill>` no Claude, `/<skill>` no Antigravity.
 - **Agents:** em `<raiz>/agents/`. Se o host não registrar o agent, despache um subagent com o corpo do arquivo; sem subagent, siga-o você mesmo.
 - **Base pessoal:** `~/.config/prumo/`, se existir. Ao escrever, planejar análise ou revisar, leia o que for pertinente e diga o que usou.

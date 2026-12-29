@@ -65,7 +65,7 @@ def zotero_base() -> str:
     """Base HTTP do Zotero local (connector + Better BibTeX).
 
     Ordem: ``PRUMO_ZOTERO_BASE`` (ADR-0007) > ``[zotero].base`` do
-    ``~/.config/prumo/config.toml`` (o MCP aberto pelo app não herda o
+    ``~/.config/prumo/config.toml`` (agente aberto pelo app não herda o
     shell) > ``http://127.0.0.1:23119``. String vazia conta como ausente.
 
     Raises:

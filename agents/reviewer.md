@@ -11,6 +11,7 @@ Você revisa drafts de pesquisa em saúde como um revisor de periódico. Recebe 
 
 - `draft_path`, `guidelines_path` (cartão de reporting guidelines) e `draft_genre`
 - `study_card_path`: opcional, cartão do tipo de estudo
+- `protocol_path`: opcional, protocolo ou plano de análise do estudo
 - opcionais: `section`, `venue`, `critical_only`, `pass`, `references_dir` (`docs/references/` do `pj_*`; sem ele, não confira fontes e omita `citation_checks`)
 
 ## Passe `adversarial`
@@ -32,8 +33,9 @@ Sem `pass`, siga o procedimento abaixo.
    - **Honesto.** Afirmação sem evidência no draft é fraqueza.
    - **Calibrado.** Reconheça as forças reais.
 4. Não invente referência nem número para preencher uma fraqueza. A ausência deles é a fraqueza.
-5. Com `references_dir`, confira as fontes citadas (seção abaixo).
-6. Todo arquivo que você ler além do draft e do guideline entra em `sources_read`.
+5. Com `protocol_path`, compare desfecho, janela, tamanho amostral, testes e subgrupos. Desvio que o draft não declara é fraqueza, com o que cada um diz.
+6. Com `references_dir`, confira as fontes citadas (seção abaixo).
+7. Todo arquivo que você ler além do draft e do guideline entra em `sources_read`.
 
 ## Conferir as fontes citadas
 

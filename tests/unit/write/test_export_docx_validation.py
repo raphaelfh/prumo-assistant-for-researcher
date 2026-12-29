@@ -350,7 +350,6 @@ def test_build_pandoc_cmd_includes_resource_path(tmp_path: Path) -> None:
         csl=tmp_path / "apa.csl",
         style="apa",
         metadata_file=None,
-        template=None,
         reference_doc=None,
         to_format="html",
         resource_path=page_dir,
@@ -368,7 +367,6 @@ def test_build_pandoc_cmd_omits_resource_path_by_default(tmp_path: Path) -> None
         csl=tmp_path / "apa.csl",
         style="apa",
         metadata_file=None,
-        template=None,
         reference_doc=None,
         to_format="html",
     )

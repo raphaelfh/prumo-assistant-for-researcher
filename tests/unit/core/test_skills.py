@@ -286,16 +286,6 @@ def test_stale_guideline_warnings_olha_os_modos(tmp_path: Path) -> None:
 _REPO_SKILLS = Path(__file__).resolve().parents[3] / "skills"
 
 
-def test_skills_use_plugin_mcp_prefix() -> None:
-    """No Claude o servidor do plugin é `mcp__plugin_par_prumo__*`."""
-    offenders = [
-        str(p.relative_to(_REPO_SKILLS))
-        for p in sorted(_REPO_SKILLS.rglob("*.md"))
-        if "mcp__prumo__" in p.read_text(encoding="utf-8")
-    ]
-    assert offenders == []
-
-
 def test_skills_nao_citam_tools_mcp_do_qmd() -> None:
     """O qmd é só CLI: nenhuma skill nem agent cita as tools MCP dele (A9)."""
     agents = _REPO_SKILLS.parent / "agents"

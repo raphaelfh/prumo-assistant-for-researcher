@@ -46,7 +46,6 @@ def _cmd(
         csl=csl or tmp / "style.csl",
         style="apa",
         metadata_file=None,
-        template=None,
         reference_doc=None,
         to_format=to_format,
         resource_path=tmp,
@@ -59,7 +58,7 @@ def test_crossref_filter_resolves_to_real_file() -> None:
     assert _crossref_filter().name == "crossref.lua"
 
 
-@pytest.mark.parametrize("fmt", ["docx", "html", "typst", "pdf"])
+@pytest.mark.parametrize("fmt", ["docx", "html"])
 def test_crossref_filter_runs_before_citeproc(fmt: str, tmp_path: Path) -> None:
     """Antes do citeproc, ``@fig:x`` nunca chega a ser tratado como citekey."""
     cmd = _cmd(fmt, tmp_path)

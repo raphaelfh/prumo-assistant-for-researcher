@@ -11,7 +11,6 @@ from par.domains.protocol.ops import (
     InitResult,
     PropagateReport,
     create_question_adr,
-    detect_mode,
     diff_against_last_adr,
     init_question_spec,
     propagate,
@@ -92,7 +91,6 @@ def test_propagate_replaces_blocks_when_present(tmp_path: Path) -> None:
     text = (scope / "writing" / "protocol.md").read_text()
     assert "DS_A + DS_BB" in text
     assert text.count("<!-- question:begin") == 1
-    assert "<!-- picot:begin" not in text
 
 
 def test_propagate_unchanged_when_hash_matches(tmp_path: Path) -> None:
@@ -148,34 +146,6 @@ def test_diff_against_last_adr_detects_structural_change(tmp_path: Path) -> None
     assert any(c.field == "elements.population" for c in diff.changes)
 
 
-def test_detect_mode_init_when_nothing(tmp_path: Path) -> None:
-    _pj, scope = _mk_project(tmp_path)
-    assert detect_mode(scope) == "init"
-
-
-def test_detect_mode_formalize_when_protocol_prose(tmp_path: Path) -> None:
-    _pj, scope = _mk_project(tmp_path)
-    (scope / "writing" / "protocol.md").write_text(
-        "# Protocolo\n\nprosa humana.\n", encoding="utf-8"
-    )
-    assert detect_mode(scope) == "formalize"
-
-
-def test_detect_mode_propagate_when_question_no_adr(tmp_path: Path) -> None:
-    pj, scope = _mk_project(tmp_path)
-    write_question(pj, _spec())
-    assert detect_mode(scope) == "propagate"
-
-
-def test_detect_mode_diff_when_baseline_adr(tmp_path: Path) -> None:
-    pj, scope = _mk_project(tmp_path)
-    write_question(pj, _spec())
-    (scope / "decisions" / "adr-0001-question-v1-versao-inicial.md").write_text(
-        "# adr\n", encoding="utf-8"
-    )
-    assert detect_mode(scope) == "diff"
-
-
 def test_init_question_spec_writes_toml_and_adr(tmp_path: Path) -> None:
     pj, scope = _mk_project(tmp_path)
     result = init_question_spec(scope, spec=_spec(), motivation="inicial", date="2026-06-14")
@@ -195,16 +165,3 @@ def test_create_question_adr_writes_and_propagates(tmp_path: Path) -> None:
     assert isinstance(result, AdrResult)
     assert result.adr_path.exists()
     assert "question-v2-novo-dataset" in result.adr_path.name
-
-
-def test_propagate_replaces_legacy_picot_block(tmp_path: Path) -> None:
-    pj, scope = _bootstrap_pj(tmp_path)
-    protocol = scope / "writing" / "protocol.md"
-    protocol.write_text(
-        "# P\n\n<!-- picot:begin v=1 hash=deadbeef -->\nvelho\n<!-- picot:end -->\n"
-    )
-    write_question(pj, _spec())
-    assert propagate(scope).protocol_status == "updated"
-    text = protocol.read_text()
-    assert "velho" not in text and "<!-- picot:" not in text
-    assert text.count("<!-- question:begin") == 1

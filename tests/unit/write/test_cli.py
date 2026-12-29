@@ -56,11 +56,9 @@ def test_write_prep_emits_inputs_and_template(tmp_path: Path) -> None:
     assert out["knowledge"] == []
 
 
-def test_write_prep_e_list_templates_com_pasta_do_usuario(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_write_prep_com_pasta_do_usuario(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Pasta do usuário sintética (ADR-0045): template e guia chegam ao JSON."""
-    pj, scope = _pj_with_scope(tmp_path)
+    _, scope = _pj_with_scope(tmp_path)
     root = tmp_path / "xdg" / "prumo"
     (root / "templates").mkdir(parents=True)
     (root / "templates" / "paper.md").write_text(
@@ -82,12 +80,6 @@ def test_write_prep_e_list_templates_com_pasta_do_usuario(
     assert out["knowledge"] == [
         {"path": str(root / "analise" / "cox.md"), "title": "Cox (sintético)"}
     ]
-
-    listed = runner.invoke(app, ["write", "list-templates", str(pj), "--json"])
-    assert listed.exit_code == 0, listed.output
-    templates = _last_json(listed.stdout)
-    assert templates["paper"]["user_dir"] == str(root / "templates" / "paper.md")  # type: ignore[index]
-    assert templates["statistics"]["user_dir"] is None  # type: ignore[index]
 
 
 def test_write_prep_sem_path_da_raiz_do_projeto(
