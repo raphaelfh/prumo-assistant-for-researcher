@@ -13,9 +13,9 @@ Também valida coerência cruzada:
   vence no card do Desktop; divergir mostraria títulos diferentes por superfície)
 - plugin.name aparece em marketplace.plugins
 - o manifest do Antigravity (ADR-0040) repete name, version e description do
-  manifest do Claude, e o MCP de cada host roda o mesmo lançador
+  manifest do Claude
 - o contrato do Antigravity (ADR-0050): manifesto só com chaves conhecidas (ele
-  recusa as outras), `mcp_config.json` só com o `prumo`, `rules/AGENTS.md` com o
+  recusa as outras), `rules/AGENTS.md` com o
   bloco gerado e nenhum `hooks.json` na raiz
 """
 
@@ -77,12 +77,8 @@ def cross_check(plugin: dict, marketplace: dict) -> list[str]:
     return issues
 
 
-# Manifests por host (ADR-0040): mesma identidade, MCP pelo mesmo lançador.
+# Manifests por host (ADR-0040): mesma identidade.
 HOST_MANIFESTS = (".antigravity-plugin/plugin.json",)
-HOST_MCP = {
-    ".mcp.json": "${CLAUDE_PLUGIN_ROOT}",
-    "mcp_config.json": "${PLUGIN_ROOT}",
-}
 
 
 def hosts_check(plugin: dict) -> list[str]:
@@ -92,14 +88,6 @@ def hosts_check(plugin: dict) -> list[str]:
         for key in ("name", "version", "description"):
             if host.get(key) != plugin.get(key):
                 issues.append(f"  • {rel}#{key}={host.get(key)!r} ≠ .claude-plugin={plugin.get(key)!r}")
-    for rel, root in HOST_MCP.items():
-        server = load_json(REPO / rel).get("mcpServers", {}).get("prumo", {})
-        if server.get("command") != "/bin/sh" or server.get("args") != [
-            f"{root}/shims/prumo",
-            "mcp",
-            "serve",
-        ]:
-            issues.append(f"  • {rel}: o servidor prumo deve ser /bin/sh {root}/shims/prumo mcp serve")
     return issues
 
 
@@ -132,9 +120,6 @@ def antigravity_check() -> list[str]:
     logo = manifest.get("logo")
     if logo and not (REPO / logo).is_file():
         issues.append(f"  • .antigravity-plugin/plugin.json#logo: {logo} não existe")
-    servers = load_json(REPO / "mcp_config.json").get("mcpServers", {})
-    if set(servers) != {"prumo"}:
-        issues.append(f"  • mcp_config.json: só o servidor prumo, achei {sorted(servers)}")
     rules = REPO / "rules"
     names = sorted(p.name for p in rules.iterdir()) if rules.is_dir() else []
     if names != ["AGENTS.md"]:
@@ -182,7 +167,7 @@ def main() -> int:
         failures.append("contrato do Antigravity:")
         failures.extend(ag_issues)
     else:
-        print("✓ contrato do Antigravity (manifesto, mcp_config.json, rules/)")
+        print("✓ contrato do Antigravity (manifesto, rules/)")
 
     if failures:
         print("\n--- FALHAS ---", file=sys.stderr)

@@ -182,8 +182,8 @@ def user_config_path() -> Path:
 def load_user_config() -> dict[str, Any]:
     """Config da máquina, em ``~/.config/prumo/config.toml``; ``{}`` se o arquivo não existe.
 
-    Existe porque o servidor MCP aberto pelo app não herda o perfil do shell: uma
-    variável de ambiente não chega a ele, um arquivo sim (ADR-0051). Só valida o que o
+    Existe porque o agente aberto pelo app não herda o perfil do shell: uma variável de
+    ambiente não chega a ele, um arquivo sim (ADR-0051). Só valida o que o
     PAR lê; chave desconhecida é ignorada.
 
     Raises:

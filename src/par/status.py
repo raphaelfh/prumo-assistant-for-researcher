@@ -29,7 +29,7 @@ from par.domains.paper.schemas.v1 import ZoteroLink
 from par.domains.paper.selection import selection_mismatch
 from par.domains.paper.sync import read_nota_yaml
 from par.domains.protocol.question_io import read_question, study_card_path
-from par.domains.write.export import EXT_BY_FORMAT, slugify
+from par.domains.write.export import slugify
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -389,9 +389,8 @@ def _scope_checks(
     if scope.drafts:
         writing = pj_layout.writing_dir(pj_root / pj_layout.STUDIES_RELPATH / slug)
         exports = pj_root / "build" / "exports"
-        ext = EXT_BY_FORMAT["docx"]
         docx = [
-            exports / f"{slugify(writing.relative_to(pj_root) / d, pj_root)}.{ext}"
+            exports / f"{slugify(writing.relative_to(pj_root) / d, pj_root)}.docx"
             for d in scope.drafts
         ]
         found = sorted((p for p in docx if p.is_file()), key=lambda p: p.stat().st_mtime)

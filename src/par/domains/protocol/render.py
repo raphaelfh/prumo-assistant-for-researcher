@@ -6,10 +6,7 @@ Bloco padrão::
     ... conteúdo ...
     <!-- question:end -->
 
-O bloco ``picot:begin``/``picot:end`` do formato anterior é trocado por este: há projeto
-com ele, e sem isso o ``propagate`` duplicaria a pergunta.
-
-``v`` e ``hash`` permitem detectar drift sem reabrir o TOML canônico.
+``v`` e ``hash`` permitem detectar atraso sem reabrir o TOML canônico.
 """
 
 from __future__ import annotations
@@ -22,11 +19,11 @@ QUESTION_BEGIN_PREFIX = "<!-- question:begin "
 QUESTION_END = "<!-- question:end -->"
 
 BLOCK_BEGIN_RE = re.compile(
-    r"<!--\s*(?:question|picot):begin\s+v=(?P<version>\d+)\s+hash=(?P<hash>[a-f0-9]{8})\s*-->",
+    r"<!--\s*question:begin\s+v=(?P<version>\d+)\s+hash=(?P<hash>[a-f0-9]{8})\s*-->",
 )
 BLOCK_FULL_RE = re.compile(
-    r"<!--\s*(?:question|picot):begin\s+v=\d+\s+hash=[a-f0-9]{8}\s*-->.*?"
-    r"<!--\s*(?:question|picot):end\s*-->",
+    r"<!--\s*question:begin\s+v=\d+\s+hash=[a-f0-9]{8}\s*-->.*?"
+    r"<!--\s*question:end\s*-->",
     flags=re.DOTALL,
 )
 
@@ -133,7 +130,7 @@ def replace_or_insert_block(text: str, new_block: str, *, anchor_pattern: str) -
     """Substitui bloco existente; se ausente, insere logo após ``anchor_pattern``.
 
     ``anchor_pattern`` é regex multiline (ex.: ``r'^## Contexto.*$'``). Se nenhum
-    bloco (question ou picot) existir e o anchor não casar, append no final.
+    bloco existir e o anchor não casar, append no final.
     """
     if BLOCK_FULL_RE.search(text):
         return BLOCK_FULL_RE.sub(new_block, text, count=1)

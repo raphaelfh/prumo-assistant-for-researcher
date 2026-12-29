@@ -60,18 +60,6 @@ def split_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     return meta, text[match.end() :]
 
 
-def split_frontmatter_raw(text: str) -> tuple[str, str]:
-    """Separa o frontmatter VERBATIM (delimitadores ``---`` inclusos) do corpo.
-
-    Para quem reescreve o arquivo: parsear e serializar o YAML apagaria comentários e
-    formatação. Retorna ``(raw_block, body)``, com ``raw_block + body == text`` sempre.
-    """
-    match = _FRONTMATTER_RE.match(text)
-    if not match:
-        return "", text
-    return match.group(0), text[match.end() :]
-
-
 def set_frontmatter_key(text: str, key: str, value: Any) -> str:
     """Grava ou substitui UMA chave de topo no frontmatter, sem re-dump do bloco.
 

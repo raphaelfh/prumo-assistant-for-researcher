@@ -10,7 +10,7 @@ nas mãos do pesquisador.
 | Você diz | Invocação | Resultado |
 |---|---|---|
 | "resuma o paper X" | `/par:paper extract` | Resumo estruturado de um PDF do acervo, com página e trecho de cada afirmação central. |
-| "sincroniza minha bibliografia" | `/par:paper library` | Acervo do projeto em dia com o Zotero: notas, PDFs, busca, grafo de citações e auditoria. |
+| "sincroniza minha bibliografia" | `/par:paper library` | Acervo do projeto em dia com o Zotero: notas, PDFs, busca e auditoria. |
 | "as referências batem com o que eu afirmo?" | `/par:paper support` | Diz se cada citação de uma página sustenta a frase que a cita, lendo o PDF. Só sinaliza. |
 | "gera o projeto CEP" | `/par:protocol cep` | Rascunho do projeto para CEP (Plataforma Brasil) ou CEUA, com o que o pesquisador informou. |
 | "quais lacunas existem sobre X" | `/par:protocol gaps` | Lacunas e tendências de um tema, com fonte, e de 2 a 4 perguntas candidatas comparadas pelo FINER. |
@@ -44,8 +44,7 @@ invocação é `/<skill>`, sem o `par:`.
 | **Claude** (app na aba Code, terminal, Zed ou JetBrains) | `/plugin marketplace add raphaelfh/prumo-assistant-for-researcher` e `/plugin install par@prumo-assistant-for-researcher` | `/par:start` | automático nos projetos `pj_*`; senão, `/plugin` → Marketplaces |
 | **Antigravity** | `git clone https://github.com/raphaelfh/prumo-assistant-for-researcher ~/.gemini/config/plugins/par` | `/start` | `git -C ~/.gemini/config/plugins/par pull` |
 
-Abra uma sessão nova depois de instalar ou atualizar. No Antigravity, mantenha a pasta com o nome
-`par`: dele sai o prefixo das ferramentas.
+Abra uma sessão nova depois de instalar ou atualizar.
 
 O `start` confere o que falta e pede um "sim" antes de cada instalação. `prumo doctor` mostra o estado
 de tudo:

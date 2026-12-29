@@ -1,7 +1,7 @@
 ---
 name: word
 description: "Aplica no Markdown o que o coautor mudou e comentou no Word, com o sim do pesquisador e conferência no fim."
-allowed-tools: Read Edit Grep Bash(prumo write returned *) Bash(prumo write extract-comments *)
+allowed-tools: Read Edit Grep Bash(prumo write returned *)
 prumo:
   phrases:
     - "o coautor devolveu o Word, aplica as mudanças"
@@ -32,9 +32,8 @@ Resuma as mudanças por seção. Forma e gramática vão num bloco só. Peça de
 muda número, resultado, método, conclusão ou citação. Número trocado se confere na fonte (tabela,
 código ou paper) antes de aceitar.
 
-Comentário não é ordem: proponha a resposta ou o novo texto. Se forem muitos,
-`prumo write extract-comments <devolvido.docx> --target <página.md>` cria a tabela ponto a ponto em
-`feedback/`.
+Comentário não é ordem: proponha a resposta ou o novo texto. Se forem muitos, registre
+cada um na tabela ponto a ponto de [`feedback.md`](../references/feedback.md), em `feedback/`.
 
 ## 3. Aplicar
 

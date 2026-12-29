@@ -1,6 +1,6 @@
 """Subcomandos ``prumo paper *`` — Typer fachada.
 
-Lógica fica nos módulos de domínio (``sync``, ``graph``, ``find``, ``lint``,
+Lógica fica nos módulos de domínio (``sync``, ``find``, ``lint``,
 ``pdfs``, ``connect``, ``callout``). Aqui só parsing de args + saída.
 """
 
@@ -19,7 +19,6 @@ from par.core.output import Console
 from par.domains.paper import (
     connect,
     find,
-    graph,
     lint,
     pdfs,
     selection,
@@ -48,20 +47,6 @@ def sync_command(
         console.success(
             f"{report['created']} novas, {report['updated']} atualizadas, "
             f"{len(report['orphans'])} órfãs."
-        )
-        console.emit(report)
-
-
-@paper_app.command("graph")
-def graph_command(
-    path: Annotated[Path, typer.Argument(help="Diretório do pj_*.")] = Path("."),
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """Grafo passivo de citação: lê ``[@key]``/``@key`` no body, popula ``cites:`` no YAML."""
-    with cli_run(json_mode=json_mode) as console:
-        report = graph.update_graph(path.resolve())
-        console.success(
-            f"+{report['edges_added']} arestas adicionadas, -{report['edges_removed']} removidas."
         )
         console.emit(report)
 

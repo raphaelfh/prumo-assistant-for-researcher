@@ -48,16 +48,9 @@ def diff_command(
     path: Annotated[Path, typer.Argument(help=_PATH_HELP)] = Path("."),
     json_mode: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
-    """Compara a pergunta do estudo atual contra o snapshot do último ADR e
-    reporta drift dos drafts de ``writing/`` contra protocolo/pergunta (um ``.md`` em
-    ``path`` restringe a esse draft)."""
+    """Compara a pergunta do estudo atual com a do último ADR."""
     with cli_run(json_mode=json_mode, catches=(FileNotFoundError,)) as console:
         scope = pj_layout.find_scope_root(path.resolve())
-        draft = path.resolve() if path.suffix == ".md" and path.is_file() else None
-        drifts = ops.manuscript_drift(scope, draft=draft)
-        for d in drifts:
-            console.warn(d.message())
-        drift_payload = [asdict(d) for d in drifts]
         diff = ops.diff_against_last_adr(scope)
         if diff is None:
             console.warn(
@@ -70,7 +63,6 @@ def diff_command(
                         "changes": [],
                         "has_structural": False,
                         "missing": True,
-                        "drift": drift_payload,
                     }
                 )
             return
@@ -90,20 +82,8 @@ def diff_command(
                 {
                     "changes": [_change_to_dict(c) for c in diff.changes],
                     "has_structural": diff.has_structural,
-                    "drift": drift_payload,
                 }
             )
-
-
-@protocol_app.command("detect-mode")
-def detect_mode_command(
-    path: Annotated[Path, typer.Argument(help=_PATH_HELP)] = Path("."),
-    json_mode: Annotated[bool, typer.Option("--json")] = False,
-) -> None:
-    """Imprime o modo da skill (init|formalize|propagate|diff) pelo estado do projeto."""
-    with cli_run(json_mode=json_mode) as console:
-        scope = pj_layout.find_scope_root(path.resolve())
-        console.emit(ops.detect_mode(scope))
 
 
 @protocol_app.command("init")

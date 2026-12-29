@@ -15,7 +15,7 @@ Pipeline por formato:
   citações à biblioteca: o lookup é melhor-esforço (2 s); sem vínculo,
   cada citação sai com ``uris`` vazio e ``itemData`` embutido, e
   :func:`docx_link_warning` avisa com o comando de refazer (ADR-0037).
-- ``html`` / ``typst`` / ``pdf`` — usam ``--citeproc`` com CSL local
+- ``html`` — usa ``--citeproc`` com CSL local
   (texto renderizado, não editável por nenhum plugin externo).
 """
 
@@ -27,7 +27,6 @@ import json
 import logging
 import re
 import shlex
-import shutil
 import subprocess
 import tempfile
 import urllib.error
@@ -63,11 +62,11 @@ from par.domains.write.errors import WriteError
 
 logger = logging.getLogger(__name__)
 
-EXT_BY_FORMAT = {"docx": "docx", "typst": "typ", "pdf": "pdf", "html": "html"}
+FORMATS = ("docx", "html")
 
 
 class ToolNotFoundError(FileNotFoundError):
-    """Pandoc/Typst não encontrados no PATH."""
+    """Pandoc não encontrado."""
 
 
 class PandocFailedError(WriteError):
@@ -122,15 +121,6 @@ def _check_pandoc() -> str:
             "https://github.com/jgm/pandoc/releases) e confira com: prumo doctor"
         )
     return pandoc
-
-
-def _check_typst() -> str:
-    typst = shutil.which("typst")
-    if not typst:
-        raise ToolNotFoundError(
-            "typst não encontrado no PATH. Instale: `brew install typst` (macOS)."
-        )
-    return typst
 
 
 def _zotero_live_docx_filter() -> Path:
@@ -287,7 +277,7 @@ def _assert_no_missing_resource(stderr: str) -> None:
 
     Mesmo padrão de :func:`_assert_no_citeproc_missing`: o pandoc sai com
     exit 0 e só avisa no stderr — sem isso, ``![](figures/x.png)`` some do
-    docx/html/typst em silêncio quando o markdown normalizado é gravado num
+    docx/html em silêncio quando o markdown normalizado é gravado num
     diretório diferente do da página (ex. o tempdir de :func:`export`).
     """
     faltando = _MISSING_RESOURCE_RE.findall(stderr)
@@ -357,7 +347,7 @@ def _run_pandoc_checked(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     O stderr capturado alimenta ``_assert_no_citeproc_missing`` no caminho
     docx (o pandoc sai com exit 0 em citekey ausente — só avisa no stderr).
     Também roda :func:`_assert_no_missing_resource` aqui — vale pra TODOS os
-    formatos (docx/html/typst/pdf), não só docx, porque um recurso ausente
+    formatos (docx e html), não só docx, porque um recurso ausente
     (figura) é silencioso do mesmo jeito em qualquer um deles.
     """
     proc = subprocess.run(cmd, text=True, capture_output=True)
@@ -608,7 +598,6 @@ def _build_pandoc_cmd(
     csl: Path,
     style: str,
     metadata_file: Path | None,
-    template: Path | None,
     reference_doc: Path | None,
     to_format: str,
     zotero_lookup_file: Path | None = None,
@@ -619,7 +608,7 @@ def _build_pandoc_cmd(
 
     No ``docx``, ``--citeproc`` pré-renderiza citações e bibliografia e o
     ``zotero_live_docx.lua`` as embrulha em campos do Word que o plugin do Zotero reconhece.
-    Os demais formatos usam só ``--citeproc``.
+    O ``html`` usa só ``--citeproc``.
 
     ``resource_path`` é o diretório da página: ``input_md`` fica num diretório TEMPORÁRIO, e
     sem ele o pandoc não acharia ``figures/x.png``.
@@ -655,10 +644,6 @@ def _build_pandoc_cmd(
             cmd += [f"--reference-doc={reference_doc}"]
     elif to_format == "html":
         cmd += ["--to=html5", "--standalone", "--embed-resources"]
-    elif to_format in ("typst", "pdf"):
-        cmd += ["--to=typst"]
-        if template:
-            cmd += [f"--template={template}"]
     if metadata_file:
         cmd += [f"--metadata-file={metadata_file}"]
     return cmd
@@ -677,7 +662,6 @@ def export(
     out: Path | None = None,
     out_dir: Path | None = None,
     bib: Path | None = None,
-    template: Path | None = None,
     reference_doc: Path | None = None,
     project_root: Path | None = None,
     force: bool = False,
@@ -696,8 +680,8 @@ def export(
     (:func:`docx_link_warning`, com o comando de refazer) entregue a
     ``on_warning`` — a fachada imprime; o padrão é ``logger.warning``.
     """
-    if to not in EXT_BY_FORMAT:
-        raise ValueError(f"--to deve ser um de {list(EXT_BY_FORMAT)}, recebeu {to}")
+    if to not in FORMATS:
+        raise ValueError(f"--to deve ser um de {list(FORMATS)}, recebeu {to}")
     # Raiz ANTES das dependências: página fora de projeto reporta "Raiz do
     # projeto não localizada" sem sondar o pandoc.
     project_root = project_root or detect_project_root(page)
@@ -705,8 +689,6 @@ def export(
     pandoc_bin = _check_pandoc()
     if old := pandoc_floor_hint(pandoc_bin):
         (on_warning or logger.warning)(old)
-    if to == "pdf":
-        _check_typst()
     csl = resolve_csl(style)
     bib_arg = bib
     bib = bib or pj_layout.bib_path(project_root)
@@ -718,8 +700,7 @@ def export(
     body_norm = normalize_markdown(body, page_dir=page.parent)
 
     out = out or (
-        (out_dir or project_root / "build" / "exports")
-        / f"{slugify(page, project_root)}.{EXT_BY_FORMAT[to]}"
+        (out_dir or project_root / "build" / "exports") / f"{slugify(page, project_root)}.{to}"
     )
     if out.exists() and not force:
         raise OutputExistsError(
@@ -744,16 +725,14 @@ def export(
         if to == "docx":
             zotero_lookup_file, lookup = _write_zotero_lookup(td_path, meta, body_norm)
 
-        target = out if to != "pdf" else td_path / f"{out.stem}.typ"
         cmd = _build_pandoc_cmd(
             pandoc_bin=pandoc_bin,
             input_md=input_md,
-            output=target,
+            output=out,
             bib=bib,
             csl=csl,
             style=style,
             metadata_file=meta_file,
-            template=template,
             reference_doc=reference_doc,
             to_format=to,
             zotero_lookup_file=zotero_lookup_file,
@@ -774,9 +753,5 @@ def export(
                 (on_warning or logger.warning)(aviso)
         else:
             _run_pandoc_checked(cmd)
-
-        if to == "pdf":
-            typst_bin = _check_typst()
-            subprocess.run([typst_bin, "compile", str(target), str(out)], check=True)
 
     return out

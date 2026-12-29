@@ -1217,34 +1217,5 @@ def _pick_module_interactive(
     return None
 
 
-# ---------------------------------------------------------------------------
-# prumo mcp (servidor MCP local, stdio — expõe o ciclo de revisão a agentes)
-# ---------------------------------------------------------------------------
-
-mcp_app = typer.Typer(
-    name="mcp",
-    help="Servidor MCP local (stdio) do prumo — expõe o ciclo de revisão para agentes.",
-    no_args_is_help=True,
-)
-app.add_typer(mcp_app)
-
-
-@mcp_app.command("serve")
-def mcp_serve_command() -> None:
-    """Inicia o servidor MCP ``prumo`` via stdio.
-
-    Usado por agent-hosts (Claude Code/Desktop) via ``.mcp.json``. Bloqueia
-    a chamada: o transporte stdio consome stdin/stdout inteiros para o
-    protocolo MCP (JSON-RPC) até o cliente encerrar a conexão — por isso
-    nenhuma mensagem é emitida via ``Console`` aqui (qualquer texto solto em
-    stdout corromperia o protocolo). Erros de inicialização, se houver,
-    ainda viram ``typer.Exit`` via ``cli_run``.
-    """
-    with cli_run():
-        from par import mcp_server
-
-        mcp_server.run_stdio()
-
-
 if __name__ == "__main__":
     app()

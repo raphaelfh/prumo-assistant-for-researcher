@@ -51,9 +51,7 @@ function Pandoc(doc)
     if el.identifier ~= '' then
       refs[el.identifier] = labels[kind] .. NBSP .. counts[kind]
     end
-    if FORMAT ~= 'typst' then -- o #figure do Typst já numera
-      prefix_caption(el.caption, pandoc.Inlines(caption_prefix(labels[kind], kind, counts[kind])))
-    end
+    prefix_caption(el.caption, pandoc.Inlines(caption_prefix(labels[kind], kind, counts[kind])))
     return el
   end
 

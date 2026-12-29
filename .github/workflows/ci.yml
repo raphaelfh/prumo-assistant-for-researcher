@@ -97,22 +97,6 @@ jobs:
         run: |
           rm -rf "$PRUMO_CACHE_DIR"/venv-*
           test "$(UV_OFFLINE=1 sh "$ROOT/shims/prumo" --version)" = "prumo $WANT"
-      - name: Handshake MCP (serverInfo.version)
-        timeout-minutes: 3
-        run: |
-          python3 - <<'PY'
-          import json, os, subprocess
-          p = subprocess.Popen(["sh", os.environ["ROOT"] + "/shims/prumo", "mcp", "serve"],
-                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-          req = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
-                 "params": {"protocolVersion": "2025-06-18", "capabilities": {},
-                            "clientInfo": {"name": "smoke", "version": "0"}}}
-          p.stdin.write(json.dumps(req) + "\n"); p.stdin.flush()
-          got = json.loads(p.stdout.readline())["result"]["serverInfo"]["version"]
-          p.kill()
-          assert got == os.environ["WANT"], (got, os.environ["WANT"])
-          print("serverInfo.version =", got)
-          PY
       - name: init cria settings.json e nenhuma cópia
         # Pelo lançador do checkout gravável, não pelo $ROOT: o init copia o template com
         # shutil.copytree (copy2 preserva o modo), e um template 0444/0555 faria o

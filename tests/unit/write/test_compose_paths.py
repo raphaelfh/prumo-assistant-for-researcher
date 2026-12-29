@@ -115,7 +115,7 @@ def test_compose_path_into_and_out_conflict(tmp_path: Path) -> None:
 
 
 def test_template_candidates_espelha_a_chain_de_resolve(tmp_path: Path) -> None:
-    """`list-templates` reporta os mesmos caminhos que `resolve_template` escolhe.
+    """Os candidatos são os mesmos caminhos que `resolve_template` escolhe.
 
     Guarda contra a divergência real que já aconteceu: o CLI apontava para
     `templates/writing/<kind>.md` (vazio desde a migração) enquanto a resolução
